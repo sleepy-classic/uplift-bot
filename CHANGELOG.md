@@ -1,0 +1,33 @@
+# Uplift changelog
+
+Newest first. The bot reads the section of the current version and posts it in
+`#changelog` once, on the first start of that version. Edit the words here; the
+bot follows.
+
+## 1.10.0 — 2026-12-10
+
+- The server has four categories and 25 rooms, every one in the manifest.
+- `#changelog` writes itself: one card per version, no duplicate after a restart.
+- A link in a direct message comes back as a score with the three best fixes.
+- Badge, share card and referral code live under `/links`.
+- The wall shows visits after the upgrade and sorts by them.
+- The channel topics and the pinned cards were rewritten for the new layout.
+
+## 1.9.0 — 2026-12-09
+
+- A live panel in `#stats`: one message, edited every five minutes.
+- The wall of upgraded sites, three per page.
+- Twenty features, from `/goal` to `/style-vote`.
+
+## 1.8.0 — 2026-12-08
+
+- The manifest: a reset removes only what the bot made.
+- Notes, polls, feedback and the server reset.
+
+## 1.7.0 — 2026-12-07
+
+- The support assistant, `/ask` and the handover to a person.
+
+## 1.6.0 — 2026-12-06
+
+- Tickets with a reason and a transcript, roles, applications, events and giveaways.

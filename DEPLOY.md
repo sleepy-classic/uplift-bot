@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.9.0). It logs in to Discord, registers 74 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+Uplift is one Node.js process (v1.10.0). It logs in to Discord, registers 74 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server. For the live numbers, add `SUPABASE_ANON_KEY` (the anon key of the Uplift project, never a service key) to the environment. Without it the bot still runs; the stats panel says the numbers are warming up.
 
@@ -110,14 +110,19 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 ## 5. After the first start
 
 1. Open the server. Uplift has created:
-   - categories **Start Here**, **Uplift**, **Community**, **Staff**
-   - `#welcome`, `#rules`, `#announcements`, `#show-your-site`, `#design-talk`, `#help`, `#bugs`, `#general`, `#applications`, `#mod-log`
+   - categories **Support**, **Uplift**, **Community**, **Staff**
+   - **Support**: `#start-here`, `#rules`, `#announcements`, `#changelog`, `#support`, `#ask-the-assistant`, `#open-a-ticket`, `#faq`
+   - **Uplift**: `#uplift`, `#wall`, `#stats`, `#demos`, `#styles`
+   - **Community**: `#general`, `#introduce-yourself`, `#design-talk`, `#show-your-site`, `#off-topic`, voice `Lounge`
+   - **Staff**: `#mod-log`, `#applications`, `#reports`, `#bugs`, `#staff-notes`, `#team-chat`
    - roles **Member**, **Admin**, **Ping me**, and the four self roles **Site owner**, **Designer**, **Developer**, **Just looking**
-   - the pinned welcome text, the pinned announcement, the rules post, the "Get help" button in `#help`, and the "Ping me" reaction role in `#general`
+   - one pinned card in every room, the rules post, the "Get help" button in `#support`, the ticket button in `#open-a-ticket`, and the "Ping me" reaction role in `#general`
 2. Give yourself the **Admin** role if you want the label. You already have every right as the owner.
 3. The bot speaks English by default. Switch it with `/language de`, or back with `/language en`.
 4. Try `/score https://uplift-nro00c.freebuff.site` and `/status`.
 5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the written notes in `src/knowledge.js`.
+6. Send the bot a link in a private message (no `/dm-score` command exists: the DM is the command). It answers with the score and the three best fixes, ten times per person per hour. Nothing else happens in a DM.
+7. Check `#changelog`: the first start after an update posts one card for the new version. A restart posts nothing twice, so the state file in `DATA_DIR` (`changelog.json`) must survive restarts.
 
 ## 6. Problems?
 
