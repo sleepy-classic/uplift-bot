@@ -74,6 +74,8 @@ async function docs(interaction, { lang }) {
         sections: [
           section(t(lang, 'docs.fieldAssistant'), `[AI chat](${config.siteUrl}/ai/)\n${t(lang, 'docs.assistantLine')}`),
           section(t(lang, 'docs.fieldWall'), t(lang, 'docs.wallLine')),
+          // v1.10.0: the score by direct message.
+          section(t(lang, 'docs.fieldDm'), t(lang, 'docs.dmLine')),
           section(t(lang, 'docs.fieldHelp'), t(lang, 'docs.helpLine')),
         ],
       }),
