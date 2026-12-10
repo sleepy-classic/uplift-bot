@@ -53,6 +53,7 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.giveaways ??= [];
     entry.ticketRooms ??= {};
     entry.rate ??= {};
+    entry.assistant ??= { day: '', questions: 0, answered: 0, handovers: 0, answers: 0, totalMs: 0, members: {}, threads: {} };
     return entry;
   }
 
@@ -295,6 +296,87 @@ export function createStore({ dir = './data', memory = false } = {}) {
     rateLeft(guildId, key, windowMs) {
       const last = Number(guild(guildId).rate[String(key)] ?? 0);
       return Math.max(0, Number(windowMs) - (Date.now() - last));
+    },
+
+    // ------------------------------------------------------------- assistant
+    // The daily numbers roll at midnight UTC. The members map holds one hour of
+    // question times per member, so the limit needs no extra timer.
+    assistant(guildId) {
+      const entry = guild(guildId).assistant;
+      const day = new Date().toISOString().slice(0, 10);
+      if (entry.day !== day) {
+        entry.day = day;
+        entry.questions = 0;
+        entry.answered = 0;
+        entry.handovers = 0;
+        entry.answers = 0;
+        entry.totalMs = 0;
+      }
+      entry.members ??= {};
+      entry.threads ??= {};
+      return entry;
+    },
+    // Ten per member per hour, three hundred per day for the server.
+    assistantAsk(guildId, userId, { perMember = 10, perDay = 300, windowMs = 3_600_000, now = Date.now() } = {}) {
+      const entry = this.assistant(guildId);
+      if (entry.questions >= perDay) {
+        const midnight = new Date(now);
+        midnight.setUTCHours(24, 0, 0, 0);
+        return { ok: false, reason: 'server', retryAfterMs: Math.max(0, midnight.getTime() - now) };
+      }
+      const key = String(userId ?? 'unknown');
+      const list = (entry.members[key] ?? []).filter((at) => now - Number(at) < windowMs);
+      if (list.length >= perMember) {
+        const oldest = Math.min(...list);
+        return { ok: false, reason: 'member', retryAfterMs: Math.max(0, windowMs - (now - oldest)) };
+      }
+      list.push(now);
+      entry.members[key] = list;
+      entry.questions += 1;
+      save();
+      return { ok: true, left: perMember - list.length };
+    },
+    assistantAnswered(guildId, ms) {
+      const entry = this.assistant(guildId);
+      entry.answered += 1;
+      entry.answers += 1;
+      entry.totalMs += Math.max(0, Number(ms) || 0);
+      save();
+      return entry;
+    },
+    assistantHandover(guildId) {
+      const entry = this.assistant(guildId);
+      entry.handovers += 1;
+      save();
+      return entry;
+    },
+    assistantStats(guildId) {
+      const entry = this.assistant(guildId);
+      return {
+        questions: entry.questions,
+        answered: entry.answered,
+        handovers: entry.handovers,
+        averageMs: entry.answers > 0 ? entry.totalMs / entry.answers : null,
+      };
+    },
+    assistantThreadOpen(guildId, channelId, userId) {
+      const threads = guild(guildId).assistant.threads;
+      threads[String(channelId)] = { userId: String(userId), answers: 0, at: Date.now() };
+      save();
+      return threads[String(channelId)];
+    },
+    assistantThread(guildId, channelId) {
+      return guild(guildId).assistant?.threads?.[String(channelId)] ?? null;
+    },
+    assistantThreadAnswers(guildId, channelId) {
+      return Number(this.assistantThread(guildId, channelId)?.answers ?? 0);
+    },
+    assistantThreadAnswered(guildId, channelId) {
+      const thread = guild(guildId).assistant.threads[String(channelId)];
+      if (!thread) return 0;
+      thread.answers = Number(thread.answers ?? 0) + 1;
+      save();
+      return thread.answers;
     },
   };
 }
