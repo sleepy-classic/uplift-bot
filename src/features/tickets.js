@@ -26,7 +26,8 @@ export function isTicketChannel(channel) {
   return typeof channel?.name === 'string' && channel.name.startsWith(PREFIX);
 }
 
-export async function openTicket(interaction, { lang }) {
+export async function openTicket(interaction, { lang, store = null }) {
+  store?.ticketOpened?.(interaction.guildId);
   const guild = interaction.guild;
   const name = ticketName(interaction.user);
   const existing = [...(guild.channels?.cache?.values?.() ?? [])].find((channel) => channel.name === name);
@@ -115,7 +116,7 @@ export async function openTicket(interaction, { lang }) {
 }
 
 // Confirms, logs, then removes the channel after five seconds.
-export async function closeTicket(interaction, { lang, confirmed = false }) {
+export async function closeTicket(interaction, { lang, confirmed = false, store = null }) {
   const channel = interaction.channel;
   if (!isTicketChannel(channel)) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'ticket.notTicket'))], flags: E });
