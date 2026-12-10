@@ -5,7 +5,7 @@ import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { openTicket } from '../features/tickets.js';
-import { linkButton, quietButton } from '../ui/components.js';
+import { linkButton, primaryButton, quietButton } from '../ui/components.js';
 import { S } from '../ui/theme.js';
 import { buttonRow, page, replyPanel, section, selectMenu } from '../ui/panel.js';
 
@@ -49,7 +49,12 @@ export function supportSpec(lang) {
         })),
       ),
     ],
-    buttons: [buttonRow(quietButton('support:human', t(lang, 'support.human')))],
+    buttons: [
+      buttonRow(
+        primaryButton('support:assistant', t(lang, 'assistant.start')),
+        quietButton('support:human', t(lang, 'support.human')),
+      ),
+    ],
     // The question menu belongs to the second page.
     pageMenus: {
       1: [
