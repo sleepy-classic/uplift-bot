@@ -19,6 +19,9 @@ import { createStore } from './store.js';
 import { log, logWarn, logError } from './logger.js';
 import { commands, commandPayloads } from './commands/index.js';
 import { setupGuild } from './setup.js';
+import { createManifest } from './features/manifest.js';
+import { resumeReminders } from './features/reminders.js';
+import { auditPermissions } from './commands/definitions.js';
 import { createAutomod } from './features/automod.js';
 import { createStats } from './features/stats.js';
 import { awardXp } from './features/levels.js';
@@ -35,6 +38,16 @@ import { VERSION } from './ui/theme.js';
 import { t } from './i18n.js';
 
 const E = MessageFlags.Ephemeral;
+
+// v1.8.0: every command says who may use it, and none may work in a DM.
+function logPermissionAudit() {
+  const report = auditPermissions();
+  if (report.missing.length > 0) logWarn(`Commands without a permission set: ${report.missing.join(', ')}.`);
+  if (report.dm.length > 0) logWarn(`Commands that would work in a DM: ${report.dm.join(', ')}.`);
+  if (report.mismatched.length > 0) logWarn(`Commands with a wrong permission field: ${report.mismatched.join(', ')}.`);
+  if (report.ok) log(`Permissions: all ${report.total} commands say who may use them, and none works in a DM.`);
+  return report;
+}
 
 export function createClient() {
   const client = new Client({
@@ -72,7 +85,7 @@ async function safeReply(interaction, payload) {
   }
 }
 
-function attachHandlers(client, store, stats) {
+function attachHandlers(client, store, stats, manifest = null) {
   const automod = createAutomod({ store });
 
   client.on(Events.ClientReady, async (readyClient) => {
@@ -91,7 +104,7 @@ function attachHandlers(client, store, stats) {
       );
     } else {
       log(`Setup on "${guild.name}" (${guild.memberCount} members).`);
-      const summary = await setupGuild(guild, { store, botUserId: readyClient.user.id });
+      const summary = await setupGuild(guild, { store, manifest, botUserId: readyClient.user.id });
       log(
         `Setup done: ${summary.created.length} created, ${summary.edited.length} edited, ${summary.skipped.length} already there, ${summary.errors.length} problem(s).`,
       );
@@ -108,6 +121,16 @@ function attachHandlers(client, store, stats) {
     } catch (error) {
       logError('giveaway resume', error);
     }
+
+    // v1.8.0: reminders live on disk, so a restart gives each one its timer again.
+    try {
+      const waiting = resumeReminders(readyClient, store);
+      if (waiting > 0) log(`Reminders: ${waiting} waiting, each with its timer again.`);
+    } catch (error) {
+      logError('reminder resume', error);
+    }
+
+    logPermissionAudit();
 
     setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
   });
@@ -130,7 +153,7 @@ function attachHandlers(client, store, stats) {
           });
         }
         stats.command(interaction.commandName);
-        const context = { store, client, lang, stats };
+        const context = { store, client, lang, stats, manifest };
         try {
           await command.execute(interaction, context);
         } catch (error) {
@@ -142,17 +165,17 @@ function attachHandlers(client, store, stats) {
 
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;
-        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
-        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isModalSubmit?.()) {
-        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
     } catch (error) {
@@ -294,7 +317,7 @@ async function verifyGuild(guild, store) {
 }
 
 // One-shot mode: log in, register the commands, build the server, print the truth, exit.
-async function runSetupOnly(store) {
+async function runSetupOnly(store, manifest = null) {
   // Only the Guilds intent: the setup needs no member list and no message text.
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   client.on(Events.Error, (error) => logError('client', error));
@@ -314,7 +337,7 @@ async function runSetupOnly(store) {
   });
   log(`Registered ${Array.isArray(registered) ? registered.length : body.length} slash commands in guild ${config.guildId}.`);
 
-  const summary = await setupGuild(guild, { store, botUserId: client.user.id, log });
+  const summary = await setupGuild(guild, { store, manifest, botUserId: client.user.id, log });
   log(
     `Setup: ${summary.created.length} created, ${summary.edited.length} edited, ${summary.skipped.length} already there, ${summary.errors.length} problem(s).`,
   );
@@ -323,6 +346,7 @@ async function runSetupOnly(store) {
   log(`Server icon: ${summary.icon.status}${summary.icon.detail ? ` (${summary.icon.detail})` : ''}`);
   for (const problem of summary.errors) logWarn(`Setup problem: ${problem}`);
 
+  logPermissionAudit();
   const report = await verifyGuild(guild, store);
   console.log('--- LIVE CHECK ---');
   console.log(JSON.stringify({ registeredCommands: body.length, ...report }, null, 2));
@@ -335,8 +359,11 @@ async function runSetupOnly(store) {
 export async function main() {
   assertConfig(config);
   const store = createStore({ dir: config.dataDir });
+  const manifest = createManifest({ dir: config.dataDir });
   const stats = createStats();
   log(`Data file: ${store.file}`);
+  log(`Manifest file: ${manifest.file}`);
+  logPermissionAudit();
 
   if (config.dryRun) {
     dryRunReport();
@@ -344,10 +371,10 @@ export async function main() {
   }
 
   if (process.argv.includes('--setup-only')) {
-    return runSetupOnly(store);
+    return runSetupOnly(store, manifest);
   }
 
-  const client = attachHandlers(createClient(), store, stats);
+  const client = attachHandlers(createClient(), store, stats, manifest);
   let shuttingDown = false;
 
   const shutdown = async (signal) => {
