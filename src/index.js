@@ -1,0 +1,337 @@
+// Uplift bot entry point.
+// Long-running process: login, register commands, run the idempotent setup, listen.
+
+import { pathToFileURL } from 'node:url';
+import {
+  Client,
+  ChannelType,
+  GatewayIntentBits,
+  Partials,
+  Events,
+  ActivityType,
+  MessageFlags,
+  PermissionFlagsBits,
+  REST,
+  Routes,
+} from 'discord.js';
+import { config, assertConfig } from './config.js';
+import { createStore } from './store.js';
+import { log, logWarn, logError } from './logger.js';
+import { commands, commandPayloads } from './commands/index.js';
+import { setupGuild } from './setup.js';
+import { createAutomod } from './features/automod.js';
+import { createStats } from './features/stats.js';
+import { awardXp } from './features/levels.js';
+import { onMemberAdd } from './features/members.js';
+import { handleButton, handleReaction } from './features/interactions.js';
+import { handleUiInteraction } from './features/ui-router.js';
+import { sweepPages } from './ui/pages.js';
+import { errorCard } from './ui/embeds.js';
+import { VERSION } from './ui/theme.js';
+import { t } from './i18n.js';
+
+const E = MessageFlags.Ephemeral;
+
+export function createClient() {
+  const client = new Client({
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildMessageReactions,
+    ],
+    partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.GuildMember],
+  });
+  client.commands = commands;
+  return client;
+}
+
+async function registerCommands(client) {
+  const rest = new REST({ version: '10' }).setToken(config.token);
+  const body = commandPayloads();
+  if (config.guildId) {
+    await rest.put(Routes.applicationGuildCommands(client.user.id, config.guildId), { body });
+    log(`Registered ${body.length} commands in guild ${config.guildId}.`);
+  } else {
+    await rest.put(Routes.applicationCommands(client.user.id), { body });
+    log(`Registered ${body.length} global commands.`);
+  }
+}
+
+async function safeReply(interaction, payload) {
+  try {
+    if (interaction.deferred || interaction.replied) await interaction.followUp(payload);
+    else await interaction.reply(payload);
+  } catch (error) {
+    logError('safeReply', error);
+  }
+}
+
+function attachHandlers(client, store, stats) {
+  const automod = createAutomod({ store });
+
+  client.on(Events.ClientReady, async (readyClient) => {
+    log(`Logged in as ${readyClient.user.tag} (${readyClient.user.id}). Uplift v${VERSION}.`);
+    try {
+      await registerCommands(readyClient);
+    } catch (error) {
+      logError('register commands', error);
+      logWarn('Commands are missing or outdated. Check the bot permissions and the GUILD_ID.');
+    }
+
+    const guild = config.guildId ? readyClient.guilds.cache.get(config.guildId) : null;
+    if (!guild) {
+      logWarn(
+        `Guild ${config.guildId} not found. Invite the bot first, then restart. Guilds I see: ${readyClient.guilds.cache.size}.`,
+      );
+    } else {
+      log(`Setup on "${guild.name}" (${guild.memberCount} members).`);
+      const summary = await setupGuild(guild, { store, botUserId: readyClient.user.id });
+      log(
+        `Setup done: ${summary.created.length} created, ${summary.reused.length} already there, ${summary.errors.length} problem(s).`,
+      );
+    }
+
+    readyClient.user.setPresence({
+      status: 'online',
+      activities: [{ name: `${commands.size} commands · /help`, type: ActivityType.Watching }],
+    });
+
+    setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
+  });
+
+  client.on(Events.InteractionCreate, async (interaction) => {
+    const lang = interaction.guildId ? store.language(interaction.guildId) : config.defaultLanguage;
+    try {
+      if (interaction.isChatInputCommand()) {
+        if (!interaction.inGuild()) {
+          return await safeReply(interaction, {
+            embeds: [errorCard(config.defaultLanguage, t(config.defaultLanguage, 'common.guildOnly'))],
+            flags: E,
+          });
+        }
+        const command = commands.get(interaction.commandName);
+        if (!command) {
+          return await safeReply(interaction, {
+            content: t(lang, 'common.somethingWrong'),
+            flags: E,
+          });
+        }
+        stats.command(interaction.commandName);
+        const context = { store, client, lang, stats };
+        try {
+          await command.execute(interaction, context);
+        } catch (error) {
+          logError(`/${interaction.commandName}`, error);
+          await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+        }
+        return undefined;
+      }
+
+      if (interaction.isButton()) {
+        if (await handleButton(interaction, { store, client })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+      }
+
+      if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
+        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+      }
+    } catch (error) {
+      logError('interaction', error);
+      await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+    }
+    return undefined;
+  });
+
+  client.on(Events.MessageCreate, async (message) => {
+    try {
+      if (!message.guild || message.author?.bot) return;
+      stats.message();
+      if (message.member) awardXp(store, message.guild.id, message.author.id);
+      await automod.handleMessage(message);
+    } catch (error) {
+      logError('message', error);
+    }
+  });
+
+  client.on(Events.GuildMemberAdd, async (member) => {
+    try {
+      await onMemberAdd(member, { store });
+    } catch (error) {
+      logError('welcome member', error);
+    }
+  });
+
+  client.on(Events.MessageReactionAdd, async (reaction, user) => {
+    await handleReaction(reaction, user, true, { store });
+  });
+
+  client.on(Events.MessageReactionRemove, async (reaction, user) => {
+    await handleReaction(reaction, user, false, { store });
+  });
+
+  client.on(Events.Error, (error) => logError('client', error));
+  client.on(Events.Warn, (message) => logWarn('client', message));
+  return client;
+}
+
+function dryRunReport() {
+  const payloads = commandPayloads();
+  const json = JSON.stringify(payloads);
+  const chars = payloads.reduce(
+    (sum, payload) =>
+      sum +
+      payload.name.length +
+      (payload.description?.length ?? 0) +
+      Object.values(payload.description_localizations ?? {}).reduce((total, text) => total + String(text).length, 0),
+    0,
+  );
+  log(`Dry run: ${payloads.length} commands built, ${chars} characters of command text, ${json.length} bytes.`);
+  const bad = payloads.filter((payload) => !payload.name || !payload.description);
+  if (bad.length > 0) {
+    logError('dry run', new Error(`Broken command payloads: ${bad.map((p) => p.name || '?').join(', ')}`));
+    process.exitCode = 1;
+    return;
+  }
+  log(`Dry run: Uplift v${VERSION}. Commands: ${[...commands.keys()].sort().join(', ')}.`);
+  log('Dry run: no login, no Discord calls. Run "npm test" for the setup, design and command checks.');
+}
+
+// What Discord really holds after the setup ran. Used by --setup-only.
+async function verifyGuild(guild, store) {
+  await guild.channels.fetch();
+  await guild.roles.fetch();
+  const all = [...guild.channels.cache.values()];
+  const categories = all
+    .filter((channel) => channel.type === ChannelType.GuildCategory)
+    .map((channel) => channel.name)
+    .sort();
+  const channels = all
+    .filter((channel) => channel.type === ChannelType.GuildText)
+    .map((channel) => `#${channel.name}`)
+    .sort();
+  const roles = [...guild.roles.cache.values()].map((role) => role.name).sort();
+
+  const pins = {};
+  for (const [key, name] of [
+    ['welcome', 'welcome'],
+    ['announcement', 'announcements'],
+    ['rules', 'rules'],
+    ['help', 'help'],
+    ['pingRole', 'general'],
+  ]) {
+    const channel = all.find((entry) => entry.name === name && entry.type === ChannelType.GuildText);
+    if (!channel) {
+      pins[key] = 'channel missing';
+      continue;
+    }
+    const pinned = await channel.messages.fetchPins().catch(() => null);
+    const storedId = store.ids(guild.id)[`message.${key}`];
+    const message = storedId ? await channel.messages.fetch(storedId).catch(() => null) : null;
+    pins[key] = {
+      channel: `#${channel.name}`,
+      pinnedInChannel: pinned?.size ?? 0,
+      storedMessageFound: Boolean(message),
+      isPinned: message ? Boolean(message.pinned) : null,
+      firstLine: message ? String(message.content ?? message.embeds?.[0]?.title ?? '').split('\n')[0].slice(0, 80) : null,
+    };
+  }
+
+  const me = await guild.members.fetchMe().catch(() => null);
+  return {
+    guild: `${guild.name} (${guild.id})`,
+    memberCount: guild.memberCount,
+    botIsAdmin: me ? me.permissions.has(PermissionFlagsBits.Administrator) : null,
+    categories,
+    channels,
+    roles,
+    pins,
+  };
+}
+
+// One-shot mode: log in, register the commands, build the server, print the truth, exit.
+async function runSetupOnly(store) {
+  // Only the Guilds intent: the setup needs no member list and no message text.
+  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  client.on(Events.Error, (error) => logError('client', error));
+  client.on(Events.Warn, (message) => logWarn('client', message));
+
+  await client.login(config.token);
+  log(`Logged in as ${client.user.tag} (${client.user.id}).`);
+
+  let guild = await client.guilds.fetch(config.guildId);
+  if (!guild.name) guild = await guild.fetch().catch(() => guild);
+  log(`Guild: ${guild.name} (${guild.id}).`);
+
+  const rest = new REST({ version: '10' }).setToken(config.token);
+  const body = commandPayloads();
+  const registered = await rest.put(Routes.applicationGuildCommands(client.user.id, config.guildId), {
+    body,
+  });
+  log(`Registered ${Array.isArray(registered) ? registered.length : body.length} slash commands in guild ${config.guildId}.`);
+
+  const summary = await setupGuild(guild, { store, botUserId: client.user.id });
+  log(`Setup: ${summary.created.length} created, ${summary.reused.length} already there, ${summary.errors.length} problem(s).`);
+  if (summary.created.length > 0) log(`Created: ${summary.created.join(' | ')}`);
+  for (const problem of summary.errors) logWarn(`Setup problem: ${problem}`);
+
+  const report = await verifyGuild(guild, store);
+  console.log('--- LIVE CHECK ---');
+  console.log(JSON.stringify({ registeredCommands: body.length, ...report }, null, 2));
+
+  await client.destroy();
+  process.exitCode = summary.errors.length === 0 ? 0 : 1;
+  return null;
+}
+
+export async function main() {
+  assertConfig(config);
+  const store = createStore({ dir: config.dataDir });
+  const stats = createStats();
+  log(`Data file: ${store.file}`);
+
+  if (config.dryRun) {
+    dryRunReport();
+    return null;
+  }
+
+  if (process.argv.includes('--setup-only')) {
+    return runSetupOnly(store);
+  }
+
+  const client = attachHandlers(createClient(), store, stats);
+  let shuttingDown = false;
+
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    log(`${signal} received. Shutting down.`);
+    setTimeout(() => process.exit(0), 5000).unref();
+    try {
+      store.save();
+      await client.destroy();
+    } catch (error) {
+      logError('shutdown', error);
+    }
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('unhandledRejection', (reason) => logError('unhandledRejection', reason));
+  process.on('uncaughtException', (error) => logError('uncaughtException', error));
+
+  await client.login(config.token);
+  return client;
+}
+
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  main().catch((error) => {
+    logError('startup', error);
+    process.exit(1);
+  });
+}
