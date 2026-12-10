@@ -1,0 +1,24 @@
+{
+  "name": "uplift-bot",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Uplift — the friendly Discord bot that sets up and runs the Uplift server.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js",
+    "dry": "DRY_RUN=1 DISCORD_TOKEN=test-token node src/index.js",
+    "preview": "node scripts/render-preview.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}
