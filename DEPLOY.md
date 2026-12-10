@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.5.0). It logs in to Discord, registers 47 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+Uplift is one Node.js process (v1.6.0). It logs in to Discord, registers 53 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
 
@@ -108,8 +108,8 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 
 1. Open the server. Uplift has created:
    - categories **Start Here**, **Uplift**, **Community**, **Staff**
-   - `#welcome`, `#rules`, `#announcements`, `#show-your-site`, `#design-talk`, `#help`, `#bugs`, `#general`, `#mod-log`
-   - roles **Member**, **Admin**, **Ping me**
+   - `#welcome`, `#rules`, `#announcements`, `#show-your-site`, `#design-talk`, `#help`, `#bugs`, `#general`, `#applications`, `#mod-log`
+   - roles **Member**, **Admin**, **Ping me**, and the four self roles **Site owner**, **Designer**, **Developer**, **Just looking**
    - the pinned welcome text, the pinned announcement, the rules post, the "Get help" button in `#help`, and the "Ping me" reaction role in `#general`
 2. Give yourself the **Admin** role if you want the label. You already have every right as the owner.
 3. The bot speaks English by default. Switch it with `/language de`, or back with `/language en`.
