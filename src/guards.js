@@ -1,0 +1,83 @@
+// Permission and target checks with friendly, localized error texts.
+
+import { PermissionFlagsBits } from 'discord.js';
+import { t } from './i18n.js';
+
+const PERM_NAMES = {
+  KickMembers: 'Kick Members',
+  BanMembers: 'Ban Members',
+  ManageMessages: 'Manage Messages',
+  ManageChannels: 'Manage Channels',
+  ManageGuild: 'Manage Server',
+  ModerateMembers: 'Timeout Members',
+  ManageRoles: 'Manage Roles',
+  ManageThreads: 'Manage Threads',
+  CreatePrivateThreads: 'Create Private Threads',
+  ViewChannel: 'View Channels',
+  SendMessages: 'Send Messages',
+};
+
+export function permName(flagName) {
+  return PERM_NAMES[flagName] ?? flagName;
+}
+
+export function isAdmin(member) {
+  if (!member?.guild) return false;
+  if (member.id === member.guild.ownerId) return true;
+  return Boolean(member.permissions?.has?.(PermissionFlagsBits.Administrator));
+}
+
+export function isStaff(member) {
+  if (!member) return false;
+  if (isAdmin(member)) return true;
+  const perms = member.permissions;
+  if (!perms?.has) return false;
+  return Boolean(
+    perms.has(PermissionFlagsBits.ModerateMembers) ||
+      perms.has(PermissionFlagsBits.ManageGuild) ||
+      perms.has(PermissionFlagsBits.ManageMessages),
+  );
+}
+
+export function hasPerm(member, flagName) {
+  if (isAdmin(member)) return true;
+  return Boolean(member?.permissions?.has?.(PermissionFlagsBits[flagName]));
+}
+
+// Returns a ready-to-send error string, or null when the member may continue.
+export function permissionError(member, flagName, lang) {
+  if (hasPerm(member, flagName)) return null;
+  return t(lang, 'common.needPerm', { perm: permName(flagName) });
+}
+
+// Returns null when the bot has the permission, or when permissions are unknown.
+export function botPermissionError(guild, flagName, lang) {
+  const me = guild?.members?.me;
+  if (!me?.permissions?.has) return null;
+  if (me.permissions.has(PermissionFlagsBits[flagName])) return null;
+  return t(lang, 'common.needBotPerm', { perm: permName(flagName) });
+}
+
+// Checks one member against another: self, bots, owner, role hierarchy.
+export function targetError(guild, callerMember, targetMember, lang) {
+  if (!targetMember) return t(lang, 'common.memberNotFound');
+  if (callerMember && targetMember.id === callerMember.id) return t(lang, 'common.targetSelf');
+  if (targetMember.user?.bot) return t(lang, 'common.targetBot');
+  if (guild?.ownerId && targetMember.id === guild.ownerId) return t(lang, 'common.targetOwner');
+
+  const me = guild?.members?.me;
+  const targetTop = targetMember.roles?.highest;
+  if (me?.roles?.highest && targetTop && me.roles.highest.comparePositionTo(targetTop) <= 0) {
+    return t(lang, 'common.hierarchy');
+  }
+  if (
+    callerMember &&
+    callerMember.id !== guild?.ownerId &&
+    callerMember.roles?.highest &&
+    targetTop &&
+    callerMember.roles.highest.comparePositionTo(targetTop) <= 0
+  ) {
+    return t(lang, 'common.hierarchy');
+  }
+  return null;
+}
