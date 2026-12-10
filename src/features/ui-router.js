@@ -4,11 +4,11 @@
 
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
-import { DESIGNS, designByKey } from '../ui/theme.js';
+import { DESIGNS, bar, designByKey } from '../ui/theme.js';
 import { errorCard, fixCard, okCard } from '../ui/embeds.js';
 import { askConfirm } from '../ui/components.js';
 import { getPage, handlePageButton } from '../ui/pages.js';
-import { buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
+import { PANEL_FLAGS, buildPanelPayload, page, replyPanel, section, togglePicture } from '../ui/panel.js';
 import { hasPerm, isAdmin, isStaff } from '../guards.js';
 import { setupGuild } from '../setup.js';
 import { checkSetup } from './setupcheck.js';
@@ -21,6 +21,11 @@ import {
   TICKET_REASON_MODAL,
 } from './tickets.js';
 import { openAssistantThread } from './assistant.js';
+import { isConfirmWord, performReset, resetPlanSpec, resetReportSpec, resetThrottle, resetWordModal, RESET_WORD_MODAL } from './server-reset.js';
+import { mayReset, resetNoticeSpec } from '../commands/reset.js';
+import { buildResetPlan } from './server-reset.js';
+import { pollSpec } from '../commands/general.js';
+import { logAction } from './log.js';
 import { toggleForPanel } from '../commands/roles.js';
 import { decideApplication } from './applications.js';
 import { welcomeVariantSpec } from '../commands/panels.js';
@@ -41,13 +46,29 @@ import { logError } from '../logger.js';
 const E = MessageFlags.Ephemeral;
 
 // Returns true when the interaction was handled here.
-export async function handleUiInteraction(interaction, { store, client = null }) {
+export async function handleUiInteraction(interaction, { store, client = null, manifest = null }) {
   const lang = store.language(interaction.guildId);
   const id = String(interaction.customId ?? '');
 
   if (interaction.isButton()) {
     if (id.startsWith('page:')) {
       await handlePageButton(interaction);
+      return true;
+    }
+    if (id.startsWith('picture:')) {
+      await switchPicture(interaction, lang, id);
+      return true;
+    }
+    if (id.startsWith('reset:dry:')) {
+      await resetDry(interaction, { lang, manifest, id });
+      return true;
+    }
+    if (id.startsWith('reset:go:')) {
+      await resetGo(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('poll:')) {
+      await pollVote(interaction, { lang, store, id });
       return true;
     }
     if (id === 'support:human') {
@@ -173,6 +194,10 @@ export async function handleUiInteraction(interaction, { store, client = null })
       await interaction.reply({ ...helpAnswer(lang, interaction.values[0]), flags: E });
       return true;
     }
+    if (id === 'feedback:stars') {
+      await feedbackStars(interaction, { lang, store });
+      return true;
+    }
   }
 
   if (interaction.isModalSubmit?.()) {
@@ -184,8 +209,128 @@ export async function handleUiInteraction(interaction, { store, client = null })
       await applySubmit(interaction, { lang, store });
       return true;
     }
+    if (id.startsWith(`${RESET_WORD_MODAL}:`)) {
+      await resetConfirm(interaction, { lang, store, manifest, id });
+      return true;
+    }
   }
   return false;
+}
+
+// -------------------------------------------------------------- v1.8.0 small pictures
+
+async function switchPicture(interaction, lang, id) {
+  const payload = togglePicture(String(id).split(':')[1]);
+  if (!payload) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E }).catch(() => {});
+    return;
+  }
+  await interaction.update(payload).catch((error) => logError('picture toggle', error));
+}
+
+// ------------------------------------------------------------------ v1.8.0 reset
+
+function resetNoticePanel(lang, text) {
+  return { ...buildPanelPayload(resetNoticeSpec(lang, text), 0, null), flags: PANEL_FLAGS | E };
+}
+
+async function resetDry(interaction, { lang, manifest, id }) {
+  if (!mayReset(interaction)) return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.notOwner')));
+  const entry = getPage(String(id).split(':')[2]);
+  if (!entry || entry.kind !== 'reset') return interaction.reply(resetNoticePanel(lang, t(lang, 'common.expired')));
+  // The same plan, without buttons and without a single change.
+  const plan = entry.data?.plan ?? buildResetPlan(interaction.guild, manifest, interaction.guildId);
+  return interaction.reply({ ...buildPanelPayload(resetPlanSpec(lang, plan, null), 0, null), flags: PANEL_FLAGS | E });
+}
+
+async function resetGo(interaction, { lang, store, id }) {
+  if (!mayReset(interaction)) return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.notOwner')));
+  const throttle = resetThrottle(store, interaction.guildId);
+  if (throttle.blocked) {
+    return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.throttled', { minutes: throttle.minutes })));
+  }
+  const entry = getPage(String(id).split(':')[2]);
+  if (!entry || entry.kind !== 'reset') return interaction.reply(resetNoticePanel(lang, t(lang, 'common.expired')));
+  if (entry.userId && entry.userId !== interaction.user.id) {
+    return interaction.reply(resetNoticePanel(lang, t(lang, 'common.notYours')));
+  }
+  store.setResetPending(interaction.guildId, { by: interaction.user.id, at: Date.now() });
+  return interaction.showModal(resetWordModal(lang, interaction.guildId));
+}
+
+async function resetConfirm(interaction, { lang, store, manifest, id }) {
+  const guildId = String(id).split(':')[2] ?? interaction.guildId;
+  if (!mayReset(interaction)) return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.notOwner')));
+
+  const pending = store.resetPending(guildId);
+  if (!pending || String(pending.by) !== String(interaction.user.id)) {
+    return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.expired')));
+  }
+
+  const word = interaction.fields?.getTextInputValue?.('word') ?? '';
+  if (!isConfirmWord(word)) {
+    return interaction.reply(resetNoticePanel(lang, t(lang, 'reset.wrongWord')));
+  }
+
+  await interaction.deferReply({ flags: E });
+  const result = await performReset(interaction.guild, {
+    store,
+    manifest,
+    lang,
+    botUserId: interaction.client?.user?.id ?? '',
+  });
+  store.clearResetPending(guildId);
+  return interaction.editReply(buildPanelPayload(resetReportSpec(lang, result), 0, null));
+}
+
+// -------------------------------------------------------------- v1.8.0 poll and feedback
+
+async function pollVote(interaction, { lang, store, id }) {
+  const [, rawId, rawIndex] = String(id).split(':');
+  const poll = store.pollVote(interaction.guildId, rawId, rawIndex, interaction.user.id);
+  if (!poll) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.closed'))], flags: E });
+  }
+  await interaction.update(buildPanelPayload(pollSpec(lang, poll), 0, null)).catch((error) => logError('poll update', error));
+  return interaction
+    .followUp({ content: t(lang, 'poll.voted', { option: poll.options[Number(rawIndex)]?.text ?? '' }), flags: E })
+    .catch(() => {});
+}
+
+async function feedbackStars(interaction, { lang, store }) {
+  const stars = Math.max(1, Math.min(5, Number(interaction.values?.[0] ?? 0)));
+  const saved = store.addFeedback(interaction.guildId, { stars, by: interaction.user.id, name: interaction.user.username });
+  const stats = store.feedbackCount(interaction.guildId);
+
+  await logAction(
+    interaction.guild,
+    {
+      tone: 'quiet',
+      title: t(lang, 'feedback.logTitle'),
+      fields: [
+        { name: t(lang, 'feedback.fieldStars'), value: `${'\u2605'.repeat(saved.stars)}${'\u2606'.repeat(5 - saved.stars)} ${saved.stars}/5` },
+        { name: t(lang, 'log.moderator'), value: `${interaction.user} (${interaction.user.id})` },
+        { name: t(lang, 'feedback.fieldAverage'), value: `${stats.average?.toFixed(1) ?? '0'} / 5 (${stats.count})` },
+      ],
+    },
+    lang,
+  );
+
+  const spec = {
+    lang,
+    image: 'support',
+    picture: 'small',
+    pages: [
+      page({
+        title: t(lang, 'feedback.title'),
+        intro: t(lang, 'feedback.thanks', { stars }),
+        sections: [
+          section(t(lang, 'feedback.fieldAverage'), `${stats.average?.toFixed(1) ?? '0'} / 5 ${bar(Math.round(stats.average ?? 0), 5, 5)}`),
+        ],
+      }),
+    ],
+  };
+  await interaction.update(buildPanelPayload(spec, 0, null)).catch((error) => logError('feedback update', error));
 }
 
 // ------------------------------------------------------------- v1.7.0 handover
