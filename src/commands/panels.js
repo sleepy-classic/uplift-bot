@@ -555,25 +555,52 @@ async function setupCheck(interaction, { lang, store }) {
   });
 }
 
-async function welcomePreview(interaction, { lang }) {
-  const name = interaction.member?.displayName ?? interaction.user.username;
-  return replyPanel(interaction, {
+export const WELCOME_VARIANTS = ['new', 'member', 'staff'];
+
+// The card a member sees on join, for one of the three variants.
+export function welcomeVariantSpec(lang, variant = 'new', avatar = undefined) {
+  const safeVariant = WELCOME_VARIANTS.includes(String(variant)) ? String(variant) : 'new';
+  const rolesLine = t(lang, `welcomeVariants.variant.${safeVariant}`);
+  return {
     lang,
     image: PIC.banner,
-    thumbnail: interaction.user.displayAvatarURL?.({ size: 128 }) ?? undefined,
-    ephemeral: true,
+    thumbnail: avatar,
     pages: [
       page({
-        title: t(lang, 'welcome.title', { user: name }),
+        title: t(lang, 'welcome.title', { user: rolesLine }),
         intro: t(lang, 'welcome.body'),
         sections: [
           section(t(lang, 'welcome.rulesTitle'), t(lang, 'welcome.rulesBody')),
           section(t(lang, 'welcome.nextField'), t(lang, 'welcome.nextStep')),
+          section(t(lang, 'welcomeVariants.current', { variant: rolesLine }), t(lang, 'welcomePreview.note')),
         ],
       }),
     ],
-    buttons: [buttonRow(linkButton(t(lang, 'links.site'), SITE))],
-  });
+    menus: [
+      selectMenu(
+        'welcome:variant',
+        t(lang, 'welcomeVariants.variantPick'),
+        WELCOME_VARIANTS.map((key) => ({
+          label: t(lang, 'welcomeVariants.variantTitle'),
+          value: key,
+          description: t(lang, `welcomeVariants.variant.${key}`).slice(0, 100),
+        })),
+      ),
+    ],
+    buttons: [
+      buttonRow(
+        quietButton('welcome:test', t(lang, 'welcomeVariants.test')),
+        linkButton(t(lang, 'links.site'), SITE),
+      ),
+    ],
+  };
+}
+
+async function welcomePreview(interaction, { lang }) {
+  const avatar = interaction.user.displayAvatarURL?.({ size: 128 }) ?? undefined;
+  const spec = welcomeVariantSpec(lang, 'new', avatar);
+  spec.ephemeral = true;
+  return replyPanel(interaction, spec);
 }
 
 async function ideas(interaction, { lang, store }) {
