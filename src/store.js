@@ -1,5 +1,6 @@
-// Tiny JSON store: guild language, warnings, message ids, feature ideas, XP.
-// In memory for tests, on disk for the real bot. No database, no cost.
+// Store: guild language, warnings, message ids, levels, tickets, polls, notes,
+// feedback, reminders and the reset state. In memory for tests, on disk for the
+// real bot. No database, no cost.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +54,12 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.giveaways ??= [];
     entry.ticketRooms ??= {};
     entry.rate ??= {};
+    entry.meta ??= {};
+    entry.notes ??= {};
+    entry.feedback ??= [];
+    entry.polls ??= [];
+    entry.reset ??= { at: 0, pending: null };
+    entry.reminders ??= [];
     entry.assistant ??= { day: '', questions: 0, answered: 0, handovers: 0, answers: 0, totalMs: 0, members: {}, threads: {} };
     return entry;
   }
@@ -293,9 +300,160 @@ export function createStore({ dir = './data', memory = false } = {}) {
       save();
       return true;
     },
+    rateAt(guildId, key) {
+      return Number(guild(guildId).rate[String(key)] ?? 0);
+    },
     rateLeft(guildId, key, windowMs) {
       const last = Number(guild(guildId).rate[String(key)] ?? 0);
       return Math.max(0, Number(windowMs) - (Date.now() - last));
+    },
+
+    // -------------------------------------------------------------- small data
+    meta(guildId) {
+      return guild(guildId).meta;
+    },
+    setMeta(guildId, key, value) {
+      guild(guildId).meta[String(key)] = value;
+      save();
+      return value;
+    },
+
+    // Staff notes on a member. Shown in /userinfo for staff only.
+    notes(guildId, userId) {
+      return guild(guildId).notes[String(userId)] ?? [];
+    },
+    addNote(guildId, userId, { text, by }) {
+      const list = this.notes(guildId, userId);
+      const note = { id: list.reduce((max, entry) => Math.max(max, Number(entry.id) || 0), 0) + 1, text: String(text).slice(0, 500), by: String(by ?? ''), at: Date.now() };
+      list.push(note);
+      guild(guildId).notes[String(userId)] = list;
+      save();
+      return note;
+    },
+    clearNotes(guildId, userId) {
+      delete guild(guildId).notes[String(userId)];
+      save();
+    },
+
+    // 1 to 5 stars from /feedback.
+    feedback(guildId) {
+      return guild(guildId).feedback;
+    },
+    addFeedback(guildId, { stars, by, name }) {
+      const list = guild(guildId).feedback;
+      const entry = { stars: Math.max(1, Math.min(5, Number(stars) || 0)), by: String(by ?? ''), name: String(name ?? '').slice(0, 60), at: Date.now() };
+      list.push(entry);
+      save();
+      return entry;
+    },
+    feedbackCount(guildId) {
+      const list = this.feedback(guildId);
+      const total = list.reduce((sum, entry) => sum + Number(entry.stars ?? 0), 0);
+      return { count: list.length, average: list.length > 0 ? total / list.length : null };
+    },
+
+    // Polls: one choice per member, a live count on the card.
+    polls(guildId) {
+      return guild(guildId).polls;
+    },
+    addPoll(guildId, { question, options, by, channelId = '', messageId = '' }) {
+      const list = this.polls(guildId);
+      const id = list.reduce((max, entry) => Math.max(max, Number(entry.id) || 0), 0) + 1;
+      const poll = {
+        id,
+        question: String(question).slice(0, 200),
+        options: options.map((text) => ({ text: String(text).slice(0, 100), votes: [] })),
+        by: String(by ?? ''),
+        channelId: String(channelId),
+        messageId: String(messageId),
+        at: Date.now(),
+        closed: false,
+      };
+      list.push(poll);
+      save();
+      return poll;
+    },
+    poll(guildId, id) {
+      return this.polls(guildId).find((entry) => Number(entry.id) === Number(id)) ?? null;
+    },
+    pollVote(guildId, id, index, userId) {
+      const poll = this.poll(guildId, id);
+      if (!poll || poll.closed) return null;
+      const choice = Number(index);
+      if (!(choice >= 0 && choice < poll.options.length)) return null;
+      const voter = String(userId);
+      for (const option of poll.options) option.votes = option.votes.filter((value) => value !== voter);
+      poll.options[choice].votes.push(voter);
+      save();
+      return poll;
+    },
+    pollVotes(guildId, id, userId) {
+      const poll = this.poll(guildId, id);
+      if (!poll) return null;
+      const voters = poll.options.map((option) => option.votes.length);
+      const mine = poll.options.findIndex((option) => option.votes.includes(String(userId)));
+      return { voters, mine };
+    },
+
+    // ---------------------------------------------------------------- reminders
+    // Saved on disk, so a restart does not lose them.
+    reminders(guildId) {
+      return guild(guildId).reminders;
+    },
+    addReminder(guildId, { userId, text, due }) {
+      const list = this.reminders(guildId);
+      const id = list.reduce((max, entry) => Math.max(max, Number(entry.id) || 0), 0) + 1;
+      const reminder = { id, userId: String(userId), text: String(text).slice(0, 300), due: Number(due), at: Date.now(), sent: false };
+      list.push(reminder);
+      save();
+      return reminder;
+    },
+    reminder(guildId, id) {
+      return this.reminders(guildId).find((entry) => Number(entry.id) === Number(id)) ?? null;
+    },
+    markReminderSent(guildId, id, { delivered = false } = {}) {
+      const reminder = this.reminder(guildId, id);
+      if (!reminder) return null;
+      reminder.sent = true;
+      reminder.delivered = Boolean(delivered);
+      reminder.sentAt = Date.now();
+      save();
+      return reminder;
+    },
+
+    // ------------------------------------------------------------ server reset
+    rateMark(guildId, key, now = Date.now()) {
+      guild(guildId).rate[String(key)] = now;
+      save();
+      return now;
+    },
+    setResetAt(guildId, now = Date.now()) {
+      guild(guildId).reset.at = now;
+      guild(guildId).reset.pending = null;
+      this.rateMark(guildId, 'server-reset', now);
+      return now;
+    },
+    resetPending(guildId) {
+      const pending = guild(guildId).reset.pending;
+      if (!pending) return null;
+      // A waiting confirm lives for ten minutes, then it is gone.
+      if (Date.now() - Number(pending.at ?? 0) > 10 * 60 * 1000) {
+        guild(guildId).reset.pending = null;
+        save();
+        return null;
+      }
+      return pending;
+    },
+    setResetPending(guildId, value) {
+      guild(guildId).reset.pending = value;
+      save();
+      return value;
+    },
+    clearResetPending(guildId) {
+      const had = Boolean(guild(guildId).reset.pending);
+      guild(guildId).reset.pending = null;
+      save();
+      return had;
     },
 
     // ------------------------------------------------------------- assistant
