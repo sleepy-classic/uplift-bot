@@ -12,6 +12,7 @@ import { setupGuild } from '../setup.js';
 import { checkSetup } from './setupcheck.js';
 import { closeQuestion, closeTicket, TICKET_CLOSE_ID } from './tickets.js';
 import { faqPayload, themePayload } from '../commands/studio.js';
+import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
 import { logError } from '../logger.js';
@@ -65,6 +66,14 @@ export async function handleUiInteraction(interaction, { store }) {
     }
     if (id === 'faq:pick') {
       await interaction.update(faqPayload(lang, interaction.values[0] ?? '1'));
+      return true;
+    }
+    if (id === 'welcome:pick') {
+      await interaction.reply({ ...welcomeAnswer(lang, interaction.values[0]), flags: E });
+      return true;
+    }
+    if (id === 'help:pick') {
+      await interaction.reply({ ...helpAnswer(lang, interaction.values[0]), flags: E });
       return true;
     }
   }
