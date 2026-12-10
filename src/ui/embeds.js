@@ -1,0 +1,302 @@
+// Every embed the bot sends is built here. Same accent, same footer, same order:
+// title with a mark, one italic intro line, ruled fields, timestamp.
+// Nothing is styled inside a command.
+
+import { EmbedBuilder } from 'discord.js';
+import {
+  C,
+  DESIGNS,
+  FOOTER,
+  MAX_REPLY,
+  PALETTE,
+  S,
+  TONE,
+  bar,
+  bullets,
+  clamp,
+  colourStrip,
+  divider,
+  hex,
+  meter,
+  mono,
+} from './theme.js';
+import { t } from '../i18n.js';
+
+const RULE = () => divider();
+
+function ruled(value) {
+  return `${RULE()}\n${value}`;
+}
+
+function field(name, value, inline = false) {
+  return { name: String(name).slice(0, 256), value: String(value), inline };
+}
+
+// Base card. Trims fields when a card would pass 4000 characters.
+export function card(options = {}) {
+  const { lang = 'en', title = '', intro = '', fields = [], tone = 'calm', thumbnail, image } = options;
+
+  const embed = new EmbedBuilder()
+    .setColor(TONE[tone] ?? TONE.calm)
+    .setTitle(`${S.mark} ${String(title).trim()}`.slice(0, 256))
+    .setFooter({ text: FOOTER })
+    .setTimestamp();
+
+  if (intro) embed.setDescription(`${S.slash} *${String(intro).trim()}*`.slice(0, 4000));
+
+  const clean = fields
+    .filter((item) => item && item.value !== undefined && item.value !== null && String(item.value).trim() !== '')
+    .slice(0, 25)
+    .map((item) => ({
+      name: `${S.arrow} ${String(item.name).slice(0, 250)}`,
+      value: item.inline ? String(item.value) : ruled(String(item.value)),
+      inline: Boolean(item.inline),
+    }));
+
+  // Keep the whole reply under MAX_REPLY characters, including the footer.
+  const size = () =>
+    (embed.data.title?.length ?? 0) +
+    (embed.data.description?.length ?? 0) +
+    clean.reduce((sum, item) => sum + item.name.length + item.value.length, 0) +
+    FOOTER.length;
+
+  while (clean.length > 0 && size() > MAX_REPLY - 80) {
+    const last = clean[clean.length - 1];
+    const overflow = size() - (MAX_REPLY - 80);
+    if (last.value.length - overflow > 40) {
+      last.value = clamp(last.value.slice(0, last.value.length - overflow), 1024);
+    } else {
+      clean.pop();
+    }
+  }
+
+  if (clean.length > 0) embed.addFields(clean);
+  if (thumbnail) embed.setThumbnail(thumbnail);
+  if (image) embed.setImage(image);
+  return embed;
+}
+
+// A list card that knows its page. Used by /help, /ideas, /leaderboard and the rest.
+export function listCard({ lang = 'en', title, intro, lines = [], page = 0, pages = 1, tone = 'calm' }) {
+  const fields = [
+    field(t(lang, 'common.page'), `${mono(`${page + 1} / ${pages}`)}  ${bar(page + 1, pages, 6)}`, true),
+    field(t(lang, 'common.entries'), mono(String(lines.length)), true),
+  ];
+  return card({
+    lang,
+    title,
+    intro,
+    tone,
+    fields: [field(t(lang, 'common.list'), bullets(lines).slice(0, 3900) || t(lang, 'common.none')), ...fields],
+  });
+}
+
+export function errorCard(lang, message, title) {
+  return card({
+    lang,
+    title: title ?? t(lang, 'common.errorTitle'),
+    intro: t(lang, 'common.errorIntro'),
+    tone: 'error',
+    fields: [field(t(lang, 'common.whatHappened'), message)],
+  });
+}
+
+export function okCard(lang, title, message) {
+  return card({ lang, title, intro: t(lang, 'common.done'), tone: 'ok', fields: [field(t(lang, 'common.detail'), message)] });
+}
+
+export function confirmCard({ lang = 'en', title, body, tone = 'calm' }) {
+  return card({
+    lang,
+    title: title ?? t(lang, 'common.confirmTitle'),
+    intro: t(lang, 'common.confirmIntro'),
+    tone,
+    fields: [field(t(lang, 'common.detail'), body ?? '')],
+  });
+}
+
+// ---------------------------------------------------------------- score family
+
+export function fixText(lang, key, result = {}) {
+  const data = result.data ?? {};
+  switch (key) {
+    case 'h1':
+      return t(lang, (data.h1Count ?? 0) > 1 ? 'scoreFix.h1Multi' : 'scoreFix.h1Missing', { count: data.h1Count ?? 0 });
+    case 'imgAlt':
+      return t(lang, 'scoreFix.imgAlt', { count: data.imagesWithoutAlt ?? 0 });
+    case 'labels':
+      return t(lang, 'scoreFix.labels', { count: data.unlabeledFields ?? 0 });
+    case 'size':
+      return t(lang, 'scoreFix.size', { size: ((data.bytes ?? 0) / (1024 * 1024)).toFixed(2) });
+    default:
+      return t(lang, `scoreFix.${key}`);
+  }
+}
+
+export function verdict(lang, score) {
+  if (score >= 90) return t(lang, 'score.verdictGreat');
+  if (score >= 70) return t(lang, 'score.verdictGood');
+  if (score >= 45) return t(lang, 'score.verdictMeh');
+  return t(lang, 'score.verdictBad');
+}
+
+// Gold for every score, green when the page passes. Red stays for real errors.
+export function scoreTone(score) {
+  return score >= 90 ? 'ok' : 'calm';
+}
+
+// The short /score card: score bar, a short fix list, the page.
+export function scoreCard(lang, result, options = {}) {
+  const { title = t(lang, 'score.title'), intro } = options;
+  const failing = result.failing ?? [];
+  return card({
+    lang,
+    title,
+    intro: intro ?? t(lang, 'score.intro', { host: hostOf(result.finalUrl ?? result.url) }),
+    tone: scoreTone(result.score),
+    fields: [
+      field(t(lang, 'score.fieldScore'), `${meter(result.score)}\n${clamp(verdict(lang, result.score), 900)}`),
+      field(
+        t(lang, 'score.fieldFixes'),
+        failing.length === 0
+          ? `${S.tick} ${t(lang, 'score.allGood')}`
+          : bullets(failing.slice(0, 5).map((key) => t(lang, `check.${key}`))).slice(0, 1000),
+      ),
+      field(t(lang, 'score.fieldChecks'), `${mono(`${result.passed}/${result.total}`)} ${bar(result.passed, result.total)}  ${t(lang, 'score.checksLine')}`, true),
+      field(t(lang, 'score.fieldUrl'), `[${hostOf(result.finalUrl ?? result.url)}](${result.finalUrl ?? result.url})`),
+    ],
+  });
+}
+
+// The full /audit card: every check, ticked or crossed, with its weight.
+export function auditCard(lang, result) {
+  const rows = (result.results ?? []).map((entry) => {
+    const mark = entry.pass ? S.tick : S.cross;
+    return `${mark} ${mono(String(entry.weight).padStart(2, ' '))} ${t(lang, `check.${entry.key}`)}`;
+  });
+  return card({
+    lang,
+    title: t(lang, 'audit.title'),
+    intro: t(lang, 'audit.intro', { host: hostOf(result.finalUrl ?? result.url) }),
+    tone: scoreTone(result.score),
+    fields: [
+      field(t(lang, 'audit.fieldScore'), `${meter(result.score)}\n${clamp(verdict(lang, result.score), 900)}`),
+      field(t(lang, 'audit.fieldChecks'), `${rows.join('\n')}\n${RULE()}\n${mono(`${result.passed}/${result.total}`)} ${bar(result.passed, result.total, 6)}`),
+      field(t(lang, 'audit.fieldNext'), t(lang, 'audit.nextLine')),
+      field(t(lang, 'score.fieldUrl'), `[${hostOf(result.finalUrl ?? result.url)}](${result.finalUrl ?? result.url})`),
+    ],
+  });
+}
+
+// The ephemeral page behind the "How to fix" button.
+export function fixCard(lang, result) {
+  const failing = result.failing ?? [];
+  const rows = failing.map((key) => `${S.cross} ${t(lang, `check.${key}`)}\n${S.arrow} ${fixText(lang, key, result)}`);
+  return card({
+    lang,
+    title: t(lang, 'score.fixTitle'),
+    intro: t(lang, 'score.fixIntro', { host: hostOf(result.finalUrl ?? result.url) }),
+    tone: failing.length === 0 ? 'ok' : 'calm',
+    fields: [
+      field(t(lang, 'score.fieldFixes'), rows.length === 0 ? `${S.tick} ${t(lang, 'score.allGood')}` : rows.join('\n\n')),
+      field(t(lang, 'score.fieldUrl'), `[${hostOf(result.finalUrl ?? result.url)}](${result.finalUrl ?? result.url})`),
+    ],
+  });
+}
+
+function hostOf(url) {
+  try {
+    return new URL(String(url)).host || String(url);
+  } catch {
+    return String(url ?? '');
+  }
+}
+
+// ---------------------------------------------------------------- uplift pages
+
+export function helpCard(lang, groupKey, groups) {
+  const group = groups.find((entry) => entry.key === groupKey) ?? groups[0];
+  return card({
+    lang,
+    title: t(lang, 'help.title'),
+    intro: t(lang, 'help.intro'),
+    fields: [
+      field(t(lang, `help.groups.${group.key}`), bullets(group.lines).slice(0, 3900)),
+      field(t(lang, 'help.hintField'), t(lang, 'help.tip')),
+    ],
+  });
+}
+
+export function themeCard(lang, design, options = {}) {
+  const chosen = design ?? DESIGNS[0];
+  const fields = [
+    field(t(lang, 'themes.fieldLine'), `${S.arrow} ${chosen.line}`),
+    field(t(lang, 'themes.fieldAbout'), t(lang, `themes.design.${chosen.key}`)),
+    field(t(lang, 'themes.fieldType'), mono(chosen.type)),
+    field(t(lang, 'themes.fieldColors'), `${colourStrip(chosen.colors)}\n${bar(3, 3, 8)}`),
+  ];
+  if (options.others) fields.push(field(t(lang, 'themes.fieldOthers'), options.others));
+  return card({
+    lang,
+    title: t(lang, 'themes.title', { name: chosen.name }),
+    intro: t(lang, 'themes.intro'),
+    fields,
+  });
+}
+
+export function colorsCard(lang) {
+  const rows = PALETTE.map(
+    (entry) => `${S.dot} ${t(lang, `colors.name.${entry.key}`)} — ${mono(hex(entry.color))} — ${t(lang, `colors.use.${entry.key}`)}`,
+  );
+  return card({
+    lang,
+    title: t(lang, 'colors.title'),
+    intro: t(lang, 'colors.intro'),
+    fields: [
+      field(t(lang, 'colors.fieldPalette'), rows.join('\n')),
+      field(t(lang, 'colors.fieldNote'), t(lang, 'colors.note')),
+    ],
+  });
+}
+
+export function welcomeCard(lang, member) {
+  const name = member?.displayName ?? member?.user?.username ?? t(lang, 'common.unknown');
+  const embed = card({
+    lang,
+    title: t(lang, 'welcome.title', { user: name }),
+    intro: t(lang, 'welcome.body'),
+    tone: 'ok',
+    fields: [
+      field(t(lang, 'welcome.rulesTitle'), t(lang, 'welcome.rulesBody')),
+      field(t(lang, 'welcome.nextField'), t(lang, 'welcome.nextStep')),
+      field(t(lang, 'welcome.roleField'), `${S.tick} ${t(lang, 'welcome.roleGiven')}`),
+    ],
+  });
+  const avatar = member?.user?.displayAvatarURL?.({ size: 128 });
+  if (avatar) embed.setThumbnail(avatar);
+  return embed;
+}
+
+export function ticketCard(lang, member) {
+  return card({
+    lang,
+    title: t(lang, 'ticket.cardTitle'),
+    intro: t(lang, 'ticket.cardIntro', { user: member?.toString?.() ?? String(member ?? '') }),
+    fields: [
+      field(t(lang, 'ticket.fieldHow'), t(lang, 'ticket.cardHow')),
+      field(t(lang, 'ticket.fieldClose'), t(lang, 'ticket.cardClose')),
+    ],
+  });
+}
+
+export function welcomePreviewCard(lang, member) {
+  return welcomeCard(lang, member);
+}
+
+export function statCard(lang, { title, intro, rows, tone = 'calm', note }) {
+  const fields = [field(t(lang, 'common.numbers'), rows.map(([name, value]) => `${S.arrow} ${name} — ${value}`).join('\n'))];
+  if (note) fields.push(field(t(lang, 'common.note'), note));
+  return card({ lang, title, intro, tone, fields });
+}
+
+export { C, DESIGNS };
