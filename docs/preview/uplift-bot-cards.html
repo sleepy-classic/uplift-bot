@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uplift bot — card preview</title>
+<style>
+  :root {
+    --ink: #0b0b0c;
+    --cream: #f4f2ee;
+    --gold: #C08A2E;
+    --warm: #82622A;
+    --app: #313338;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px 16px 40px;
+    background: var(--ink);
+    color: var(--cream);
+    font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .shot { margin: 0 0 26px; }
+  .label {
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px 4px;
+  }
+  .embed {
+    background: #2b2d31;
+    border-left: 4px solid var(--gold);
+    border-radius: 4px;
+    padding: 14px 14px 10px;
+    max-width: 358px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  }
+  h2 { font-size: 16px; line-height: 1.3; margin: 0 0 6px; color: var(--cream); }
+  .intro { margin: 0 0 12px; color: #d7d3ca; font-size: 14px; }
+  .field { margin: 0 0 12px; }
+  .field-name { font-size: 13px; font-weight: 700; color: #cbbfa8; margin-bottom: 4px; }
+  .field-value { font-size: 14px; color: #e6e2da; white-space: normal; }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    background: #1e1f22;
+    border-radius: 3px;
+    padding: 1px 4px;
+    color: #f0e7d4;
+  }
+  a { color: #a9c7e8; text-decoration: none; }
+  footer {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    border-top: 1px solid rgba(244,242,238,.08);
+    padding-top: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #9a958c;
+  }
+</style>
+</head>
+<body>
+<section class="shot">
+      <div class="label">/score — a page that needs work</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Site score</h2>
+    <p class="intro">╱ <i>sommer.example — checked just now.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Score</div>
+        <div class="field-value">──────────────<br><code>30</code> ███░░░░░░░<br>much to do. Start with the top three.</div>
+      </div><div class="field">
+        <div class="field-name">▸ What to fix</div>
+        <div class="field-value">──────────────<br>▸ Title<br>▸ Meta description<br>▸ Phone viewport<br>▸ Page language<br>▸ Image alt text</div>
+      </div><div class="field">
+        <div class="field-name">▸ Checks</div>
+        <div class="field-value"><code>3/10</code> ███░░░░░░░  checks pass</div>
+      </div><div class="field">
+        <div class="field-name">▸ Page</div>
+        <div class="field-value">──────────────<br><a href="https://sommer.example">sommer.example</a></div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/audit — every check</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Full audit</h2>
+    <p class="intro">╱ <i>sommer.example — all ten checks, no guesswork.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Score</div>
+        <div class="field-value">──────────────<br><code>30</code> ███░░░░░░░<br>much to do. Start with the top three.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Every check</div>
+        <div class="field-value">──────────────<br>✓ <code>10</code> HTTPS<br>✕ <code>12</code> Title<br>✕ <code>10</code> Meta description<br>✕ <code>10</code> Phone viewport<br>✕ <code> 8</code> Page language<br>✕ <code>12</code> Image alt text<br>✓ <code>10</code> One main heading<br>✕ <code>10</code> Heading order<br>✕ <code> 8</code> Form labels<br>✓ <code>10</code> Page weight<br>──────────────<br><code>3/10</code> ██░░░░</div>
+      </div><div class="field">
+        <div class="field-name">▸ What next</div>
+        <div class="field-value">──────────────<br>Fix the crossed lines first. Each line carries its own weight. Then run the check again.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Page</div>
+        <div class="field-value">──────────────<br><a href="https://sommer.example">sommer.example</a></div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/score — a clean page</div>
+      <article class="embed" style="border-left-color:#4f8a5b">
+    <h2>◆ Site score</h2>
+    <p class="intro">╱ <i>sommer.example — checked just now.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Score</div>
+        <div class="field-value">──────────────<br><code>100</code> ██████████<br>great work!</div>
+      </div><div class="field">
+        <div class="field-name">▸ What to fix</div>
+        <div class="field-value">──────────────<br>✓ Nothing to fix. Every check passes.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Checks</div>
+        <div class="field-value"><code>10/10</code> ██████████  checks pass</div>
+      </div><div class="field">
+        <div class="field-name">▸ Page</div>
+        <div class="field-value">──────────────<br><a href="https://sommer.example">sommer.example</a></div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/help — grouped</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ What I can do</h2>
+    <p class="intro">╱ <i>Pick a group. Every command speaks your server language.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Start here</div>
+        <div class="field-value">──────────────<br>▸ <b>/help</b> — help<br>▸ <b>/ping</b> — ping<br>▸ <b>/status</b> — status<br>▸ <b>/rules</b> — rules<br>▸ <b>/language</b> — language<br>▸ <b>/site</b> — site<br>▸ <b>/invite</b> — invite</div>
+      </div><div class="field">
+        <div class="field-name">▸ Good to know</div>
+        <div class="field-value">──────────────<br>New here? Read the rules, then post your site in #show-your-site.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/theme — Noir</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Design: Noir</h2>
+    <p class="intro">╱ <i>Four directions, one site. Pick one and every example follows.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Direction</div>
+        <div class="field-value">──────────────<br>▸ Near black, sharp accent.</div>
+      </div><div class="field">
+        <div class="field-name">▸ About</div>
+        <div class="field-value">──────────────<br>Near black ground, high contrast, one sharp accent. For photos and one clear action.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Type</div>
+        <div class="field-value">──────────────<br><code>Grotesk, tight tracking.</code></div>
+      </div><div class="field">
+        <div class="field-name">▸ Colours</div>
+        <div class="field-value">──────────────<br><code>#0B0B0C</code>  <code>#EDEAE3</code>  <code>#C08A2E</code><br>████████</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/colors — the palette</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Colour palette</h2>
+    <p class="intro">╱ <i>The same six values on every Uplift page.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Palette</div>
+        <div class="field-value">──────────────<br>· Ink — <code>#0B0B0C</code> — Text, dark ground<br>· Cream — <code>#F4F2EE</code> — Page, cards<br>· Gold — <code>#C08A2E</code> — Accent, scores<br>· Warm grey — <code>#82622A</code> — Secondary text<br>· Green — <code>#4F8A5B</code> — Pass, ok<br>· Soft red — <code>#B04A3F</code> — Fail, errors</div>
+      </div><div class="field">
+        <div class="field-name">▸ How it is used</div>
+        <div class="field-value">──────────────<br>Gold is the accent. Cream is the page. Ink is the text. Nothing else is needed.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/leaderboard — paginated</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Leaderboard</h2>
+    <p class="intro">╱ <i>The ten who talk the most. One point a minute each.</i></p>
+    <div class="field">
+        <div class="field-name">▸ List</div>
+        <div class="field-value">──────────────<br>▸ <b>1.</b> Nora — level 7, 480 points<br>▸ <b>2.</b> Jonas — level 5, 260 points<br>▸ <b>3.</b> Aylin — level 3, 120 points<br>▸ <b>4.</b> Ben — level 2, 70 points</div>
+      </div><div class="field">
+        <div class="field-name">▸ Page</div>
+        <div class="field-value"><code>1 / 3</code>  ██░░░░</div>
+      </div><div class="field">
+        <div class="field-name">▸ Entries</div>
+        <div class="field-value"><code>4</code></div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/rank — level and bar</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Rank of Nora</h2>
+    <p class="intro">╱ <i>One point for each message, at most one a minute.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Level</div>
+        <div class="field-value">──────────────<br><code>L7</code>  ████████░░<br>Top: level 7</div>
+      </div><div class="field">
+        <div class="field-name">▸ Experience</div>
+        <div class="field-value"><code>480</code> ██████</div>
+      </div><div class="field">
+        <div class="field-name">▸ Place in the server</div>
+        <div class="field-value"><code>#1 of 12</code></div>
+      </div><div class="field">
+        <div class="field-name">▸ To the next level</div>
+        <div class="field-value">──────────────<br>20 points. About 20 minutes of talking.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/kick — the confirm step</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Kick Ben?</h2>
+    <p class="intro">╱ <i>This runs only when you press Confirm. You have 30 seconds.</i></p>
+    <div class="field">
+        <div class="field-name">▸ Detail</div>
+        <div class="field-value">──────────────<br>They lose their place here. They can come back with a new invite.<br><br>Reason: spam</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/idea — saved</div>
+      <article class="embed" style="border-left-color:#4f8a5b">
+    <h2>◆ Idea saved</h2>
+    <p class="intro">╱ <i>Done</i></p>
+    <div class="field">
+        <div class="field-name">▸ Detail</div>
+        <div class="field-value">──────────────<br>Thanks. The team reads every one.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/ticket — the private room</div>
+      <article class="embed" style="border-left-color:#c08a2e">
+    <h2>◆ Your ticket is open</h2>
+    <p class="intro">╱ <i>@Nora opened this ticket.</i></p>
+    <div class="field">
+        <div class="field-name">▸ How it works</div>
+        <div class="field-value">──────────────<br>Write your question here. Only you, the mods and I can read it.</div>
+      </div><div class="field">
+        <div class="field-name">▸ When it is done</div>
+        <div class="field-value">──────────────<br>Press Close when it is done. The channel is deleted and the action is logged.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">an error, in soft red</div>
+      <article class="embed" style="border-left-color:#b04a3f">
+    <h2>◆ That did not work</h2>
+    <p class="intro">╱ <i>Read the line below and try again.</i></p>
+    <div class="field">
+        <div class="field-name">▸ What happened</div>
+        <div class="field-value">──────────────<br>Minutes must be between 1 and 10080 (seven days).</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+<section class="shot">
+      <div class="label">/welcome-preview</div>
+      <article class="embed" style="border-left-color:#4f8a5b">
+    <h2>◆ Welcome to Uplift, Nora!</h2>
+    <p class="intro">╱ <i>We make websites look better and work better.</i></p>
+    <div class="field">
+        <div class="field-name">▸ The rules</div>
+        <div class="field-value">──────────────<br>Be kind. No spam. No invite links.<br>Post your site in #show-your-site.<br>Ask in #help. We answer fast.<br>Report problems in #bugs.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Start here</div>
+        <div class="field-value">──────────────<br>Read the rules, then say hi in #general. Want a check? Run <code>/score</code> with your link.</div>
+      </div><div class="field">
+        <div class="field-name">▸ Role</div>
+        <div class="field-value">──────────────<br>✓ You now have the Member role.</div>
+      </div>
+    <footer><span>Uplift · v1.4.0</span><span>today at 14:02</span></footer>
+  </article>
+    </section>
+</body>
+</html>
