@@ -57,6 +57,9 @@ export function readConfig(env = process.env, { strict = false } = {}) {
     siteUrl: ((env.SITE_URL ?? '').trim() || DEFAULT_SITE_URL).replace(/\/+$/, ''),
     discordInvite: (env.DISCORD_INVITE_URL ?? '').trim() || `${((env.SITE_URL ?? '').trim() || DEFAULT_SITE_URL).replace(/\/+$/, '')}/#community`,
     dataDir: (env.DATA_DIR ?? '').trim() || './data',
+    // Optional: a user id that may always run /server-reset, next to the server
+    // owner and the administrators.
+    botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),
     defaultLanguage: 'en',
   };
 }
