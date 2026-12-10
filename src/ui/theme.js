@@ -4,7 +4,7 @@
 // Palette is taken from the Uplift site: ink, cream, gold, warm grey.
 // Marks are plain unicode shapes, never emoji, so every phone draws the same thing.
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -114,6 +114,22 @@ export function formatNumber(value) {
 export function formatMb(bytes) {
   return `${(Number(bytes ?? 0) / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+// The 11 styles the site offers. The first four are the main directions the
+// site and /theme show; the rest complete the set for the style vote.
+export const SITE_STYLES = [
+  { key: 'quiet', name: 'Quiet', line: 'Calm, warm, one light.' },
+  { key: 'editorial', name: 'Editorial', line: 'Big serif, tight grid.' },
+  { key: 'noir', name: 'Noir', line: 'Near black, sharp accent.' },
+  { key: 'soft', name: 'Soft', line: 'Warm light, rounded, gentle.' },
+  { key: 'bold', name: 'Bold', line: 'Heavy headline, loud number.' },
+  { key: 'mono', name: 'Mono', line: 'One typeface, machine calm.' },
+  { key: 'paper', name: 'Paper', line: 'Plain page, thin rules.' },
+  { key: 'studio', name: 'Studio', line: 'Gallery quiet, wide margins.' },
+  { key: 'signal', name: 'Signal', line: 'High contrast, one loud block.' },
+  { key: 'terra', name: 'Terra', line: 'Clay tones, warm ground.' },
+  { key: 'night', name: 'Night', line: 'Deep blue, soft light.' },
+];
 
 // The four Uplift directions, straight from the site.
 export const DESIGNS = [

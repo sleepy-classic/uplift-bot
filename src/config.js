@@ -5,6 +5,8 @@ import fs from 'node:fs';
 
 export const DEFAULT_GUILD_ID = '1580588452624212041';
 export const DEFAULT_SITE_URL = 'https://uplift-nro00c.freebuff.site';
+// The one public function the site writes its numbers to.
+export const DEFAULT_STATS_URL = 'https://lwxtgbleoysggleccprd.supabase.co/functions/v1/upl-stats';
 
 function bool(value, fallback = false) {
   if (value === undefined || value === null || value === '') return fallback;
@@ -57,6 +59,10 @@ export function readConfig(env = process.env, { strict = false } = {}) {
     siteUrl: ((env.SITE_URL ?? '').trim() || DEFAULT_SITE_URL).replace(/\/+$/, ''),
     discordInvite: (env.DISCORD_INVITE_URL ?? '').trim() || `${((env.SITE_URL ?? '').trim() || DEFAULT_SITE_URL).replace(/\/+$/, '')}/#community`,
     dataDir: (env.DATA_DIR ?? '').trim() || './data',
+    // Live numbers from the Supabase function. The anon key is read from env
+    // and is never logged, written to a file or sent anywhere else.
+    statsUrl: ((env.UPLIFT_STATS_URL ?? '').trim() || DEFAULT_STATS_URL).replace(/\/+$/, ''),
+    statsKey: String(env.UPLIFT_STATS_KEY ?? env.SUPABASE_ANON_KEY ?? '').trim(),
     // Optional: a user id that may always run /server-reset, next to the server
     // owner and the administrators.
     botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),

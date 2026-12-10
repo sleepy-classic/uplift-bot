@@ -17,6 +17,7 @@ import { handlers as tickets } from './tickets.js';
 import { handlers as assistant } from './assistant.js';
 import { handlers as reset } from './reset.js';
 import { handlers as staff } from './staff.js';
+import { handlers as live } from './live.js';
 
 // The panel handlers come last: they replace the older card handlers of the same name.
 const handlers = {
@@ -36,6 +37,8 @@ const handlers = {
   ...assistant,
   ...reset,
   ...staff,
+  // v1.9.0 last: /stats and /wall answer with the live panels.
+  ...live,
 };
 
 export const commands = new Map(

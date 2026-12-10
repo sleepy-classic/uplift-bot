@@ -3,7 +3,14 @@
 
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 
-const SECRET_NAMES = ['GEMINI_API_KEY', 'DISCORD_TOKEN', 'DISCORD_BOT_TOKEN'];
+const SECRET_NAMES = [
+  'GEMINI_API_KEY',
+  'DISCORD_TOKEN',
+  'DISCORD_BOT_TOKEN',
+  'SUPABASE_ANON_KEY',
+  'UPLIFT_STATS_KEY',
+  'SUPABASE_SERVICE_ROLE_KEY',
+];
 
 // Replaces any secret value in a text with [hidden]. Short values are ignored.
 export function redact(value) {
