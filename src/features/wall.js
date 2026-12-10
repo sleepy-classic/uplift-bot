@@ -53,6 +53,8 @@ export function normalizeSite(raw) {
     scoreAfter: num(raw.scoreAfter),
     style,
     tookUpgrade: Boolean(raw.tookUpgrade),
+    // v1.10.0: the feed may know how many people saw the new site.
+    visits: num(raw.visits ?? raw.visitsAfter ?? raw.visitsTotal),
     when: whenMs(raw.when),
     afterUrl: url(raw.afterUrl ?? raw.url, host),
     beforeUrl: url(raw.beforeUrl ?? raw.oldUrl, host),
@@ -86,6 +88,14 @@ export function wallPages(sites, perPage = WALL_PER_PAGE) {
 export function wallTop(sites, limit = 10) {
   return [...(Array.isArray(sites) ? sites : [])]
     .sort((a, b) => (wallGain(b) ?? -1) - (wallGain(a) ?? -1))
+    .slice(0, limit);
+}
+
+// The most visited sites after the upgrade. A site without the number is out.
+export function wallVisits(sites, limit = 10) {
+  return [...(Array.isArray(sites) ? sites : [])]
+    .filter((site) => typeof site.visits === 'number' && site.visits > 0)
+    .sort((a, b) => b.visits - a.visits)
     .slice(0, limit);
 }
 
@@ -139,9 +149,13 @@ function entrySection(lang, site) {
   const before = site.scoreBefore === null ? t(lang, 'wall.none') : String(site.scoreBefore);
   const after = site.scoreAfter === null ? t(lang, 'wall.none') : String(site.scoreAfter);
   const line = `${mono(`${before} → ${after}`)} ${site.scoreAfter === null ? '' : bar(site.scoreAfter, 100, 8)}`;
+  const visits =
+    typeof site.visits === 'number' && site.visits > 0
+      ? `\n${S.dot} ${t(lang, 'wallExtra.visits', { count: formatNumber(site.visits) })}`
+      : '';
   return section(
     `${site.title} ${S.dot} ${site.host}`,
-    `${line}\n${t(lang, 'wall.styleLine', { style: site.style || t(lang, 'wall.styleMissing') })}\n${S.mark} **${wallBadge(lang, site)}**`,
+    `${line}\n${t(lang, 'wall.styleLine', { style: site.style || t(lang, 'wall.styleMissing') })}\n${S.mark} **${wallBadge(lang, site)}**${visits}`,
   );
 }
 
@@ -211,7 +225,9 @@ export async function ensureWallPanel(channel, { store, lang, sites } = {}) {
   const list = normalizeSites(sites);
   if (guildId) store?.setMeta?.(guildId, 'wall.sites', list);
 
-  const signature = JSON.stringify(list.map((site) => [site.host, site.scoreAfter, site.tookUpgrade, site.style]));
+  const signature = JSON.stringify(
+    list.map((site) => [site.host, site.scoreAfter, site.tookUpgrade, site.style, site.visits]),
+  );
   const stored = guildId ? store?.ids?.(guildId)?.['sig.wall'] : null;
   const known = guildId ? store?.ids?.(guildId)?.['message.wall'] : null;
   let message = known ? await channel.messages?.fetch?.(known).catch(() => null) : null;
