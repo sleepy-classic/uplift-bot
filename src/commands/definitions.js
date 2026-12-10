@@ -3,15 +3,24 @@
 
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
-export const POLL_MAX_OPTIONS = 10;
-export const VERSION = '1.7.0';
+export const POLL_MAX_OPTIONS = 5;
+export const VERSION = '1.8.0';
 
-function base(name, description, descriptionDe, permissions = null) {
+// v1.8.0: who may use which command. Every command is listed here, and the
+// startup check logs a command that is not.
+export const ACCESS = new Map();
+export const ACCESS_LEVELS = ['everyone', 'staff', 'admin', 'owner'];
+
+function base(name, description, descriptionDe, permissions = null, level = null) {
   const builder = new SlashCommandBuilder()
     .setName(name)
     .setDescription(description)
-    .setDescriptionLocalizations({ de: descriptionDe });
-  if (permissions !== null) builder.setDefaultMemberPermissions(permissions);
+    .setDescriptionLocalizations({ de: descriptionDe })
+    // null means everyone: no default restriction is sent.
+    .setDefaultMemberPermissions(permissions ?? null)
+    // No command works in a DM: they all need the server and its channels.
+    .setDMPermission(false);
+  ACCESS.set(name, { name, level: level ?? (permissions === null ? 'everyone' : 'staff'), permissions });
   return builder;
 }
 
@@ -58,6 +67,7 @@ export const builders = [
     'Sets the bot language here. Admins only.',
     'Setzt die Bots-Sprache hier. Nur Admins.',
     PermissionFlagsBits.ManageGuild,
+    'admin',
   ).addStringOption((option) =>
     option
       .setName('language')
@@ -94,7 +104,13 @@ export const builders = [
 
   // ------------------------------------------------------------ community
   (() => {
-    const poll = base('poll', 'Starts a poll with reactions.', 'Startet eine Umfrage mit Reaktionen.');
+    const poll = base(
+      'poll',
+      'Starts a poll with buttons and a live count. Staff only.',
+      'Startet eine Umfrage mit Buttons und Live-Zähler. Nur Team.',
+      PermissionFlagsBits.ManageMessages,
+      'staff',
+    );
     poll.addStringOption((option) =>
       option
         .setName('question')
@@ -104,6 +120,7 @@ export const builders = [
         .setMaxLength(200),
     );
     for (let index = 1; index <= POLL_MAX_OPTIONS; index += 1) {
+      // Two to five answers. The command reads only these five options.
       poll.addStringOption((option) =>
         option
           .setName(`option${index}`)
@@ -145,19 +162,18 @@ export const builders = [
       .setRequired(false),
   ),
   base('leaderboard', 'The ten members with most points.', 'Die zehn Mitglieder mit den meisten Punkten.'),
-  base('remind', 'Reminds you in a DM.', 'Erinnert dich per DM.')
-    .addIntegerOption((option) =>
+  base('remind', 'Reminds you in a DM at the time you pick.', 'Erinnert dich per DM zur gewählten Zeit.')
+    .addStringOption((option) =>
       option
-        .setName('minutes')
-        .setDescription('In how many minutes.')
-        .setDescriptionLocalizations({ de: 'In wie vielen Minuten.' })
+        .setName('when')
+        .setDescription('When: 20m, 2h, 1d, or 2026-12-20 18:00.')
+        .setDescriptionLocalizations({ de: 'Wann: 20m, 2h, 1d oder 20.12.2026 18:00.' })
         .setRequired(true)
-        .setMinValue(1)
-        .setMaxValue(10080),
+        .setMaxLength(40),
     )
     .addStringOption((option) =>
       option
-        .setName('text')
+        .setName('what')
         .setDescription('What to remind you about.')
         .setDescriptionLocalizations({ de: 'Woran ich dich erinnern soll.' })
         .setRequired(true)
@@ -174,6 +190,7 @@ export const builders = [
     'Posts an announcement in #announcements. Admins only.',
     'Postet eine Ankündigung in #announcements. Nur Admins.',
     PermissionFlagsBits.ManageGuild,
+    'admin',
   )
     .addStringOption((option) =>
       option
@@ -211,7 +228,7 @@ export const builders = [
       base('warn', 'Warns a member. 3 warns = timeout.', 'Verwarnt ein Mitglied. 3 Verwarnungen = Auszeit.', PermissionFlagsBits.ModerateMembers),
     ),
   ),
-  base('clear', 'Deletes recent messages. Mods only.', 'Löscht neue Nachrichten. Nur Mods.', PermissionFlagsBits.ManageMessages).addIntegerOption(
+  base('clean', 'Deletes recent messages. Mods only.', 'Löscht neue Nachrichten. Nur Mods.', PermissionFlagsBits.ManageMessages).addIntegerOption(
     (option) =>
       option
         .setName('count')
@@ -242,6 +259,7 @@ export const builders = [
     'Checks the server setup and fixes it. Admins only.',
     'Prüft das Server-Setup und repariert es. Nur Admins.',
     PermissionFlagsBits.ManageGuild,
+    'admin',
   ),
   // ------------------------------------------------------------- v1.5.0 panels
   base('support', 'The big help panel: categories, questions and a human.', 'Das große Hilfe-Panel: Kategorien, Fragen und ein Mensch.'),
@@ -389,11 +407,78 @@ export const builders = [
     'assistant-stats',
     'Questions, answers and handovers from today. Staff only.',
     'Fragen, Antworten und Übergaben von heute. Nur Team.',
+    PermissionFlagsBits.ManageMessages.
+  ),
+  // --------------------------------------------------------- v1.8.0 the server
+  base('feedback', 'Sends private feedback to the team, with stars.', 'Schickt dem Team privates Feedback, mit Sternen.'),
+  base('docs', 'Docs, the site and the demo links in one card.', 'Doku, Website und Demo-Links in einer Karte.'),
+  base(
+    'note',
+    'Saves a staff note on a member. Staff only.',
+    'Speichert eine Team-Notiz zu einem Mitglied. Nur Team.',
     PermissionFlagsBits.ManageMessages,
+  )
+    .addUserOption((option) =>
+      option
+        .setName('member')
+        .setDescription('The member the note is about.')
+        .setDescriptionLocalizations({ de: 'Das Mitglied, um das es geht.' })
+        .setRequired(true),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('text')
+        .setDescription('One or two lines. Staff sees this in /userinfo.')
+        .setDescriptionLocalizations({ de: 'Ein oder zwei Zeilen. Das Team sieht sie in /userinfo.' })
+        .setRequired(true)
+        .setMaxLength(500),
+    ),
+  base(
+    'permissions',
+    'Who can use which command. Staff only.',
+    'Wer welchen Befehl nutzen darf. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
+  base(
+    'server-reset',
+    'Removes and rebuilds the Uplift setup. Owner only.',
+    'Entfernt und baut das Uplift-Setup neu. Nur Owner.',
+    PermissionFlagsBits.Administrator,
+    'owner',
+  ),
+  base(
+    'server-reset-cancel',
+    'Cancels a waiting server reset. Owner only.',
+    'Bricht einen wartenden Server-Reset ab. Nur Owner.',
+    PermissionFlagsBits.Administrator,
+    'owner',
   ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
+
+export function accessOf(name) {
+  return ACCESS.get(name) ?? { name, level: 'everyone', permissions: null };
+}
+
+// The startup check: every command says who may use it, and none works in a DM.
+export function auditPermissions() {
+  const missing = [];
+  const dm = [];
+  const mismatched = [];
+  for (const [name, payload] of payloads) {
+    const access = ACCESS.get(name);
+    if (!access) {
+      missing.push(name);
+      continue;
+    }
+    if (payload.dm_permission !== false) dm.push(name);
+    const hasField = payload.default_member_permissions !== undefined && payload.default_member_permissions !== null;
+    const wantField = access.permissions !== null && access.permissions !== undefined;
+    if (hasField !== wantField) mismatched.push(name);
+  }
+  return { total: payloads.size, missing, dm, mismatched, ok: missing.length === 0 && dm.length === 0 && mismatched.length === 0 };
+}
 
 export function describe(name, lang = 'en') {
   const payload = payloads.get(name);
@@ -403,7 +488,7 @@ export function describe(name, lang = 'en') {
 
 // The groups behind /help. The order is the order in the menu.
 export const SECTIONS = [
-  { key: 'start', commands: ['support', 'ask', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'about', 'badges'] },
+  { key: 'start', commands: ['support', 'ask', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'docs', 'about', 'badges'] },
   { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
   {
     key: 'community',
@@ -427,6 +512,7 @@ export const SECTIONS = [
       'event',
       'events',
       'giveaway',
+      'feedback',
     ],
   },
   {
@@ -437,7 +523,7 @@ export const SECTIONS = [
       'ban',
       'timeout',
       'warn',
-      'clear',
+      'clean',
       'slowmode',
       'lock',
       'unlock',
@@ -445,6 +531,10 @@ export const SECTIONS = [
       'support-stats',
       'ticket-stats',
       'assistant-stats',
+      'note',
+      'permissions',
+      'server-reset',
+      'server-reset-cancel',
     ],
   },
 ];
