@@ -25,6 +25,9 @@ import { awardXp } from './features/levels.js';
 import { onMemberAdd } from './features/members.js';
 import { handleButton, handleReaction } from './features/interactions.js';
 import { handleUiInteraction } from './features/ui-router.js';
+import { isTicketChannel } from './features/tickets.js';
+import { isStaff } from './guards.js';
+import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
 import { errorCard } from './ui/embeds.js';
 import { VERSION } from './ui/theme.js';
@@ -98,6 +101,13 @@ function attachHandlers(client, store, stats) {
       activities: [{ name: `${commands.size} commands · /help`, type: ActivityType.Watching }],
     });
 
+    // Giveaways that were running before a restart get their timer again.
+    try {
+      resumeGiveaways(readyClient, store, store.language(config.guildId));
+    } catch (error) {
+      logError('giveaway resume', error);
+    }
+
     setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
   });
 
@@ -139,6 +149,11 @@ function attachHandlers(client, store, stats) {
         if (await handleUiInteraction(interaction, { store, client })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
+
+      if (interaction.isModalSubmit?.()) {
+        if (await handleUiInteraction(interaction, { store, client })) return undefined;
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+      }
     } catch (error) {
       logError('interaction', error);
       await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
@@ -151,6 +166,10 @@ function attachHandlers(client, store, stats) {
       if (!message.guild || message.author?.bot) return;
       stats.message();
       if (message.member) awardXp(store, message.guild.id, message.author.id);
+      // The first staff answer sets the ticket answer time once.
+      if (message.member && isTicketChannel(message.channel) && isStaff(message.member)) {
+        store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
+      }
       await automod.handleMessage(message);
     } catch (error) {
       logError('message', error);
