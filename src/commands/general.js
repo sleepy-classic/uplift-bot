@@ -1,0 +1,365 @@
+// Start-here commands: help, ping, status, rules, language, site, invite,
+// serverinfo, userinfo, poll, announce, score.
+
+import { MessageFlags } from 'discord.js';
+import { t, normalizeLang, langLabel } from '../i18n.js';
+import { describe, SECTIONS } from './definitions.js';
+import { scoreSite } from '../score.js';
+import { findChannel } from '../setup.js';
+import { config } from '../config.js';
+import { permissionError } from '../guards.js';
+import { inviteUrl } from '../permissions.js';
+import { logAction } from '../features/log.js';
+import { card, errorCard, helpCard, okCard, scoreCard } from '../ui/embeds.js';
+import { askConfirm, linkButton, primaryButton, row, selectRow } from '../ui/components.js';
+import { registerPage } from '../ui/pages.js';
+import { S, VERSION, formatDuration, formatNumber, mono } from '../ui/theme.js';
+import { levelInfo } from '../features/levels.js';
+
+const E = MessageFlags.Ephemeral;
+const NUMBER_EMOJI = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+
+function helpGroups(lang) {
+  return SECTIONS.map((section) => ({
+    key: section.key,
+    lines: section.commands.map((name) => `**/${name}** — ${describe(name, lang)}`),
+  }));
+}
+
+function helpPayload(lang, groupKey = 'start') {
+  const groups = helpGroups(lang);
+  return {
+    embeds: [helpCard(lang, groupKey, groups)],
+    components: [
+      selectRow(
+        'help:group',
+        t(lang, 'help.pick'),
+        groups.map((group) => ({
+          label: t(lang, `help.groups.${group.key}`),
+          value: group.key,
+          description: `${group.lines.length} ${t(lang, 'common.entries')}`,
+        })),
+      ),
+    ],
+  };
+}
+
+async function help(interaction, { lang }) {
+  return interaction.reply({ ...helpPayload(lang), flags: E });
+}
+
+async function ping(interaction, { lang }) {
+  const roundTrip = Math.max(0, Date.now() - interaction.createdTimestamp);
+  const gateway = Math.round(interaction.client.ws.ping);
+  const embed = card({
+    lang,
+    title: t(lang, 'ping.title'),
+    intro: t(lang, 'ping.intro'),
+    tone: 'ok',
+    fields: [
+      { name: t(lang, 'status.latency'), value: `${mono(`${roundTrip} ms`)}  ${S.on.repeat(4)}${S.off.repeat(6)}` },
+      { name: t(lang, 'status.ping'), value: mono(`${gateway} ms`), inline: true },
+      { name: t(lang, 'status.uptime'), value: mono(formatDuration(interaction.client.uptime ?? 0)), inline: true },
+    ],
+  });
+  return interaction.reply({ embeds: [embed] });
+}
+
+async function status(interaction, { lang, client, stats }) {
+  const snapshot = stats?.snapshot?.() ?? { messages: 0, todayCommands: 0, todayMessages: 0 };
+  const memory = process.memoryUsage().rss;
+  const embed = card({
+    lang,
+    title: t(lang, 'status.title'),
+    intro: t(lang, 'status.intro'),
+    tone: 'ok',
+    fields: [
+      { name: t(lang, 'status.uptime'), value: mono(formatDuration(client.uptime ?? 0)), inline: true },
+      { name: t(lang, 'status.latency'), value: mono(`${Math.max(0, Date.now() - interaction.createdTimestamp)} ms`), inline: true },
+      { name: t(lang, 'status.ping'), value: mono(`${Math.round(client.ws.ping)} ms`), inline: true },
+      { name: t(lang, 'status.guilds'), value: mono(String(client.guilds.cache.size)), inline: true },
+      { name: t(lang, 'status.commands'), value: mono(String(client.commands?.size ?? 0)), inline: true },
+      { name: t(lang, 'status.version'), value: mono(`v${VERSION}`), inline: true },
+      { name: t(lang, 'status.today'), value: mono(String(snapshot.todayCommands ?? 0)), inline: true },
+      { name: t(lang, 'status.messages'), value: mono(formatNumber(snapshot.messages ?? 0)), inline: true },
+      { name: t(lang, 'status.memory'), value: mono(`${Math.round(memory / 1024 / 1024)} MB`), inline: true },
+      { name: t(lang, 'common.note'), value: t(lang, 'status.note') },
+    ],
+  });
+  return interaction.reply({ embeds: [embed], flags: E });
+}
+
+async function serverinfo(interaction, { lang }) {
+  const guild = interaction.guild;
+  const owner = await guild.fetchOwner?.().catch(() => null);
+  const bots = guild.members?.cache?.filter?.((member) => member.user?.bot).size ?? 0;
+  const embed = card({
+    lang,
+    title: t(lang, 'serverinfo.title', { name: guild.name }),
+    intro: t(lang, 'serverinfo.intro'),
+    thumbnail: guild.iconURL?.({ size: 128 }) ?? undefined,
+    fields: [
+      { name: t(lang, 'serverinfo.members'), value: mono(formatNumber(guild.memberCount ?? 0)), inline: true },
+      { name: t(lang, 'serverinfo.bots'), value: mono(String(bots)), inline: true },
+      { name: t(lang, 'serverinfo.channels'), value: mono(String(guild.channels?.cache?.size ?? 0)), inline: true },
+      { name: t(lang, 'serverinfo.roles'), value: mono(String(guild.roles?.cache?.size ?? 0)), inline: true },
+      { name: t(lang, 'serverinfo.boosts'), value: mono(String(guild.premiumSubscriptionCount ?? 0)), inline: true },
+      { name: t(lang, 'serverinfo.tier'), value: mono(String(guild.premiumTier ?? 0)), inline: true },
+      { name: t(lang, 'serverinfo.owner'), value: owner ? `<@${owner.id ?? owner.user?.id}>` : `<@${guild.ownerId}>` },
+      {
+        name: t(lang, 'serverinfo.created'),
+        value: guild.createdTimestamp ? `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>` : t(lang, 'common.unknown'),
+      },
+    ],
+  });
+  return interaction.reply({ embeds: [embed] });
+}
+
+async function userinfo(interaction, { lang, store }) {
+  const user = interaction.options.getUser('user') ?? interaction.user;
+  const member =
+    user.id === interaction.user.id
+      ? interaction.member
+      : await interaction.guild.members.fetch(user.id).catch(() => null);
+  if (!member) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+  }
+
+  const roles =
+    [...member.roles.cache.values()]
+      .filter((role) => role.id !== interaction.guild.roles.everyone.id)
+      .sort((a, b) => b.position - a.position)
+      .slice(0, 15)
+      .map((role) => `<@&${role.id}>`)
+      .join(' ') || t(lang, 'common.none');
+
+  const warnings = store.warns(interaction.guildId, member.id).length;
+  const level = levelInfo(store.level(interaction.guildId, member.id).xp);
+  const joined = member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>` : t(lang, 'common.unknown');
+
+  const embed = card({
+    lang,
+    title: t(lang, 'userinfo.title', { name: member.user.username }),
+    intro: t(lang, 'userinfo.intro'),
+    thumbnail: member.user.displayAvatarURL?.({ size: 128 }) ?? undefined,
+    fields: [
+      { name: t(lang, 'userinfo.level'), value: `L${mono(String(level.level))}`, inline: true },
+      { name: t(lang, 'userinfo.warnings'), value: mono(String(warnings)), inline: true },
+      { name: t(lang, 'userinfo.topRole'), value: `<@&${member.roles.highest.id}>`, inline: true },
+      { name: t(lang, 'userinfo.nickname'), value: member.nickname ?? t(lang, 'common.notSet'), inline: true },
+      { name: t(lang, 'userinfo.created'), value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
+      { name: t(lang, 'userinfo.joined'), value: joined, inline: true },
+      { name: t(lang, 'userinfo.id'), value: mono(member.id) },
+      { name: t(lang, 'userinfo.roles'), value: roles },
+    ],
+  });
+  return interaction.reply({ embeds: [embed] });
+}
+
+async function poll(interaction, { lang }) {
+  const question = (interaction.options.getString('question') ?? '').trim();
+  if (!question) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.needQuestion'))], flags: E });
+  }
+
+  const options = [];
+  for (let index = 1; index <= 10; index += 1) {
+    const value = interaction.options.getString(`option${index}`);
+    if (value && value.trim()) options.push(value.trim());
+  }
+  if (options.length < 2) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.needOptions'))], flags: E });
+  }
+
+  const embed = card({
+    lang,
+    title: t(lang, 'poll.title', { question }),
+    intro: t(lang, 'poll.intro'),
+    fields: [
+      {
+        name: t(lang, 'poll.fieldOptions'),
+        value: options
+          .map((option, index) => `${S.arrow} ${NUMBER_EMOJI[index]} ${option}`)
+          .join('\n')
+          .slice(0, 3900),
+      },
+      { name: t(lang, 'common.note'), value: t(lang, 'poll.footer') },
+    ],
+  });
+
+  await interaction.reply({ embeds: [embed] });
+  const message = await interaction.fetchReply().catch(() => null);
+  if (message?.react) {
+    for (let index = 0; index < options.length; index += 1) {
+      await message.react(NUMBER_EMOJI[index]).catch(() => {});
+    }
+  }
+  return undefined;
+}
+
+async function announce(interaction, { lang }) {
+  const denied = permissionError(interaction.member, 'ManageGuild', lang);
+  if (denied) return interaction.reply({ embeds: [errorCard(lang, denied)], flags: E });
+
+  const text = (interaction.options.getString('text') ?? '').trim();
+  if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.needText'))], flags: E });
+
+  const channel = await findChannel(interaction.guild, 'announcements');
+  if (!channel) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.channelMissing'))], flags: E });
+
+  const confirmed = await askConfirm(interaction, {
+    lang,
+    title: t(lang, 'announce.confirmTitle'),
+    body: `${t(lang, 'announce.confirmBody')}\n\n${text.slice(0, 700)}`,
+    confirmLabel: t(lang, 'common.confirm'),
+  });
+  if (!confirmed) return undefined;
+
+  const title = (interaction.options.getString('title') ?? '').trim() || t(lang, 'announce.title');
+  const embed = card({
+    lang,
+    title: title.slice(0, 240),
+    intro: t(lang, 'announce.intro'),
+    tone: 'calm',
+    fields: [
+      { name: t(lang, 'announce.fieldText'), value: text.slice(0, 3500) },
+      { name: t(lang, 'announce.fieldChannel'), value: `<#${channel.id}>`, inline: true },
+      { name: t(lang, 'log.moderator'), value: `${interaction.user}`, inline: true },
+    ],
+  });
+
+  try {
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  } catch {
+    return interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))] });
+  }
+
+  await logAction(
+    interaction.guild,
+    {
+      tone: 'quiet',
+      title: t(lang, 'log.title'),
+      fields: [
+        { name: t(lang, 'log.action'), value: t(lang, 'announce.title'), inline: true },
+        { name: t(lang, 'log.channel'), value: `<#${channel.id}>`, inline: true },
+        { name: t(lang, 'log.moderator'), value: `${interaction.user} (${interaction.user.id})` },
+        { name: t(lang, 'log.detail'), value: text.slice(0, 900) },
+      ],
+    },
+    lang,
+  );
+
+  return interaction.editReply({
+    embeds: [okCard(lang, t(lang, 'announce.title'), t(lang, 'announce.sent'))],
+    components: [],
+  });
+}
+
+async function rules(interaction, { lang }) {
+  const embed = card({
+    lang,
+    title: t(lang, 'rules.title'),
+    intro: t(lang, 'rules.intro'),
+    fields: [{ name: t(lang, 'welcome.rulesTitle'), value: t(lang, 'welcome.rulesBody') }],
+  });
+  return interaction.reply({ embeds: [embed], flags: E });
+}
+
+async function language(interaction, { lang, store }) {
+  const wanted = interaction.options.getString('language');
+  if (!wanted) {
+    const embed = card({
+      lang,
+      title: t(lang, 'language.title'),
+      intro: t(lang, 'language.intro'),
+      fields: [
+        { name: t(lang, 'language.fieldNow'), value: `${mono(lang)} ${S.dot} ${langLabel(lang)}`, inline: true },
+        { name: t(lang, 'common.note'), value: t(lang, 'language.current', { lang: langLabel(lang) }) },
+      ],
+    });
+    return interaction.reply({ embeds: [embed], flags: E });
+  }
+
+  const denied = permissionError(interaction.member, 'ManageGuild', lang);
+  if (denied) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'language.cannotChange'))], flags: E });
+
+  const next = normalizeLang(wanted);
+  store.setLanguage(interaction.guildId, next);
+  const embed = card({
+    lang: next,
+    title: t(next, 'language.title'),
+    intro: t(next, 'language.intro'),
+    tone: 'ok',
+    fields: [{ name: t(next, 'language.fieldNow'), value: `${mono(next)} ${S.dot} ${langLabel(next)}` }],
+  });
+  return interaction.reply({ embeds: [embed], flags: E });
+}
+
+async function score(interaction, { lang }) {
+  const input = interaction.options.getString('url', true);
+  await interaction.deferReply();
+  const result = await scoreSite(input);
+
+  if (result.error) {
+    const message =
+      result.error === 'badUrl'
+        ? t(lang, 'score.badUrl')
+        : result.error === 'timeout'
+          ? t(lang, 'score.timeout')
+          : result.error === 'notHtml'
+            ? t(lang, 'score.notHtml')
+            : t(lang, 'score.failFetch', { error: result.detail ?? 'unknown' });
+    return interaction.editReply({ embeds: [errorCard(lang, message)] });
+  }
+
+  const fixId = registerPage({
+    kind: 'fix',
+    userId: interaction.user.id,
+    render: () => null,
+    data: { lang, result },
+  });
+
+  return interaction.editReply({
+    embeds: [scoreCard(lang, result)],
+    components: [
+      row(
+        primaryButton(`fix:${fixId}`, t(lang, 'score.fixButton')),
+        linkButton(t(lang, 'score.openSite'), config.siteUrl),
+      ),
+    ],
+  });
+}
+
+async function site(interaction, { lang }) {
+  const embed = card({
+    lang,
+    title: t(lang, 'site.title'),
+    intro: t(lang, 'site.intro'),
+    fields: [
+      { name: t(lang, 'site.fieldOffer'), value: t(lang, 'site.description') },
+      { name: t(lang, 'score.fieldUrl'), value: config.siteUrl },
+    ],
+  });
+  return interaction.reply({
+    embeds: [embed],
+    components: [row(linkButton(t(lang, 'site.button'), config.siteUrl))],
+  });
+}
+
+async function invite(interaction, { lang, client }) {
+  const url = inviteUrl(client.user.id);
+  const embed = card({
+    lang,
+    title: t(lang, 'invite.title'),
+    intro: t(lang, 'invite.intro'),
+    fields: [{ name: t(lang, 'common.note'), value: t(lang, 'invite.description') }],
+  });
+  return interaction.reply({
+    embeds: [embed],
+    components: [row(linkButton(t(lang, 'invite.button'), url))],
+    flags: E,
+  });
+}
+
+export const handlers = { help, ping, status, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
+export { helpPayload };
