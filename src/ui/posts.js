@@ -55,10 +55,14 @@ function siteUrl(hash = '') {
 
 // ---------------------------------------------------------------- the cards
 
-export function welcomePost(lang) {
+export function welcomePost(lang, extra = {}) {
   const embed = card({ lang, title: t(lang, 'posts.welcome.title'), image: BANNER_REF }).setDescription(
     WELCOME_TEXT,
   );
+  // v1.9.0: one extra button to the live numbers, when the channel exists.
+  const statsRow = extra?.statsUrl
+    ? [row(linkButton(t(lang, 'live.statsLink'), extra.statsUrl)).toJSON()]
+    : [];
   return {
     content: '',
     embeds: [plain(embed)],
@@ -72,6 +76,7 @@ export function welcomePost(lang) {
           description: t(lang, `posts.menu.${value}.hint`),
         })),
       ).toJSON(),
+      ...statsRow,
     ],
     files: bannerFiles(),
   };
@@ -183,10 +188,10 @@ export const POSTS = {
   bugs: bugsPost,
 };
 
-export function buildPost(key, lang) {
+export function buildPost(key, lang, extra = {}) {
   const build = POSTS[key];
   if (!build) throw new Error(`Unknown post "${key}". Add it in src/ui/posts.js.`);
-  return build(lang);
+  return build(lang, extra);
 }
 
 // ---------------------------------------------------------------- the menus

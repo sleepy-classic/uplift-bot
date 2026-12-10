@@ -1,12 +1,12 @@
 // v1.8.0 staff and member cards: /feedback, /docs, /note and /permissions.
 // Every one answers with a panel, so the look stays the same.
 
-import { MessageFlags } from 'discord.js';
+import { ButtonStyle, MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { isStaff } from '../guards.js';
 import { ACCESS, ACCESS_LEVELS, accessOf } from './definitions.js';
-import { buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
+import { actionButton, buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
 import { linkButton, selectRow } from '../ui/components.js';
 import { buttonRow } from '../ui/panel.js';
 
@@ -32,6 +32,10 @@ async function feedback(interaction, { lang }) {
         sections: [section(t(lang, 'feedback.fieldHow'), t(lang, 'feedback.how'))],
       }),
     ],
+    // Staff gets one more door: the numbers behind the stars.
+    buttons: isStaff(interaction.member)
+      ? [buttonRow(actionButton('feedback:stats', t(lang, 'feedbackStats.open'), ButtonStyle.Secondary))]
+      : [],
     menus: [
       selectRow(
         'feedback:stars',
@@ -61,6 +65,15 @@ async function docs(interaction, { lang }) {
           section(t(lang, 'docs.fieldSite'), `[${t(lang, 'docs.siteLink')}](${config.siteUrl})`),
           section(t(lang, 'docs.fieldDemos'), `${config.siteUrl}/demos/sommer/ ${t(lang, 'common.entries')}\n${t(lang, 'docs.demosLine')}`),
           section(t(lang, 'docs.fieldReadme'), `[README](${REPO}#readme)\n[DEPLOY](${REPO}/blob/main/DEPLOY.md)`),
+        ],
+      }),
+      // v1.9.0: the assistant and the wall have their own page.
+      page({
+        title: t(lang, 'docs.moreTitle'),
+        intro: t(lang, 'docs.intro'),
+        sections: [
+          section(t(lang, 'docs.fieldAssistant'), `[AI chat](${config.siteUrl}/ai/)\n${t(lang, 'docs.assistantLine')}`),
+          section(t(lang, 'docs.fieldWall'), t(lang, 'docs.wallLine')),
           section(t(lang, 'docs.fieldHelp'), t(lang, 'docs.helpLine')),
         ],
       }),
