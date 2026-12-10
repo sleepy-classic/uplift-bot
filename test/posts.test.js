@@ -35,12 +35,24 @@ function everyPost() {
 test('every card uses the gold accent, the footer and a timestamp', () => {
   assert.deepEqual(KEYS.sort(), [
     'announcement',
+    'askAssistant',
     'bugs',
+    'changelog',
+    'demos',
     'design',
+    'faq',
     'help',
+    'introduce',
+    'offTopic',
     'pingRole',
+    'reports',
     'rules',
     'showSite',
+    'staffNotes',
+    'styles',
+    'teamChat',
+    'ticket',
+    'uplift',
     'welcome',
   ]);
   for (const [lang, key, payload] of everyPost()) {
