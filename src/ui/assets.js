@@ -11,6 +11,10 @@ import { fileURLToPath } from 'node:url';
 export const ASSET_DIR = fileURLToPath(new URL('../../docs/assets', import.meta.url));
 export const BANNER_FILE = path.join(ASSET_DIR, 'banner.png');
 export const ICON_FILE = path.join(ASSET_DIR, 'icon.png');
+export const SUPPORT_FILE = path.join(ASSET_DIR, 'support.png');
+export const COMMANDS_FILE = path.join(ASSET_DIR, 'commands.png');
+export const SITES_FILE = path.join(ASSET_DIR, 'sites.png');
+export const PROFILE_FILE = path.join(ASSET_DIR, 'profile.png');
 
 // ------------------------------------------------------------------ PNG out
 
@@ -266,6 +270,219 @@ export function renderIcon(size = 512) {
   return c.toPNG();
 }
 
+// ------------------------------------------------------------- glass shapes
+
+// Rounded box: distance to the rounded border, in pixels.
+function boxDistance(x, y, cx, cy, halfW, halfH, radius) {
+  const dx = Math.abs(x - cx) - (halfW - radius);
+  const dy = Math.abs(y - cy) - (halfH - radius);
+  const outside = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+  const inside = Math.min(Math.max(dx, dy), 0);
+  return outside + inside - radius;
+}
+
+// A slab of liquid glass: a warm rim, a faint inner light and a soft shadow.
+function glass(c, cx, cy, halfW, halfH, radius, { rim = 1, glow = 0.22, shade = 0.06 } = {}) {
+  const GOLD = [1.0, 0.8, 0.42];
+  const CREAM = [1.0, 0.94, 0.8];
+  const x0 = Math.floor(cx - halfW - 10);
+  const x1 = Math.ceil(cx + halfW + 10);
+  const y0 = Math.floor(cy - halfH - 10);
+  const y1 = Math.ceil(cy + halfH + 10);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const d = boxDistance(x + 0.5, y + 0.5, cx, cy, halfW, halfH, radius);
+      if (d > 12) continue;
+      const line = Math.exp(-((d / 1.6) ** 2)) * rim;
+      const halo = Math.exp(-((d / 9) ** 2)) * glow * 0.5;
+      c.add(x, y, CREAM, line * 0.7);
+      c.add(x, y, GOLD, line * 0.5 + halo);
+      if (d < 0) {
+        // inside: liquid glass, lighter at the top, darker at the bottom
+        const lift = clamp(1 - (y + 0.5 - (cy - halfH)) / (halfH * 2));
+        c.add(x, y, [0.62, 0.6, 0.56], shade * (0.35 + lift * 1.25));
+        c.add(x, y, [0.3, 0.3, 0.32], shade * 0.4);
+      } else {
+        c.add(x, y, [0.02, 0.02, 0.02], 0.04);
+      }
+    }
+  }
+}
+
+function inkBase(c, seed = 44) {
+  const rnd = random(seed);
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const gx = (x / c.width - 0.5) / 0.62;
+      const gy = (y / c.height - 0.5) / 0.62;
+      const bloom = Math.exp(-(gx * gx + gy * gy)) * 0.05;
+      const grain = (rnd() - 0.5) * 0.01;
+      c.add(x, y, [0.05, 0.05, 0.055], 1 + grain);
+      c.add(x, y, [1.0, 0.78, 0.36], bloom);
+    }
+  }
+}
+
+function sparks(c, seed, count = 26) {
+  const rnd = random(seed);
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * c.width;
+    const y = rnd() * c.height;
+    const size = 1 + rnd() * 2;
+    const amount = 0.2 + rnd() * 0.45;
+    c.add(Math.floor(x), Math.floor(y), [1.0, 0.95, 0.82], amount);
+    if (size > 2.4) c.add(Math.floor(x) + 1, Math.floor(y), [1.0, 0.95, 0.82], amount * 0.5);
+  }
+}
+
+// The support picture: a glass speech bubble with a gold rim.
+export function renderSupport(width = 1200, height = 675) {
+  const c = canvas(width, height);
+  inkBase(c, 51);
+  const cx = width * 0.42;
+  const cy = height * 0.5;
+  const a = width * 0.21;
+  const b = height * 0.24;
+  const GOLD = [1.0, 0.8, 0.42];
+  const CREAM = [1.0, 0.95, 0.84];
+  for (let y = Math.floor(cy - b - 14); y <= Math.ceil(cy + b + 14); y++) {
+    for (let x = Math.floor(cx - a - 14); x <= Math.ceil(cx + a + 14); x++) {
+      const nx = (x + 0.5 - cx) / a;
+      const ny = (y + 0.5 - cy) / b;
+      const d = (Math.sqrt(nx * nx + ny * ny) - 1) * Math.min(a, b);
+      if (d > 12) continue;
+      const line = Math.exp(-((d / 1.8) ** 2));
+      c.add(x, y, CREAM, line * 0.75);
+      c.add(x, y, GOLD, line * 0.45 + Math.exp(-((d / 10) ** 2)) * 0.16);
+      if (d < 0) {
+        const lift = clamp(1 - (y + 0.5 - (cy - b)) / (b * 2));
+        c.add(x, y, [0.6, 0.58, 0.55], 0.11 * (0.3 + lift * 1.4));
+        c.add(x, y, [0.25, 0.25, 0.27], 0.05);
+      }
+    }
+  }
+  // the tail of the bubble
+  const tail = [
+    [cx - a * 0.56, cy + b * 0.8],
+    [cx - a * 0.66, cy + b * 1.08],
+    [cx - a * 0.3, cy + b * 0.93],
+  ];
+  for (let i = 0; i < 3; i++) {
+    const p = tail[i];
+    const q = tail[(i + 1) % 3];
+    const steps = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]));
+    for (let s = 0; s <= steps; s++) {
+      const x = p[0] + ((q[0] - p[0]) * s) / steps;
+      const y = p[1] + ((q[1] - p[1]) * s) / steps;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d > 2.1) continue;
+          c.add(Math.round(x) + dx, Math.round(y) + dy, CREAM, Math.exp(-((d / 1.4) ** 2)) * 0.6);
+          c.add(Math.round(x) + dx, Math.round(y) + dy, GOLD, Math.exp(-((d / 2) ** 2)) * 0.2);
+        }
+      }
+    }
+  }
+  sparks(c, 52);
+  return c.toPNG();
+}
+
+// The commands picture: a glass panel with three gold bars.
+export function renderCommands(width = 1200, height = 675) {
+  const c = canvas(width, height);
+  inkBase(c, 61);
+  const cx = width * 0.5;
+  const cy = height * 0.48;
+  const halfW = width * 0.25;
+  const halfH = height * 0.34;
+  glass(c, cx, cy, halfW, halfH, 8, { rim: 0.95, glow: 0.22, shade: 0.085 });
+  const GOLD = [1.0, 0.83, 0.46];
+  const bars = [
+    [0.34, 0.9],
+    [0.47, 0.74],
+    [0.6, 0.58],
+  ];
+  for (const [fy, ratio] of bars) {
+    const y = cy - halfH + halfH * 2 * (fy - 0.2);
+    const x0 = cx - halfW + 34;
+    const x1 = x0 + (halfW * 2 - 70) * ratio;
+    for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+      for (let dy = -4; dy <= 8; dy++) {
+        const round = Math.min(1, (x - x0) / 10, (x1 - x) / 10);
+        const light = Math.exp(-(((dy - 1) / 3.2) ** 2)) * 0.85 * round;
+        c.add(x, Math.round(y) + dy, GOLD, light);
+        c.add(x, Math.round(y) + dy, [1, 0.96, 0.84], light * 0.3);
+        if (dy > 4) c.add(x, Math.round(y) + dy, [0.12, 0.09, 0.05], 0.35 * round);
+      }
+    }
+  }
+  sparks(c, 62);
+  return c.toPNG();
+}
+
+// The show-your-site picture: three glass windows in a row.
+export function renderSites(width = 1200, height = 675) {
+  const c = canvas(width, height);
+  inkBase(c, 71);
+  const w = width * 0.24;
+  const h = height * 0.3;
+  glass(c, width * 0.6, height * 0.44, w, h, 8, { rim: 0.8, glow: 0.18, shade: 0.05 });
+  glass(c, width * 0.5, height * 0.5, w, h, 8, { rim: 0.95, glow: 0.22, shade: 0.06 });
+  glass(c, width * 0.4, height * 0.56, w, h, 8, { rim: 1, glow: 0.26, shade: 0.07 });
+  // three window dots on the front pane
+  const GOLD = [1.0, 0.82, 0.45];
+  for (let i = 0; i < 3; i++) {
+    const x = width * 0.4 - w + 14 + i * 14;
+    const y = height * 0.56 - h + 14;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (dx * dx + dy * dy > 5) continue;
+        c.add(Math.round(x) + dx, Math.round(y) + dy, GOLD, 0.5);
+      }
+    }
+  }
+  sparks(c, 72);
+  return c.toPNG();
+}
+
+// The profile picture: a glass card with a gold ring for the avatar.
+export function renderProfile(width = 1200, height = 675) {
+  const c = canvas(width, height);
+  inkBase(c, 81);
+  const halfW = width * 0.19;
+  const halfH = height * 0.32;
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+  glass(c, cx, cy, halfW, halfH, 10, { rim: 0.9, glow: 0.2, shade: 0.06 });
+  // the ring
+  const r = height * 0.17;
+  const ringY = cy - halfH * 0.32;
+  const GOLD = [1.0, 0.82, 0.45];
+  const CREAM = [1.0, 0.95, 0.85];
+  for (let y = Math.floor(ringY - r - 8); y <= Math.ceil(ringY + r + 8); y++) {
+    for (let x = Math.floor(cx - r - 8); x <= Math.ceil(cx + r + 8); x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - ringY) - r;
+      if (d > 8) continue;
+      const line = Math.exp(-((d / 1.7) ** 2));
+      c.add(x, y, CREAM, line * 0.7);
+      c.add(x, y, GOLD, line * 0.5 + Math.exp(-((d / 7) ** 2)) * 0.12);
+    }
+  }
+  // two bars under the ring, the profile lines
+  for (const [fy, ratio] of [[0.2, 0.62], [0.28, 0.44]]) {
+    const y = Math.round(ringY + r + height * fy * 0.35);
+    const len = halfW * ratio;
+    for (let x = Math.floor(cx - len); x <= Math.ceil(cx + len); x++) {
+      for (let dy = -2; dy <= 2; dy++) {
+        c.add(x, y + dy, GOLD, Math.exp(-((Math.abs(dy) / 1.5) ** 2)) * 0.55);
+      }
+    }
+  }
+  sparks(c, 82);
+  return c.toPNG();
+}
+
 // ------------------------------------------------------------- on disk
 
 // Write the pictures when they are missing. `force` rebuilds them.
@@ -279,6 +496,22 @@ export function ensureAssets({ force = false } = {}) {
   if (force || !fs.existsSync(ICON_FILE)) {
     fs.writeFileSync(ICON_FILE, renderIcon());
     written.push(ICON_FILE);
+  }
+  if (force || !fs.existsSync(SUPPORT_FILE)) {
+    fs.writeFileSync(SUPPORT_FILE, renderSupport());
+    written.push(SUPPORT_FILE);
+  }
+  if (force || !fs.existsSync(COMMANDS_FILE)) {
+    fs.writeFileSync(COMMANDS_FILE, renderCommands());
+    written.push(COMMANDS_FILE);
+  }
+  if (force || !fs.existsSync(SITES_FILE)) {
+    fs.writeFileSync(SITES_FILE, renderSites());
+    written.push(SITES_FILE);
+  }
+  if (force || !fs.existsSync(PROFILE_FILE)) {
+    fs.writeFileSync(PROFILE_FILE, renderProfile());
+    written.push(PROFILE_FILE);
   }
   return written;
 }
