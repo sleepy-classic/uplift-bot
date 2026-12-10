@@ -31,7 +31,7 @@ export function isTicketChannel(channel) {
   return typeof channel?.name === 'string' && channel.name.startsWith(PREFIX);
 }
 
-export async function openTicket(interaction, { lang, store = null }) {
+export async function openTicket(interaction, { lang, store = null, transcript = '' }) {
   store?.ticketOpened?.(interaction.guildId);
   const guild = interaction.guild;
   const name = ticketName(interaction.user);
@@ -99,6 +99,17 @@ export async function openTicket(interaction, { lang, store = null }) {
         allowedMentions: { parse: [] },
       })
       .catch((error) => logError('ticket intro', error));
+
+    // A handover from the assistant brings the conversation with it.
+    if (transcript) {
+      await channel
+        .send({
+          content: t(lang, 'assistant.transcript'),
+          files: [{ attachment: Buffer.from(String(transcript), 'utf8'), name: `${name}-conversation.txt` }],
+          allowedMentions: { parse: [] },
+        })
+        .catch((error) => logError('ticket transcript', error));
+    }
 
     await logAction(
       guild,
