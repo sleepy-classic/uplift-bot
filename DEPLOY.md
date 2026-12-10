@@ -1,8 +1,8 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.7.0). It logs in to Discord, registers 55 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+Uplift is one Node.js process (v1.9.0). It logs in to Discord, registers 74 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
 
-You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
+You need: the code in this folder, 15 minutes, and a Discord account that owns the server. For the live numbers, add `SUPABASE_ANON_KEY` (the anon key of the Uplift project, never a service key) to the environment. Without it the bot still runs; the stats panel says the numbers are warming up.
 
 ---
 
@@ -132,5 +132,7 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 | Token leaked | Portal → Bot → Reset Token. Update the host with the new token. |
 | Assistant gives short written answers | `GEMINI_API_KEY` is missing on the host. Add it to the environment, restart, and the model answers again. Check the logs: a failed call prints one line, never the key. |
 | Assistant says the limit is reached | Ten questions per member per hour, three hundred per day. It resets on its own; `/support` opens a ticket meanwhile. |
+| `/server-reset` says no | Only the server owner, an administrator or `BOT_OWNER_ID` may run it, and only once per ten minutes. |
+| A command is missing for members | It has a default permission. Staff commands need Manage Messages; `/permissions` lists every one. |
 
-Data lives in `data/store.json` (warnings, language, pinned message ids). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.
+Data lives in `data/store.json` (warnings, language, pinned message ids, reminders, notes) and `data/manifest.json` (what the setup made). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.

@@ -1,6 +1,6 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 55 slash commands, English and German, one card design in ink, cream and gold.
+A Discord bot that builds and runs the Uplift server: it creates the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 74 slash commands, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
 
 ## What it does
 
@@ -10,16 +10,18 @@ A Discord bot that builds and runs the Uplift server: it creates the channels, r
 - **Moderation.** Kick, ban, timeout, warn, clear, slowmode, lock and unlock. Each destructive action asks for a confirm first. Every action lands in `#mod-log`.
 - **Automod.** Invite links from non-members and spam (5 messages in 5 seconds) are removed and logged.
 - **Community.** Polls, tickets, feature ideas, reminders, XP with `/rank` and `/leaderboard`, self roles, events, giveaways, server numbers, and a setup check.
+- **Live numbers.** `/stats` is a small dashboard: visitors, checks, upgrades, the average score before and after, the waitlist and a seven-day chart. The pinned panel in `#stats` edits the same message every five minutes, and survives a restart. The numbers come from one public function; when it does not answer, the panel says the numbers are warming up instead of showing zeros. `/visits` shows the chart alone.
+- **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the style, and a badge: took the upgrade, or still deciding. `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (55)
+## Commands (74)
 
 | Group | Commands |
 | --- | --- |
-| Start here | `/support` `/ask` `/profile` `/help` `/ping` `/status` `/rules` `/language` `/site` `/invite` `/about` `/badges` |
+| Start here | `/support` `/ask` `/profile` `/help` `/ping` `/status` `/stats` `/visits` `/rules` `/language` `/site` `/invite` `/docs` `/feedback` `/about` `/badges` |
 | Studio | `/score` `/audit` `/compare` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
-| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/stats` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` |
-| Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clear` `/slowmode` `/lock` `/unlock` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` |
+| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` |
+| Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` |
 
 ## The support assistant
 
@@ -28,6 +30,12 @@ The knowledge lives in one file: `src/knowledge.js`. What Uplift does, the price
 - **Key.** The bot reads `GEMINI_API_KEY` from the environment only, sends it in a header, never logs it and never puts it in an error. Without a key it still answers: every written answer comes from the same knowledge file.
 - **Limits.** Ten questions per member per hour, three hundred per day for the server, twelve seconds per call, five hundred tokens per answer, nine hundred characters per reply.
 - **Handover.** After three answers, or as soon as a member asks for a person, the answer carries "Talk to a human": a ticket like `/support`, with the conversation pasted in as a text file.
+
+## Server reset and permissions
+
+`/server-reset` shows the plan first, then needs the word RESET in a modal. It removes only the channels, categories and roles listed in `DATA_DIR/manifest.json` and builds the default layout again. A channel the bot did not create is never in that file, so it is never removed. One reset per ten minutes; `/server-reset-cancel` drops a waiting confirm. The first start after 1.8.0 adopts objects that match the layout exactly, so older servers get a manifest too.
+
+Every command carries a default permission. Staff commands (`/clean`, `/slowmode`, `/lock`, `/unlock`, `/note`, `/permissions`, `/giveaway`, `/poll`, the three stats commands) are hidden from normal members; `/server-reset` needs Administrator. `/permissions` lists all of it. No command works in a DM.
 
 ## Run it
 
@@ -55,11 +63,11 @@ The tests use a fake guild and a fake model. They never contact Discord and neve
 
 [`DEPLOY.md`](DEPLOY.md) has the exact Developer Portal steps, the invite link with the needed permissions, and two free hosts: Railway, and an Oracle Cloud Always Free VM with Docker.
 
-The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR` and `GEMINI_API_KEY` from the environment. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
+The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY` and `SUPABASE_ANON_KEY` from the environment. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.7.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.9.0`. Content cards are gold, a pass is green, an error is red.
 
 ## Licence and token
 
