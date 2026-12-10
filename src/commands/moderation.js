@@ -363,4 +363,4 @@ async function unlock(interaction, { lang }) {
   return setChannelLocked(interaction, lang, false);
 }
 
-export const handlers = { kick, ban, timeout, warn, clear, slowmode, lock, unlock };
+export const handlers = { kick, ban, timeout, warn, clear, clean: clear, slowmode, lock, unlock };
