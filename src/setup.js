@@ -48,56 +48,68 @@ export const LAYOUT = {
     { key: 'developer', name: 'Developer', color: 0x4f8a5b, mentionable: false, hoist: false },
     { key: 'looking', name: 'Just looking', color: 0x82622a, mentionable: false, hoist: false },
   ],
+  // v1.10.0: four categories, in the order the server reads.
+  // `from` is the old default name: an owned category is renamed, never doubled.
   categories: [
-    { key: 'start', name: 'Start Here', staffOnly: false },
+    { key: 'support', name: 'Support', from: 'Start Here', staffOnly: false },
     { key: 'uplift', name: 'Uplift', staffOnly: false },
     { key: 'community', name: 'Community', staffOnly: false },
     { key: 'staff', name: 'Staff', staffOnly: true },
   ],
+  // The order here is the order Discord shows: support, uplift, community, staff.
+  // `from` names the 1.9.0 room this one replaces, so the bot renames its own
+  // room instead of posting a second one.
   channels: [
+    // ---------------------------------------------------------------- SUPPORT
     {
-      name: 'welcome',
-      category: 'start',
+      name: 'start-here',
+      category: 'support',
+      from: 'welcome',
       readOnly: true,
       postKey: 'welcome',
-      section: 'start',
-      topicKey: 'welcome',
+      section: 'support',
+      topicKey: 'startHere',
     },
     {
       name: 'rules',
-      category: 'start',
+      category: 'support',
       readOnly: true,
       postKey: 'rules',
-      section: 'start',
       topicKey: 'rules',
     },
     {
       name: 'announcements',
-      category: 'start',
+      category: 'support',
       readOnly: true,
       postKey: 'announcement',
-      section: 'start',
       topicKey: 'announcements',
     },
     {
-      name: 'show-your-site',
-      category: 'uplift',
-      postKey: 'showSite',
-      section: 'uplift',
-      topicKey: 'showYourSite',
+      name: 'changelog',
+      category: 'support',
+      readOnly: true,
+      postKey: 'changelog',
+      topicKey: 'changelog',
     },
     {
-      name: 'design-talk',
-      category: 'uplift',
-      postKey: 'design',
-      section: 'uplift',
-      topicKey: 'designTalk',
+      name: 'support',
+      category: 'support',
+      from: 'help',
+      postKey: 'help',
+      section: 'support',
+      topicKey: 'support',
     },
-    { name: 'help', category: 'uplift', postKey: 'help', section: 'uplift', topicKey: 'help' },
-    { name: 'bugs', category: 'uplift', postKey: 'bugs', section: 'uplift', topicKey: 'bugs' },
-    // v1.9.0: the live dashboard and the wall each hold one pinned panel.
-    { name: 'stats', category: 'uplift', readOnly: true, topicKey: 'stats' },
+    { name: 'ask-the-assistant', category: 'support', postKey: 'askAssistant', topicKey: 'askAssistant' },
+    { name: 'open-a-ticket', category: 'support', postKey: 'ticket', topicKey: 'ticket' },
+    { name: 'faq', category: 'support', readOnly: true, postKey: 'faq', topicKey: 'faq' },
+    // ----------------------------------------------------------------- UPLIFT
+    { name: 'uplift', category: 'uplift', postKey: 'uplift', section: 'uplift', topicKey: 'uplift' },
     { name: 'wall', category: 'uplift', topicKey: 'wall' },
+    // v1.9.0: the live dashboard holds one pinned panel and nothing else.
+    { name: 'stats', category: 'uplift', readOnly: true, topicKey: 'stats' },
+    { name: 'demos', category: 'uplift', readOnly: true, postKey: 'demos', topicKey: 'demos' },
+    { name: 'styles', category: 'uplift', readOnly: true, postKey: 'styles', topicKey: 'styles' },
+    // -------------------------------------------------------------- COMMUNITY
     {
       name: 'general',
       category: 'community',
@@ -105,8 +117,19 @@ export const LAYOUT = {
       section: 'community',
       topicKey: 'general',
     },
+    { name: 'introduce-yourself', category: 'community', postKey: 'introduce', topicKey: 'introduce' },
+    { name: 'design-talk', category: 'community', postKey: 'design', topicKey: 'designTalk' },
+    { name: 'show-your-site', category: 'community', postKey: 'showSite', topicKey: 'showYourSite' },
+    { name: 'off-topic', category: 'community', postKey: 'offTopic', topicKey: 'offTopic' },
+    { name: 'Lounge', category: 'community', type: 'voice', topicKey: 'lounge' },
+    // ------------------------------------------------------------------ STAFF
     { name: 'mod-log', category: 'staff', staffOnly: true, topicKey: 'modLog' },
     { name: 'applications', category: 'staff', staffOnly: true, topicKey: 'applications' },
+    { name: 'reports', category: 'staff', staffOnly: true, postKey: 'reports', topicKey: 'reports' },
+    // v1.10.0: #bugs sits with the team, but a member can still read and write it.
+    { name: 'bugs', category: 'staff', staffOnly: true, open: true, postKey: 'bugs', topicKey: 'bugs' },
+    { name: 'staff-notes', category: 'staff', staffOnly: true, postKey: 'staffNotes', topicKey: 'staffNotes' },
+    { name: 'team-chat', category: 'staff', staffOnly: true, postKey: 'teamChat', topicKey: 'teamChat' },
   ],
 };
 
@@ -119,12 +142,26 @@ export function findInCache(cache, name) {
   return null;
 }
 
+// A channel by name, never a category that happens to share the name.
+// v1.10.0: the category "Support" and the room "#support" are two things.
+export function findChannelIn(cache, name, types = null) {
+  if (!cache?.values) return null;
+  const wanted = String(name).toLowerCase();
+  for (const item of cache.values()) {
+    if (item?.type === ChannelType.GuildCategory) continue;
+    // v1.10.0: the voice room "General" is not the room #general.
+    if (types && !types.includes(item?.type)) continue;
+    if (typeof item?.name === 'string' && item.name.toLowerCase() === wanted) return item;
+  }
+  return null;
+}
+
 export async function findChannel(guild, name) {
-  const cached = findInCache(guild?.channels?.cache, name);
+  const cached = findChannelIn(guild?.channels?.cache, name);
   if (cached) return cached;
   try {
     const fetched = await guild.channels.fetch();
-    return findInCache(fetched, name);
+    return findChannelIn(fetched, name);
   } catch {
     return null;
   }
@@ -207,9 +244,34 @@ export async function setupGuild(guild, options = {}) {
   }
 
   // 2) Categories ----------------------------------------------------------
+  // v1.10.0: only a category counts here. "Support" as a category and "#support"
+  // as a room share a name, and matching the room would build a new category
+  // on every start.
+  const findCategoryIn = (name) => {
+    const wanted = String(name).toLowerCase();
+    for (const item of guild.channels?.cache?.values?.() ?? []) {
+      if (item?.type === ChannelType.GuildCategory && item.name?.toLowerCase() === wanted) return item;
+    }
+    return null;
+  };
   const categories = new Map();
   for (const def of LAYOUT.categories) {
-    const existing = findInCache(guild.channels?.cache, def.name);
+    let existing = findCategoryIn(def.name);
+    // v1.10.0: the old default category is renamed, so no second one appears.
+    if (!existing && def.from) {
+      const older = findCategoryIn(def.from);
+      if (older && older.setName) {
+        existing = await safe(`rename category ${def.from}`, async () => {
+          await older.setName(def.name, 'Uplift 1.10.0 layout');
+          return older;
+        });
+        if (existing) {
+          summary.edited.push(`category ${def.from} → ${def.name}`);
+          manifest?.forget?.(guild.id, 'categories', def.from);
+          manifest?.record?.(guild.id, 'categories', { name: def.name, id: existing.id });
+        }
+      }
+    }
     if (existing && existing.type === ChannelType.GuildCategory) {
       categories.set(def.key, existing);
       summary.skipped.push(`category ${def.name}`);
@@ -232,16 +294,37 @@ export async function setupGuild(guild, options = {}) {
   }
 
   // 3) Text channels, and the topic line that matches the card ------------
+  const TextTypes = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
+  const kindsFor = (def) => (def.type === 'voice' ? [ChannelType.GuildVoice] : TextTypes);
+
   for (const def of LAYOUT.channels) {
-    let channel = findInCache(guild.channels?.cache, def.name);
+    let channel = findChannelIn(guild.channels?.cache, def.name, kindsFor(def));
+    // v1.10.0: a room that only changed its name keeps its id, its pins and its card.
+    if (!channel && def.from) {
+      // A room with the old name is renamed in place, never doubled. Renaming
+      // removes nothing, so a manifest that lost the id cannot make a mess here.
+      const older = findChannelIn(guild.channels?.cache, def.from, kindsFor(def));
+      if (older && older.setName) {
+        channel = await safe(`rename #${def.from}`, async () => {
+          await older.setName(def.name, 'Uplift 1.10.0 layout');
+          return older;
+        });
+        if (channel) {
+          summary.edited.push(`#${def.from} → #${def.name}`);
+          manifest?.forget?.(guild.id, 'channels', def.from);
+          manifest?.record?.(guild.id, 'channels', { name: def.name, id: channel.id });
+        }
+      }
+    }
     if (!channel) {
+      const voice = def.type === 'voice';
       channel = await safe(`create #${def.name}`, () =>
         guild.channels.create({
           name: def.name,
-          type: ChannelType.GuildText,
+          type: voice ? ChannelType.GuildVoice : ChannelType.GuildText,
           parent: categories.get(def.category)?.id,
-          topic: topicFor(lang, def),
-          permissionOverwrites: channelOverwrites(def, ctx),
+          topic: voice ? undefined : topicFor(lang, def),
+          permissionOverwrites: voice ? [] : channelOverwrites(def, ctx),
           reason: 'Uplift setup',
         }),
       );
@@ -260,10 +343,51 @@ export async function setupGuild(guild, options = {}) {
     if (!channel) continue;
     summary.channels[def.name] = channel;
 
+    // v1.10.0: a room that changed category is moved, never rebuilt.
+    const parent = categories.get(def.category);
+    if (parent && channel.parentId !== parent.id && channel.setParent) {
+      const moved = await safe(`move #${def.name}`, () => channel.setParent(parent.id, { lockPermissions: false }));
+      if (moved) summary.edited.push(`moved #${def.name} to ${parent.name}`);
+    }
+
+    // v1.10.0: #bugs sits in the Staff category and stays open to members.
+    if (def.open && channel.permissionOverwrites?.edit) {
+      await safe(`open #${def.name}`, () =>
+        channel.permissionOverwrites.edit(
+          ctx.everyoneId,
+          {
+            ViewChannel: true,
+            SendMessages: true,
+            ReadMessageHistory: true,
+          },
+          { reason: 'Uplift setup' },
+        ),
+      );
+    }
+
+    if (def.type === 'voice') continue;
     const wanted = topicFor(lang, def);
     if (wanted && channel.topic !== wanted && channel.setTopic) {
       const changed = await safe(`topic #${def.name}`, () => channel.setTopic(wanted, 'Uplift setup'));
       if (changed !== null) summary.edited.push(`topic in #${def.name}`);
+    }
+  }
+
+  // 3b) Reading order: the categories in layout order, the rooms in card order.
+  for (const [index, def] of LAYOUT.categories.entries()) {
+    const category = categories.get(def.key);
+    if (category && category.position !== index && category.setPosition) {
+      const moved = await safe(`order category ${def.name}`, () => category.setPosition(index));
+      if (moved !== null) summary.edited.push(`order: ${def.name} at ${index + 1}`);
+    }
+  }
+  for (const def of LAYOUT.channels) {
+    const channel = summary.channels[def.name];
+    if (!channel || !channel.setPosition) continue;
+    const siblings = LAYOUT.channels.filter((entry) => entry.category === def.category && (entry.type === 'voice') === (def.type === 'voice'));
+    const index = siblings.findIndex((entry) => entry.name === def.name);
+    if (channel.position !== index) {
+      await safe(`order #${def.name}`, () => channel.setPosition(index));
     }
   }
 
@@ -382,6 +506,17 @@ function categoryOverwrites(def, ctx) {
 }
 
 function channelOverwrites(def, ctx) {
+  // v1.10.0: a staff room the members may still read and write, such as #bugs.
+  if (def.open) {
+    const overwrites = [
+      {
+        id: ctx.everyoneId,
+        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+      },
+    ];
+    if (ctx.botUserId) overwrites.push(botOverwrite(ctx.botUserId));
+    return overwrites;
+  }
   if (def.staffOnly) return categoryOverwrites({ staffOnly: true }, ctx);
   if (!def.readOnly) return [];
   const overwrites = [{ id: ctx.everyoneId, deny: [PermissionFlagsBits.SendMessages] }];
