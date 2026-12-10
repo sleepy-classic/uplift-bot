@@ -25,6 +25,8 @@ import { auditPermissions } from './commands/definitions.js';
 import { createAutomod } from './features/automod.js';
 import { createStats } from './features/stats.js';
 import { createLiveStats, startStatsLoop } from './features/live-stats.js';
+import { postRelease } from './features/changelog.js';
+import { handleDirectMessage } from './features/dm-score.js';
 import { awardXp } from './features/levels.js';
 import { onMemberAdd } from './features/members.js';
 import { handleButton, handleReaction } from './features/interactions.js';
@@ -56,6 +58,7 @@ export function createClient() {
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMembers,
       GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.DirectMessages, // v1.10.0: the score by DM
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildMessageReactions,
     ],
@@ -133,6 +136,15 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
 
     logPermissionAudit();
 
+    // v1.10.0: one card per version in #changelog, never twice.
+    try {
+      const release = await postRelease(readyClient, { store });
+      if (release.posted) log(`Changelog: v${release.entry.version} posted.`);
+      else if (release.reason === 'current') log(`Changelog: v${VERSION} is already in #changelog.`);
+    } catch (error) {
+      logError('changelog post', error);
+    }
+
     // v1.9.0: the live panel in #stats, one message, edited every five minutes.
     try {
       startStatsLoop(readyClient, { store, live, log });
@@ -195,7 +207,12 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
 
   client.on(Events.MessageCreate, async (message) => {
     try {
-      if (!message.guild || message.author?.bot) return;
+      if (message.author?.bot) return;
+      // v1.10.0: a link in a direct message gets a score. No guild is touched.
+      if (!message.guild) {
+        await handleDirectMessage(message, { store, lang: config.defaultLanguage });
+        return;
+      }
       stats.message();
       if (message.member) awardXp(store, message.guild.id, message.author.id);
       // The first staff answer sets the ticket answer time once.
@@ -270,17 +287,31 @@ async function verifyGuild(guild, store) {
     .filter((channel) => channel.type === ChannelType.GuildText)
     .map((channel) => `#${channel.name}`)
     .sort();
+  const voice = all
+    .filter((channel) => channel.type === ChannelType.GuildVoice)
+    .map((channel) => channel.name)
+    .sort();
   const roles = [...guild.roles.cache.values()].map((role) => role.name).sort();
 
   const posts = {};
   for (const [key, name] of [
-    ['welcome', 'welcome'],
+    // v1.10.0: the room names of the new layout.
+    ['welcome', 'start-here'],
     ['announcement', 'announcements'],
     ['rules', 'rules'],
-    ['help', 'help'],
+    ['changelog', 'changelog'],
+    ['help', 'support'],
+    ['ticket', 'open-a-ticket'],
+    ['faq', 'faq'],
+    ['demos', 'demos'],
+    ['styles', 'styles'],
+    ['uplift', 'uplift'],
+    ['introduce', 'introduce-yourself'],
     ['showSite', 'show-your-site'],
     ['design', 'design-talk'],
+    ['offTopic', 'off-topic'],
     ['bugs', 'bugs'],
+    ['staffNotes', 'staff-notes'],
     ['pingRole', 'general'],
   ]) {
     const channel = all.find((entry) => entry.name === name && entry.type === ChannelType.GuildText);
@@ -319,6 +350,7 @@ async function verifyGuild(guild, store) {
     icon: guild.iconURL?.({ size: 128 }) ?? null,
     categories,
     channels,
+    voice,
     roles,
     posts,
   };
