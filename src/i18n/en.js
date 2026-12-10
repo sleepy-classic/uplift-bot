@@ -2,5 +2,6 @@
 import part1 from './en.part1.js';
 import part2 from './en.part2.js';
 import part3 from './en.part3.js';
+import part4 from './en.part4.js';
 
-export default { ...part1, ...part2, ...part3 };
+export default { ...part1, ...part2, ...part3, ...part4 };

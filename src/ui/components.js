@@ -57,6 +57,11 @@ export function navRow(pageId, page, pages, lang = 'en') {
   );
 }
 
+// A row for the big panels. Same builders, one name that says where it goes.
+export function panelRow(...components) {
+  return row(...components);
+}
+
 export function disableAll(components = []) {
   return components.map((component) => {
     const json = typeof component?.toJSON === 'function' ? component.toJSON() : component;
