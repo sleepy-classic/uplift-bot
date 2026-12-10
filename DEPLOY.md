@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.6.0). It logs in to Discord, registers 53 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+Uplift is one Node.js process (v1.7.0). It logs in to Discord, registers 55 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
 
@@ -44,6 +44,8 @@ npm install
 npm start
 ```
 
+The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from `src/knowledge.js`, so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
+
 The console shows `Setup done: ...`. Look at the server: categories, channels, roles and pinned posts are there. Stop the bot with `Ctrl+C`.
 
 `npm test` runs the local dry test: it checks every command, the design of every card, both languages, the pagination and the confirm step, and the setup against a fake guild. It never contacts Discord.
@@ -60,7 +62,8 @@ Railway reads the `Dockerfile` in this folder.
 npm install -g @railway/cli
 railway login
 railway init                 # new project, pick a name
-railway variables --set DISCORD_TOKEN=your-token --set GUILD_ID=1580588452624212041
+railway variables --set DISCORD_TOKEN=your-token --set GUILD_ID=1580588452624212041 \
+  --set GEMINI_API_KEY=your-google-ai-key
 railway up                   # builds the Dockerfile and starts the bot
 railway logs                 # watch the first start
 ```
@@ -89,7 +92,7 @@ railway logs                 # watch the first start
    ```bash
    cd ~/uplift-bot
    cp .env.example .env
-   nano .env                      # paste the token, save with Ctrl+O, Enter, Ctrl+X
+   nano .env                      # paste the token and GEMINI_API_KEY, save with Ctrl+O, Enter, Ctrl+X
    sudo docker build -t uplift-bot .
    sudo docker run -d --name uplift-bot --restart unless-stopped \
      --env-file .env -v uplift-data:/app/data uplift-bot
@@ -114,6 +117,7 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 2. Give yourself the **Admin** role if you want the label. You already have every right as the owner.
 3. The bot speaks English by default. Switch it with `/language de`, or back with `/language en`.
 4. Try `/score https://uplift-nro00c.freebuff.site` and `/status`.
+5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the written notes in `src/knowledge.js`.
 
 ## 6. Problems?
 
@@ -126,5 +130,7 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 | Bot is offline | Read the logs. On a free host, the process may have slept or hit its monthly usage. |
 | `DISCORD_TOKEN is missing` | The env var is not set for the process. Copy `.env.example` to `.env`, or set it in the host dashboard. A host that names the variable `DISCORD_BOT_TOKEN` works too. |
 | Token leaked | Portal → Bot → Reset Token. Update the host with the new token. |
+| Assistant gives short written answers | `GEMINI_API_KEY` is missing on the host. Add it to the environment, restart, and the model answers again. Check the logs: a failed call prints one line, never the key. |
+| Assistant says the limit is reached | Ten questions per member per hour, three hundred per day. It resets on its own; `/support` opens a ticket meanwhile. |
 
 Data lives in `data/store.json` (warnings, language, pinned message ids). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.
