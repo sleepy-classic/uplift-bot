@@ -10,6 +10,8 @@ import { closeTicket, closeQuestion, openTicket } from '../features/tickets.js';
 import { card, errorCard, listCard, okCard, welcomeCard } from '../ui/embeds.js';
 import { askConfirm, primaryButton, row } from '../ui/components.js';
 import { pagedReply } from '../ui/pages.js';
+import { page, replyPanel, section } from '../ui/panel.js';
+import { parseWhen, scheduleReminder } from '../features/reminders.js';
 import { S, bar, formatNumber, mono } from '../ui/theme.js';
 
 const E = MessageFlags.Ephemeral;
@@ -142,47 +144,37 @@ async function leaderboard(interaction, { lang, store }) {
   });
 }
 
-async function remind(interaction, { lang }) {
-  const minutes = interaction.options.getInteger('minutes', true);
-  const text = (interaction.options.getString('text') ?? '').trim();
-  if (minutes < 1 || minutes > 10080) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'remind.range'))], flags: E });
-  }
+// v1.8.0: /remind <when> <what>. The time is saved to disk, so a restart keeps it.
+async function remind(interaction, { lang, store, client }) {
+  const when = (interaction.options.getString('when', true) ?? '').trim();
+  const text = (interaction.options.getString('what', true) ?? '').trim();
   if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'remind.needText'))], flags: E });
 
-  const due = Date.now() + minutes * 60_000;
-  const embed = card({
+  const parsed = parseWhen(when);
+  if (parsed.error) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, `remind.bad.${parsed.error}`))], flags: E });
+  }
+
+  const saved = store.addReminder(interaction.guildId, { userId: interaction.user.id, text, due: parsed.at });
+  scheduleReminder(client, store, interaction.guildId, saved.id, lang);
+
+  return replyPanel(interaction, {
     lang,
-    title: t(lang, 'remind.title'),
-    intro: t(lang, 'remind.intro'),
-    tone: 'ok',
-    fields: [
-      { name: t(lang, 'remind.fieldWhen'), value: `<t:${Math.floor(due / 1000)}:R> ${S.dot} ${mono(`${minutes} min`)}`, inline: true },
-      { name: t(lang, 'remind.fieldText'), value: text.slice(0, 1000) },
-      { name: t(lang, 'remind.fieldNote'), value: t(lang, 'remind.note') },
+    image: 'support',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'remind.title'),
+        intro: t(lang, 'remind.intro'),
+        sections: [
+          section(t(lang, 'remind.fieldWhen'), `<t:${Math.floor(parsed.at / 1000)}:F> ${S.dot} <t:${Math.floor(parsed.at / 1000)}:R>`),
+          section(t(lang, 'remind.fieldText'), text.slice(0, 1000)),
+          section(t(lang, 'remind.fieldNote'), t(lang, 'remind.saved')),
+        ],
+      }),
     ],
   });
-
-  const sent = await interaction.reply({ embeds: [embed], flags: E }).catch(() => null);
-  const user = interaction.user;
-  const dm = card({
-    lang,
-    title: t(lang, 'remind.dmTitle'),
-    intro: t(lang, 'remind.dmBody'),
-    fields: [
-      { name: t(lang, 'remind.fieldText'), value: text.slice(0, 1000) },
-      { name: t(lang, 'remind.fieldWhen'), value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true },
-    ],
-  });
-
-  setTimeout(() => {
-    user
-      .createDM?.()
-      .then((channel) => channel.send({ embeds: [dm] }))
-      .catch(() => {});
-  }, minutes * 60_000).unref?.();
-
-  return sent;
 }
 
 async function ticket(interaction, { lang }) {
