@@ -222,10 +222,11 @@ test('the panel commands are all registered and the count is printed', () => {
     'support', 'profile', 'about', 'changelog', 'roadmap', 'suggest', 'report', 'badges', 'support-stats',
     'score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'rules', 'serverinfo', 'userinfo',
     'stats', 'faq', 'links', 'invite', 'status', 'setup-check', 'welcome-preview', 'ideas', 'help',
+    'roles', 'apply', 'event', 'events', 'giveaway', 'ticket-stats',
   ];
   for (const name of expected) assert.ok(COMMAND_NAMES.includes(name), `/${name} is not registered`);
   console.log(`final command count: ${COMMAND_NAMES.length}`);
-  assert.equal(COMMAND_NAMES.length, 47);
+  assert.equal(COMMAND_NAMES.length, 53);
 });
 
 test('the German panel is not the English one', () => {
