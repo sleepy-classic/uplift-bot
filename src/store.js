@@ -46,6 +46,8 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.ids ??= {};
     entry.ideas ??= [];
     entry.levels ??= {};
+    entry.votes ??= {};
+    entry.tickets ??= { opened: 0, closed: 0, closedToday: 0, day: '', answerMs: 0, answers: 0 };
     return entry;
   }
 
@@ -115,6 +117,55 @@ export function createStore({ dir = './data', memory = false } = {}) {
     setLevel(guildId, userId, { xp, at }) {
       guild(guildId).levels[String(userId)] = { xp: Number(xp), at: Number(at ?? 0) };
       save();
+    },
+
+    // ---------------------------------------------------------------- votes
+    votes(guildId) {
+      return guild(guildId).votes;
+    },
+    voteCount(guildId, key) {
+      const entry = guild(guildId).votes[String(key)];
+      return { up: entry?.up?.length ?? 0, down: entry?.down?.length ?? 0 };
+    },
+    // One vote per member per key: a second press moves the vote, it never doubles.
+    addVote(guildId, key, userId, direction) {
+      const table = guild(guildId).votes;
+      const entry = (table[String(key)] ??= { up: [], down: [] });
+      const id = String(userId);
+      entry.up = entry.up.filter((value) => value !== id);
+      entry.down = entry.down.filter((value) => value !== id);
+      if (direction === 'up') entry.up.push(id);
+      if (direction === 'down') entry.down.push(id);
+      save();
+      return { up: entry.up.length, down: entry.down.length };
+    },
+
+    // --------------------------------------------------------------- tickets
+    tickets(guildId) {
+      const entry = guild(guildId).tickets;
+      const day = new Date().toISOString().slice(0, 10);
+      if (entry.day !== day) {
+        entry.day = day;
+        entry.closedToday = 0;
+      }
+      return entry;
+    },
+    ticketOpened(guildId) {
+      const entry = this.tickets(guildId);
+      entry.opened += 1;
+      save();
+      return entry;
+    },
+    ticketClosed(guildId, { answeredMs = null } = {}) {
+      const entry = this.tickets(guildId);
+      entry.closed += 1;
+      entry.closedToday += 1;
+      if (answeredMs !== null) {
+        entry.answerMs += Math.max(0, Number(answeredMs) || 0);
+        entry.answers += 1;
+      }
+      save();
+      return entry;
     },
   };
 }
