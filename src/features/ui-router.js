@@ -42,12 +42,16 @@ import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
 import { levelInfo, rankOf, topLevels } from './levels.js';
+import { handleWallButton } from './wall.js';
+import { GUESS_MODAL, guessModal, guessPayload, nextRound, revealRound, submitGuess } from './guess.js';
+import { statsPanelSpec } from './live-stats.js';
+import { feedbackStatsPage, readStats, styleVoteSpec } from '../commands/live.js';
 import { logError } from '../logger.js';
 
 const E = MessageFlags.Ephemeral;
 
 // Returns true when the interaction was handled here.
-export async function handleUiInteraction(interaction, { store, client = null, manifest = null }) {
+export async function handleUiInteraction(interaction, { store, client = null, manifest = null, live = null }) {
   const lang = store.language(interaction.guildId);
   const id = String(interaction.customId ?? '');
 
@@ -58,6 +62,26 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id.startsWith('picture:')) {
       await switchPicture(interaction, lang, id);
+      return true;
+    }
+    if (id === 'stats:refresh') {
+      await refreshStats(interaction, { lang, store, live });
+      return true;
+    }
+    if (id.startsWith('wall:')) {
+      await handleWallButton(interaction, { store, lang });
+      return true;
+    }
+    if (id.startsWith('guess:open:')) {
+      await interaction.showModal(guessModal(lang, String(id).split(':')[2] ?? interaction.channelId));
+      return true;
+    }
+    if (id.startsWith('guess:reveal:') || id.startsWith('guess:next:')) {
+      await guessStep(interaction, { lang, store, id });
+      return true;
+    }
+    if (id === 'feedback:stats') {
+      await feedbackStats(interaction, { lang, store });
       return true;
     }
     if (id.startsWith('reset:dry:')) {
@@ -199,6 +223,14 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       await feedbackStars(interaction, { lang, store });
       return true;
     }
+    if (id === 'style:pick') {
+      const value = String(interaction.values?.[0] ?? '');
+      store.addVote(interaction.guildId, `style:${value}`, interaction.user.id, 'up');
+      await interaction
+        .update(buildPanelPayload(styleVoteSpec(lang, store, interaction.guildId), 0, null))
+        .catch((error) => logError('style vote', error));
+      return true;
+    }
   }
 
   if (interaction.isModalSubmit?.()) {
@@ -214,8 +246,67 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       await resetConfirm(interaction, { lang, store, manifest, id });
       return true;
     }
+    if (id.startsWith(`${GUESS_MODAL}:`)) {
+      await guessAnswer(interaction, { lang, store, id });
+      return true;
+    }
   }
   return false;
+}
+
+// --------------------------------------------------------------- v1.9.0 live
+
+async function refreshStats(interaction, { lang, store, live }) {
+  const view = await readStats(live, store, interaction.guildId, { force: true });
+  await interaction
+    .update(buildPanelPayload(statsPanelSpec(lang, view), 0, null))
+    .catch((error) => logError('stats refresh', error));
+}
+
+async function guessStep(interaction, { lang, store, id }) {
+  const [, action, channelId] = String(id).split(':');
+  const state = store.guess(interaction.guildId, channelId);
+  if (!state) {
+    await interaction.reply({ content: t(lang, 'guess.missing'), flags: E });
+    return;
+  }
+  if (String(state.starter) !== interaction.user.id && !isStaff(interaction.member)) {
+    await interaction.reply({ content: t(lang, 'guess.starterOnly'), flags: E });
+    return;
+  }
+  if (action === 'reveal') revealRound(state);
+  else if (!nextRound(state)) {
+    await interaction.reply({ content: t(lang, 'guess.final'), flags: E });
+    return;
+  }
+  store.setGuess(interaction.guildId, channelId, state);
+  await interaction.update(guessPayload(lang, state)).catch((error) => logError('guess step', error));
+}
+
+async function guessAnswer(interaction, { lang, store, id }) {
+  const channelId = String(id).split(':')[2] ?? interaction.channelId;
+  const state = store.guess(interaction.guildId, channelId);
+  if (!state) {
+    await interaction.reply({ content: t(lang, 'guess.missing'), flags: E });
+    return;
+  }
+  const result = submitGuess(state, interaction.user.id, interaction.fields.getTextInputValue('score'));
+  if (!result.ok) {
+    await interaction.reply({ content: t(lang, `guess.reason.${result.reason}`), flags: E });
+    return;
+  }
+  store.setGuess(interaction.guildId, channelId, state);
+  await interaction.message?.edit(guessPayload(lang, state)).catch((error) => logError('guess answer', error));
+  await interaction.reply({ content: t(lang, 'guess.saved', { guess: result.guess }), flags: E });
+}
+
+async function feedbackStats(interaction, { lang, store }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ content: t(lang, 'feedbackStats.notStaff'), flags: E });
+    return;
+  }
+  const payload = buildPanelPayload({ lang, pages: [feedbackStatsPage(lang, store, interaction.guildId)] }, 0, null);
+  await interaction.reply({ ...payload, flags: PANEL_FLAGS | E });
 }
 
 // -------------------------------------------------------------- v1.8.0 small pictures
