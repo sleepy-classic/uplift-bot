@@ -8,6 +8,11 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 
 COPY src ./src
 
+# The banner and the icon are drawn from the source that ships with the bot.
+COPY scripts ./scripts
+COPY docs ./docs
+RUN node scripts/make-assets.mjs --force
+
 # The JSON store lives here. Mount a volume to keep warnings over restarts.
 RUN mkdir -p /app/data && chown -R node:node /app
 USER node

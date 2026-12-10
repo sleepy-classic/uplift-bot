@@ -1,5 +1,7 @@
 node_modules/
 data/
+# Drawn by src/ui/assets.js at install and at start.
+docs/assets/*.png
 .env
 .env.*
 !.env.example
