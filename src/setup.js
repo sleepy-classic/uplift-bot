@@ -9,6 +9,8 @@ import { t } from './i18n.js';
 import { logError, logWarn } from './logger.js';
 import { ensureAssets } from './ui/assets.js';
 import { postFile } from './features/post-sync.js';
+import { ensureStatsPanel } from './features/live-stats.js';
+import { ensureWallPanel } from './features/wall.js';
 import {
   BANNER_PATH,
   ICON_PATH,
@@ -93,6 +95,9 @@ export const LAYOUT = {
     },
     { name: 'help', category: 'uplift', postKey: 'help', section: 'uplift', topicKey: 'help' },
     { name: 'bugs', category: 'uplift', postKey: 'bugs', section: 'uplift', topicKey: 'bugs' },
+    // v1.9.0: the live dashboard and the wall each hold one pinned panel.
+    { name: 'stats', category: 'uplift', readOnly: true, topicKey: 'stats' },
+    { name: 'wall', category: 'uplift', topicKey: 'wall' },
     {
       name: 'general',
       category: 'community',
@@ -263,10 +268,13 @@ export async function setupGuild(guild, options = {}) {
   }
 
   // 4) The pinned cards, one per channel, plus the small section header ----
+  const statsUrl = summary.channels.stats
+    ? `https://discord.com/channels/${guild.id}/${summary.channels.stats.id}`
+    : null;
   for (const def of LAYOUT.channels) {
     const channel = summary.channels[def.name];
     if (!channel || !def.postKey) continue;
-    const payload = buildPost(def.postKey, lang);
+    const payload = buildPost(def.postKey, lang, { statsUrl });
     const card = await safe(`card in #${def.name}`, () =>
       postFile(channel, guild.id, def.postKey, payload, {
         summary,
@@ -304,6 +312,22 @@ export async function setupGuild(guild, options = {}) {
     if (def.postKey === 'pingRole' && card?.react && !card.reactions?.cache?.has?.('🔔')) {
       await card.react('🔔').catch((error) => logError('ping role reaction', error));
     }
+  }
+
+  // 4b) The live panel in #stats and the wall panel in #wall. Both live in one
+  // message each: a second run edits that message and never posts another.
+  if (summary.channels.stats) {
+    const view = { status: 'warm', data: null, history: store?.live?.(guild.id)?.history ?? [] };
+    await safe('stats panel', () => ensureStatsPanel(summary.channels.stats, { store, lang, view }));
+  }
+  if (summary.channels.wall) {
+    await safe('wall panel', () =>
+      ensureWallPanel(summary.channels.wall, {
+        store,
+        lang,
+        sites: store?.meta?.(guild.id)?.['wall.sites'] ?? [],
+      }),
+    );
   }
 
   // 5) The server icon. A banner needs boost level 2, so we do not touch it.
