@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 10;
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 
 function base(name, description, descriptionDe, permissions = null) {
   const builder = new SlashCommandBuilder()
@@ -278,6 +278,104 @@ export const builders = [
     'Offene Tickets, heute geschlossen und die Durchschnittszeit. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
+  // -------------------------------------------------------- v1.6.0 server life
+  base('roles', 'Pick your roles. Pick again to take one off.', 'Wähle deine Rollen. Nochmal wählen nimmt sie weg.'),
+  base('apply', 'Applies for the team. Staff reads it in #applications.', 'Bewirbt dich fürs Team. Das Team liest es in #applications.'),
+  base('event', 'Creates a real event and announces it.', 'Erstellt ein echtes Event und kündigt es an.')
+    .addStringOption((option) =>
+      option
+        .setName('title')
+        .setDescription('What happens.')
+        .setDescriptionLocalizations({ de: 'Was passiert.' })
+        .setRequired(true)
+        .setMaxLength(100),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('start')
+        .setDescription('2026-12-20 18:00 (UTC) or 20.12.2026 18:00.')
+        .setDescriptionLocalizations({ de: '2026-12-20 18:00 (UTC) oder 20.12.2026 18:00.' })
+        .setRequired(true)
+        .setMaxLength(40),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('place')
+        .setDescription('A voice room, a place or a link.')
+        .setDescriptionLocalizations({ de: 'Ein Sprachraum, ein Ort oder ein Link.' })
+        .setRequired(true)
+        .setMaxLength(100),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('description')
+        .setDescription('Two lines about it. Optional.')
+        .setDescriptionLocalizations({ de: 'Zwei Zeilen dazu. Optional.' })
+        .setRequired(false)
+        .setMaxLength(600),
+    ),
+  base('events', 'The next five events, with how many said yes.', 'Die nächsten fünf Events, mit den Zusagen.'),
+  base(
+    'giveaway',
+    'Starts, ends or rerolls a giveaway. Staff only.',
+    'Startet, beendet oder zieht ein Giveaway neu. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  )
+    .addSubcommand((sub) =>
+      sub
+        .setName('start')
+        .setDescription('Starts a giveaway in this channel.')
+        .setDescriptionLocalizations({ de: 'Startet ein Giveaway in diesem Channel.' })
+        .addStringOption((option) =>
+          option
+            .setName('prize')
+            .setDescription('What the winner gets.')
+            .setDescriptionLocalizations({ de: 'Was der Gewinner bekommt.' })
+            .setRequired(true)
+            .setMaxLength(80),
+        )
+        .addIntegerOption((option) =>
+          option
+            .setName('minutes')
+            .setDescription('How long it runs. Default 60.')
+            .setDescriptionLocalizations({ de: 'Wie lange es läuft. Standard 60.' })
+            .setRequired(false)
+            .setMinValue(1)
+            .setMaxValue(10080),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('end')
+        .setDescription('Ends it now and picks the winner.')
+        .setDescriptionLocalizations({ de: 'Beendet es jetzt und zieht den Gewinner.' })
+        .addStringOption((option) =>
+          option
+            .setName('id')
+            .setDescription('The number on the card. Default: the newest.')
+            .setDescriptionLocalizations({ de: 'Die Nummer auf der Karte. Standard: die neueste.' })
+            .setRequired(false),
+        ),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('reroll')
+        .setDescription('Picks a new winner. Staff only.')
+        .setDescriptionLocalizations({ de: 'Zieht einen neuen Gewinner. Nur Team.' })
+        .addStringOption((option) =>
+          option
+            .setName('id')
+            .setDescription('The number on the card. Default: the newest.')
+            .setDescriptionLocalizations({ de: 'Die Nummer auf der Karte. Standard: die neueste.' })
+            .setRequired(false),
+        ),
+    ),
+  base(
+    'ticket-stats',
+    'Open, closed today, closed this week and the first answer time. Staff only.',
+    'Offen, heute geschlossen, diese Woche geschlossen und die erste Antwortzeit. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
@@ -294,10 +392,43 @@ export const SECTIONS = [
   { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
   {
     key: 'community',
-    commands: ['poll', 'serverinfo', 'userinfo', 'idea', 'ideas', 'suggest', 'report', 'rank', 'leaderboard', 'remind', 'ticket', 'close', 'stats', 'welcome-preview'],
+    commands: [
+      'poll',
+      'serverinfo',
+      'userinfo',
+      'idea',
+      'ideas',
+      'suggest',
+      'report',
+      'rank',
+      'leaderboard',
+      'remind',
+      'ticket',
+      'close',
+      'stats',
+      'welcome-preview',
+      'roles',
+      'apply',
+      'event',
+      'events',
+      'giveaway',
+    ],
   },
   {
     key: 'staff',
-    commands: ['announce', 'kick', 'ban', 'timeout', 'warn', 'clear', 'slowmode', 'lock', 'unlock', 'setup-check', 'support-stats'],
+    commands: [
+      'announce',
+      'kick',
+      'ban',
+      'timeout',
+      'warn',
+      'clear',
+      'slowmode',
+      'lock',
+      'unlock',
+      'setup-check',
+      'support-stats',
+      'ticket-stats',
+    ],
   },
 ];
