@@ -56,7 +56,7 @@ export default {
     }
   },
   "topics": {
-    "welcome": "Start hier: die Regeln, drei Demo und der Weg zur Hilfe.",
+    "welcome": "Start hier: die Regeln, drei Demos und der Weg zur Hilfe.",
     "rules": "Vier Zeilen. Lies sie einmal.",
     "announcements": "Neuigkeiten vom Uplift-Team.",
     "showYourSite": "Poste deinen Link. Wir bewerten ihn und sagen, was zu fixen ist.",
