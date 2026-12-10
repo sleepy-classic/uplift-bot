@@ -20,7 +20,7 @@ import {
 import { BANNER_FILE, ICON_FILE, SUPPORT_FILE, COMMANDS_FILE, SITES_FILE, PROFILE_FILE } from './assets.js';
 import { FOOTER, S } from './theme.js';
 import { navRow, panelRow } from './components.js';
-import { registerPage } from './pages.js';
+import { getPage, registerPage } from './pages.js';
 import { t } from '../i18n.js';
 
 export const PANEL_FLAGS = MessageFlags.IsComponentsV2;
@@ -40,8 +40,10 @@ export function picture(key) {
 }
 
 // One page of a panel. Short on purpose: title, one line, a few sections.
-export function page({ title, intro = '', sections = [], thumbnail = null }) {
-  return { title, intro, sections, thumbnail };
+// `picture` on a page beats the panel setting: 'big' is full width, 'small' is a
+// square next to the title, 'none' sends no picture on that page.
+export function page({ title, intro = '', sections = [], thumbnail = null, picture = null }) {
+  return { title, intro, sections, thumbnail, picture };
 }
 
 // A section is a small heading and its lines. Empty lines are dropped.
@@ -64,20 +66,32 @@ function gallery(ref, description = '') {
 }
 
 // Builds the payload of one page. `pageId` makes the arrows work.
+// v1.8.0: the picture is a small square next to the title by default, so a panel
+// reads as a compact widget. 'big' keeps the full-width picture where it is the point.
 export function buildPanelPayload(spec, index, pageId = null) {
   const { lang = 'en', pages = [], image = null, buttons = [], menus = [], thumbnail = null } = spec;
   const current = pages[index] ?? pages[0] ?? page({ title: t(lang, 'common.none') });
   const last = index >= pages.length - 1;
   const art = image ? picture(image) : null;
+  const mode = current.picture ?? spec.picture ?? 'small';
+  const big = index === 0 && art && mode === 'big';
+  const small = index === 0 && art && mode === 'small';
 
   const container = new ContainerBuilder().setAccentColor(0xc08a2e);
 
-  if (index === 0 && art) {
+  if (big) {
     container.addMediaGalleryComponents(gallery(art.ref, current.title ?? ''));
     container.addSeparatorComponents(divider());
   }
 
-  container.addTextDisplayComponents(textDisplay(`## ${S.mark} ${String(current.title ?? '').slice(0, 120)}`));
+  const heading = textDisplay(`## ${S.mark} ${String(current.title ?? '').slice(0, 120)}`);
+  if (small) {
+    container.addSectionComponents(
+      new SectionBuilder().addTextDisplayComponents(heading).setThumbnailAccessory(new ThumbnailBuilder().setURL(art.ref)),
+    );
+  } else {
+    container.addTextDisplayComponents(heading);
+  }
   if (current.intro) {
     container.addTextDisplayComponents(textDisplay(`${S.slash} *${String(current.intro).slice(0, 300)}*`));
   }
@@ -104,6 +118,10 @@ export function buildPanelPayload(spec, index, pageId = null) {
 
   const rows = [];
   if (pageId && pages.length > 1) rows.push(navRow(pageId, index, pages.length, lang));
+  if (pageId && art && spec.togglePicture !== false) {
+    const label = mode === 'big' ? t(lang, 'panel.smallPicture') : t(lang, 'panel.bigPicture');
+    rows.push(panelRow(actionButton(`picture:${pageId}`, `${S.arrow} ${label}`, ButtonStyle.Secondary)));
+  }
   if (menus.length > 0) rows.push(...menus);
   if (spec.pageMenus?.[index]) rows.push(...spec.pageMenus[index]);
   if (current.buttons?.length > 0) rows.push(...current.buttons);
@@ -118,18 +136,33 @@ export function buildPanelPayload(spec, index, pageId = null) {
 // Replies with page one and remembers the rest for ten minutes.
 export async function replyPanel(interaction, spec) {
   const { lang = 'en', pages = [], ephemeral = false } = spec;
+  const state = { picture: spec.picture ?? 'small', page: 0 };
+  const render = (index) => {
+    state.page = index;
+    return buildPanelPayload({ ...spec, picture: state.picture }, index, id);
+  };
   const id = registerPage({
     kind: 'panel',
     userId: interaction.user.id,
     pages: Math.max(1, pages.length),
-    data: { lang },
-    render: (index) => buildPanelPayload(spec, index, id),
+    data: { lang, spec, state },
+    render,
   });
-  const payload = buildPanelPayload(spec, 0, id);
+  const payload = buildPanelPayload({ ...spec, picture: state.picture }, 0, id);
   const options = { ...payload };
   if (ephemeral) options.flags = PANEL_FLAGS | MessageFlags.Ephemeral;
   if (interaction.deferred || interaction.replied) return interaction.editReply(options);
   return interaction.reply(options);
+}
+
+// Flips one panel between the small and the big picture. Returns the new payload.
+export function togglePicture(pageId) {
+  const entry = getPage(pageId);
+  const state = entry?.data?.state;
+  if (!entry || entry.kind !== 'panel' || !state) return null;
+  state.picture = state.picture === 'big' ? 'small' : 'big';
+  const index = Math.min(Math.max(0, Number(state.page ?? 0)), entry.pages - 1);
+  return entry.render(index);
 }
 
 // Small helpers for the buttons inside a panel.
