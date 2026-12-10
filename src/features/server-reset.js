@@ -34,7 +34,10 @@ export function buildResetPlan(guild, manifest, guildId = guild?.id) {
   const channels = allChannels(guild);
   const roles = allRoles(guild);
   const everyoneId = guild?.roles?.everyone?.id;
-  const text = channels.filter((channel) => channel.type === ChannelType.GuildText);
+  // v1.10.0: the voice room is a room of the layout too, so a reset removes it.
+  const text = channels.filter(
+    (channel) => channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildVoice,
+  );
   const categories = channels.filter((channel) => channel.type === ChannelType.GuildCategory);
 
   const remove = { channels: [], categories: [], roles: [] };
