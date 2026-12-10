@@ -41,6 +41,10 @@ export const LAYOUT = {
       ],
     },
     { key: 'ping', name: 'Ping me', color: 0x99aab5, mentionable: false, hoist: false },
+    { key: 'owner', name: 'Site owner', color: 0xc08a2e, mentionable: false, hoist: false },
+    { key: 'designer', name: 'Designer', color: 0xb04a3f, mentionable: false, hoist: false },
+    { key: 'developer', name: 'Developer', color: 0x4f8a5b, mentionable: false, hoist: false },
+    { key: 'looking', name: 'Just looking', color: 0x82622a, mentionable: false, hoist: false },
   ],
   categories: [
     { key: 'start', name: 'Start Here', staffOnly: false },
@@ -97,6 +101,7 @@ export const LAYOUT = {
       topicKey: 'general',
     },
     { name: 'mod-log', category: 'staff', staffOnly: true, topicKey: 'modLog' },
+    { name: 'applications', category: 'staff', staffOnly: true, topicKey: 'applications' },
   ],
 };
 
