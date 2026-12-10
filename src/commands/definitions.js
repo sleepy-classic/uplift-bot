@@ -407,7 +407,7 @@ export const builders = [
     'assistant-stats',
     'Questions, answers and handovers from today. Staff only.',
     'Fragen, Antworten und Übergaben von heute. Nur Team.',
-    PermissionFlagsBits.ManageMessages.
+    PermissionFlagsBits.ManageMessages,
   ),
   // --------------------------------------------------------- v1.8.0 the server
   base('feedback', 'Sends private feedback to the team, with stars.', 'Schickt dem Team privates Feedback, mit Sternen.'),
