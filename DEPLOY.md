@@ -1,0 +1,130 @@
+# Deploy Uplift
+
+Uplift is one Node.js process (v1.4.0). It logs in to Discord, registers 38 slash commands, and builds your server on first start. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+
+You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
+
+---
+
+## 1. Create the app in the Discord Developer Portal
+
+1. Open <https://discord.com/developers/applications>.
+2. Press **New Application**, type `Uplift`, accept the terms, press **Create**.
+3. Open the **Bot** tab in the left menu.
+4. Find **Privileged Gateway Intents** and turn ON:
+   - **Server Members Intent** — needed to welcome new members and give the Member role.
+   - **Message Content Intent** — needed to read messages for automod.
+   - Presence Intent stays OFF. Uplift does not need it.
+5. Press **Reset Token**, then **Copy**. That value is your `DISCORD_TOKEN`. Keep it secret. If it ever leaks, press Reset again.
+6. Copy the **Application ID** from the **General Information** tab. You need it for the invite link.
+
+## 2. Invite the bot to your server
+
+Paste this link in your browser and replace `YOUR_APP_ID` with your Application ID:
+
+```
+https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&permissions=1460557540470&scope=bot%20applications.commands
+```
+
+- **Scopes:** `bot` and `applications.commands`.
+- **Permission bitfield:** `1460557540470`, which means:
+  View Channels, Send Messages, Embed Links, Add Reactions, Read Message History,
+  Manage Messages, Manage Channels, Manage Server, Manage Roles, Manage Threads,
+  Create Private Threads, Send Messages in Threads, Kick Members, Ban Members,
+  Timeout Members, Mention Everyone.
+- **Manage Server** is only needed to create the **Admin** role on first start. The code never renames or deletes the server.
+- Choose the server **𝒰𝓅𝓁𝒾𝒻𝓉** and press **Authorize**.
+- After the invite: **Server Settings → Roles** and drag the **Uplift** role above **Member**. A bot cannot manage roles that sit above its own.
+
+## 3. Try it on your machine first (2 minutes)
+
+```bash
+cp .env.example .env      # paste your token into DISCORD_TOKEN, keep GUILD_ID
+npm install
+npm start
+```
+
+The console shows `Setup done: ...`. Look at the server: categories, channels, roles and pinned posts are there. Stop the bot with `Ctrl+C`.
+
+`npm test` runs the local dry test: it checks every command, the design of every card, both languages, the pagination and the confirm step, and the setup against a fake guild. It never contacts Discord.
+
+`npm run preview` writes the cards to `docs/preview/uplift-bot-cards.html` and, when Playwright has a browser, to a 390 px screenshot next to it. Open the HTML in any browser to check the layout without Discord.
+
+## 4. Host it 24/7 for free
+
+### Option A: Railway (easiest, free plan)
+
+Railway reads the `Dockerfile` in this folder.
+
+```bash
+npm install -g @railway/cli
+railway login
+railway init                 # new project, pick a name
+railway variables --set DISCORD_TOKEN=your-token --set GUILD_ID=1580588452624212041
+railway up                   # builds the Dockerfile and starts the bot
+railway logs                 # watch the first start
+```
+
+- The free plan gives $5 of usage each month and needs no credit card. A small bot stays inside that.
+- Free services sleep after some minutes without traffic, but a bot keeps a WebSocket open, so it stays awake.
+- If it sleeps anyway, open the Railway dashboard and check the deploy logs. Any restart wakes it.
+- Set the same variables in the dashboard under **Variables** if you prefer clicking.
+
+### Option B: Oracle Cloud Always Free (free forever VM)
+
+1. Sign up at <https://cloud.oracle.com>. A card is required for checking; Always Free resources cost nothing.
+2. **Create instance** → image **Ubuntu 24.04** → shape **VM.Standard.E2.1.Micro** (or an A1 Flex Arm instance if capacity is free) → add your SSH key → **Create**.
+3. Connect: `ssh ubuntu@YOUR_PUBLIC_IP`
+4. Install Docker and reconnect:
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER
+   exit
+   ```
+5. Copy the bot folder to the VM (run this on your computer, inside the bot folder):
+   ```bash
+   scp -r . ubuntu@YOUR_PUBLIC_IP:~/uplift-bot
+   ```
+6. On the VM: make the env file, build and start:
+   ```bash
+   cd ~/uplift-bot
+   cp .env.example .env
+   nano .env                      # paste the token, save with Ctrl+O, Enter, Ctrl+X
+   sudo docker build -t uplift-bot .
+   sudo docker run -d --name uplift-bot --restart unless-stopped \
+     --env-file .env -v uplift-data:/app/data uplift-bot
+   sudo docker logs -f uplift-bot
+   ```
+
+`--restart unless-stopped` starts the bot again after a reboot or a crash. Uplift already exits cleanly on SIGTERM.
+
+To update later: copy the new files, then `sudo docker build -t uplift-bot . && sudo docker rm -f uplift-bot && sudo docker run -d --name uplift-bot --restart unless-stopped --env-file .env -v uplift-data:/app/data uplift-bot`.
+
+### Other free hosts
+
+Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1x` machine with 256 MB runs all month inside that. Use `fly launch --no-deploy`, `fly secrets set DISCORD_TOKEN=... GUILD_ID=...`, then `fly deploy`. Railway stays the simplest because it needs no config file.
+
+## 5. After the first start
+
+1. Open the server. Uplift has created:
+   - categories **Start Here**, **Uplift**, **Community**, **Staff**
+   - `#welcome`, `#rules`, `#announcements`, `#show-your-site`, `#design-talk`, `#help`, `#bugs`, `#general`, `#mod-log`
+   - roles **Member**, **Admin**, **Ping me**
+   - the pinned welcome text, the pinned announcement, the rules post, the "Get help" button in `#help`, and the "Ping me" reaction role in `#general`
+2. Give yourself the **Admin** role if you want the label. You already have every right as the owner.
+3. The bot speaks English by default. Switch it with `/language de`, or back with `/language en`.
+4. Try `/score https://uplift-nro00c.freebuff.site` and `/status`.
+
+## 6. Problems?
+
+| Message | Fix |
+| --- | --- |
+| `Used disallowed intents` | Turn on Server Members and Message Content in the portal, wait one minute, restart. |
+| `Guild 1580588452624212041 not found` | Invite the bot with the URL above, then restart. |
+| Setup reports problems | Give the bot Manage Channels, Manage Roles and Manage Messages, and move its role above **Member**. |
+| Slash commands missing | They are registered per server on start. Wait a minute, then press `Ctrl+R` in Discord. Check `GUILD_ID`. |
+| Bot is offline | Read the logs. On a free host, the process may have slept or hit its monthly usage. |
+| `DISCORD_TOKEN is missing` | The env var is not set for the process. Copy `.env.example` to `.env`, or set it in the host dashboard. A host that names the variable `DISCORD_BOT_TOKEN` works too. |
+| Token leaked | Portal → Bot → Reset Token. Update the host with the new token. |
+
+Data lives in `data/store.json` (warnings, language, pinned message ids). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.
