@@ -6,7 +6,18 @@ import { config } from '../config.js';
 import { scoreSite } from '../score.js';
 import { auditCard, card, colorsCard, errorCard, fixText, themeCard } from '../ui/embeds.js';
 import { linkButton, row, selectRow } from '../ui/components.js';
-import { DESIGNS, S, bullets, meter } from '../ui/theme.js';
+import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+import { DESIGNS, S, bullets, formatNumber, meter, mono } from '../ui/theme.js';
+import { normalizeSites } from '../features/wall.js';
+import {
+  badgeCodeBlock,
+  badgeSnippet,
+  cleanHost,
+  referralCode,
+  referralUrl,
+  shareCardPayload,
+  shareText,
+} from '../features/share.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -143,7 +154,12 @@ async function price(interaction, { lang }) {
   });
 }
 
-async function links(interaction, { lang }) {
+// v1.10.0: the share tools. /links stays the panel it was; the tool picks one.
+async function links(interaction, { lang, store }) {
+  const tool = interaction.options.getString('tool');
+  if (tool === 'referral') return referralTool(interaction, { lang, store });
+  if (tool === 'badge' || tool === 'sharecard') return shareTool(interaction, { lang, store, tool });
+
   const embed = card({
     lang,
     title: t(lang, 'links.title'),
@@ -191,6 +207,106 @@ function faqPayload(lang, key = '1') {
       ),
     ],
   };
+}
+
+// The badge and the share card both start with the score of the site right now.
+async function shareTool(interaction, { lang, store, tool }) {
+  const host = cleanHost(interaction.options.getString('url'));
+  if (!host) {
+    return replyPanel(interaction, {
+      lang,
+      image: 'commands',
+      picture: 'small',
+      ephemeral: true,
+      pages: [page({ title: t(lang, 'common.errorTitle'), intro: t(lang, 'score.badUrl'), sections: [] })],
+    });
+  }
+
+  await interaction.deferReply();
+  const result = await scoreSite(`https://${host}`);
+
+  if (tool === 'badge') {
+    const score = result.error ? null : result.score;
+    return replyPanel(interaction, {
+      lang,
+      image: 'commands',
+      picture: 'small',
+      pages: [
+        page({
+          title: t(lang, 'share.badgeTitle'),
+          intro: t(lang, 'share.badgeIntro'),
+          sections: [
+            section(
+              t(lang, 'share.scoreNow'),
+              result.error ? t(lang, 'score.failFetch', { error: result.detail ?? result.error }) : `${mono(`${score}/100`)} ${meter(score)}`,
+            ),
+            section(t(lang, 'share.badgeHtml'), badgeCodeBlock({ host, score })),
+            // One line only: the badge is optional.
+            section(t(lang, 'common.note'), t(lang, 'share.badgeNote')),
+          ],
+        }),
+      ],
+      buttons: [buttonRow(linkButton(t(lang, 'wall.openNew'), `https://${host}`))],
+    });
+  }
+
+  // The before score comes from the wall; the after score is the one right now.
+  const wall = normalizeSites(store?.meta?.(interaction.guildId)?.['wall.sites']).find((site) => site.host === host);
+  const site = {
+    host,
+    title: wall?.title && wall.title !== wall.host ? wall.title : host,
+    scoreBefore: wall?.scoreBefore ?? null,
+    scoreAfter: result.error ? wall?.scoreAfter ?? null : result.score,
+    style: wall?.style ?? '',
+    tookUpgrade: wall?.tookUpgrade ?? false,
+    visits: wall?.visits ?? null,
+    afterUrl: `https://${host}`,
+    beforeUrl: `https://${host}`,
+  };
+
+  const payload = shareCardPayload(lang, { ...site, title: site.title || host });
+  const note = site.scoreBefore === null ? `\n-# ${t(lang, 'share.sharecardNoBefore')}` : '';
+  const embeds = payload.embeds.map((embed) =>
+    note ? { ...embed, description: `${embed.description ?? ''}${note}`.slice(0, 4000) } : embed,
+  );
+  return interaction.editReply({ ...payload, embeds });
+}
+
+// The member's own code, the link to share and how many used it.
+async function referralTool(interaction, { lang, store }) {
+  const guildId = interaction.guildId;
+  const mine = referralCode(guildId, interaction.user.id);
+  const asked = (interaction.options.getString('code') ?? '').trim().toUpperCase();
+  let note = null;
+
+  if (asked) {
+    if (asked === mine) note = t(lang, 'share.referralSelf');
+    else if (!/^UP-[0-9A-F]{5}$/.test(asked)) note = t(lang, 'share.referralUnknown');
+    else {
+      const saved = store.useReferral(guildId, asked, interaction.user.id);
+      note = saved.ok ? t(lang, 'share.referralSaved', { code: asked }) : t(lang, 'share.referralOne');
+    }
+  }
+
+  const count = store.referralCount(guildId, mine);
+  return replyPanel(interaction, {
+    lang,
+    image: 'profile',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'share.referralTitle'),
+        intro: t(lang, 'share.referralIntro'),
+        sections: [
+          section(t(lang, 'share.referralCode'), `## ${mono(mine)}\n-# ${t(lang, 'share.referralCount', { count })}`),
+          section(t(lang, 'share.referralLink'), referralUrl(mine)),
+          ...(note ? [section(t(lang, 'common.note'), note)] : []),
+        ],
+      }),
+    ],
+    buttons: [buttonRow(linkButton(t(lang, 'share.referralLink'), referralUrl(mine)))],
+  });
 }
 
 async function faq(interaction, { lang }) {
