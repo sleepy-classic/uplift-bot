@@ -13,12 +13,14 @@ import { hasPerm, isAdmin, isStaff } from '../guards.js';
 import { setupGuild } from '../setup.js';
 import { checkSetup } from './setupcheck.js';
 import {
+  buildTranscript,
   closeReasonModal,
   closeTicket,
   closeWithReason,
   TICKET_CLOSE_ID,
   TICKET_REASON_MODAL,
 } from './tickets.js';
+import { openAssistantThread } from './assistant.js';
 import { toggleForPanel } from '../commands/roles.js';
 import { decideApplication } from './applications.js';
 import { welcomeVariantSpec } from '../commands/panels.js';
@@ -33,7 +35,7 @@ import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.
 import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
-import { levelInfo, rankOf, topLevels } from '../features/levels.js';
+import { levelInfo, rankOf, topLevels } from './levels.js';
 import { logError } from '../logger.js';
 
 const E = MessageFlags.Ephemeral;
@@ -50,6 +52,14 @@ export async function handleUiInteraction(interaction, { store, client = null })
     }
     if (id === 'support:human') {
       await openHuman(interaction, { lang });
+      return true;
+    }
+    if (id === 'support:assistant') {
+      await openAssistantThread(interaction, { lang, store });
+      return true;
+    }
+    if (id.startsWith('assistant:human')) {
+      await assistantHuman(interaction, { lang, store, id });
       return true;
     }
     if (id === 'support:done') {
@@ -176,6 +186,36 @@ export async function handleUiInteraction(interaction, { store, client = null })
     }
   }
   return false;
+}
+
+// ------------------------------------------------------------- v1.7.0 handover
+
+// The assistant hands a conversation to a person: a ticket like /support, with
+// the whole thread pasted in as a text file.
+async function assistantHuman(interaction, { lang, store, id }) {
+  const target = String(id).split(':')[2] ?? '';
+  let transcript = '';
+
+  if (/^\d{6,}$/.test(target)) {
+    const channel =
+      interaction.channel?.id === target
+        ? interaction.channel
+        : await interaction.guild?.channels?.fetch?.(target).catch(() => null);
+    if (channel?.messages?.fetch) transcript = (await buildTranscript(channel)).text;
+  } else if (target) {
+    transcript = getPage(target)?.data?.transcript ?? '';
+  }
+
+  if (!transcript && interaction.channel?.messages?.fetch) {
+    transcript = (await buildTranscript(interaction.channel)).text;
+  }
+  if (!transcript) {
+    transcript = `Conversation with the Uplift assistant\ntaken: ${new Date().toISOString()}\n`;
+  }
+
+  const sent = await openTicket(interaction, { lang, store, transcript });
+  store?.assistantHandover?.(interaction.guildId);
+  return sent;
 }
 
 // ------------------------------------------------------------- v1.6.0 handlers
