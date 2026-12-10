@@ -64,6 +64,7 @@ export default {
     "help": "Frag alles. Wähle eine Frage oder hol dir einen privaten Thread.",
     "bugs": "Etwas kaputt? Poste den Link und was du gesehen hast.",
     "general": "Rede über alles.",
-    "modLog": "Jede Mod-Aktion landet hier."
+    "modLog": "Jede Mod-Aktion landet hier.",
+    "applications": "Bewerbungen von Mitgliedern, die helfen wollen. Nur Team."
   }
 };

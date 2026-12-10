@@ -64,6 +64,7 @@ export default {
     "help": "Ask anything. Pick a question or get a private thread.",
     "bugs": "Something broken? Post the link and what you saw.",
     "general": "Talk about anything.",
-    "modLog": "Every mod action lands here."
+    "modLog": "Every mod action lands here.",
+    "applications": "Applications from members who want to help. Staff only."
   }
 };
