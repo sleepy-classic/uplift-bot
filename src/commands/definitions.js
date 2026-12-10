@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -99,7 +99,40 @@ export const builders = [
   base('colors', 'Shows the Uplift colour palette.', 'Zeigt die Uplift-Farbpalette.'),
   base('demos', 'The three demo shops.', 'Die drei Demo-Läden.'),
   base('price', 'Free to look, 29 EUR to keep.', 'Kostenlos ansehen, 29 EUR behalten.'),
-  base('links', 'All Uplift links as buttons.', 'Alle Uplift-Links als Buttons.'),
+  // v1.10.0: the three share tools live here, so the command count stays 74.
+  base(
+    'links',
+    'All Uplift links, plus the badge, the share card and your referral code.',
+    'Alle Uplift-Links, dazu Abzeichen, Share-Karte und dein Empfehlungscode.',
+  )
+    .addStringOption((option) =>
+      option
+        .setName('tool')
+        .setDescription('What to make: a badge, a share card, or your referral code.')
+        .setDescriptionLocalizations({ de: 'Was du willst: ein Abzeichen, eine Share-Karte oder deinen Code.' })
+        .setRequired(false)
+        .addChoices(
+          { name: 'badge', value: 'badge' },
+          { name: 'sharecard', value: 'sharecard' },
+          { name: 'referral', value: 'referral' },
+        ),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('url')
+        .setDescription('The site link, for badge and sharecard.')
+        .setDescriptionLocalizations({ de: 'Der Link der Seite, für Abzeichen und Share-Karte.' })
+        .setRequired(false)
+        .setMaxLength(300),
+    )
+    .addStringOption((option) =>
+      option
+        .setName('code')
+        .setDescription('A friend\'s referral code, if you have one.')
+        .setDescriptionLocalizations({ de: 'Der Empfehlungscode eines Freundes, wenn du einen hast.' })
+        .setRequired(false)
+        .setMaxLength(20),
+    ),
   base('faq', 'Six short questions and answers.', 'Sechs kurze Fragen und Antworten.'),
 
   // ------------------------------------------------------------ community
@@ -473,6 +506,12 @@ export const builders = [
         .setName('random')
         .setDescription('One random site from the wall.')
         .setDescriptionLocalizations({ de: 'Eine zufällige Seite von der Wand.' }),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('visits')
+        .setDescription('The most visited sites after the upgrade.')
+        .setDescriptionLocalizations({ de: 'Die meistbesuchten Seiten nach dem Upgrade.' }),
     ),
   base(
     'subscribe',
