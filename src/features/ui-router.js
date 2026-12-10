@@ -1,1 +1,449 @@
-PLACEHOLDER_ROUTER
+// Answers every button and menu that is not a command:
+// panels, the support flow, profile buttons, votes, pages, the help menu,
+// the theme picker, the FAQ, the fix page, the setup fix and tickets.
+
+import { MessageFlags } from 'discord.js';
+import { t } from '../i18n.js';
+import { DESIGNS, designByKey } from '../ui/theme.js';
+import { errorCard, fixCard, okCard } from '../ui/embeds.js';
+import { askConfirm } from '../ui/components.js';
+import { getPage, handlePageButton } from '../ui/pages.js';
+import { buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
+import { hasPerm, isAdmin, isStaff } from '../guards.js';
+import { setupGuild } from '../setup.js';
+import { checkSetup } from './setupcheck.js';
+import {
+  closeReasonModal,
+  closeTicket,
+  closeWithReason,
+  TICKET_CLOSE_ID,
+  TICKET_REASON_MODAL,
+} from './tickets.js';
+import { toggleForPanel } from '../commands/roles.js';
+import { decideApplication } from './applications.js';
+import { welcomeVariantSpec } from '../commands/panels.js';
+import { submitApplication } from './applications.js';
+import { cancelAnnouncement, postAnnouncement } from '../commands/general.js';
+import { endGiveaway, giveawaySpec } from './giveaways.js';
+import { faqPayload, themePayload } from '../commands/studio.js';
+import { faqSpec, themeSpec } from '../commands/panels.js';
+import { leaderboardSpec, profileSpec } from '../commands/profile.js';
+import { roadmapSpec, suggestSpec } from '../commands/extras.js';
+import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
+import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
+import { helpPayload } from '../commands/general.js';
+import { setupCard } from '../commands/community.js';
+import { levelInfo, rankOf, topLevels } from '../features/levels.js';
+import { logError } from '../logger.js';
+
+const E = MessageFlags.Ephemeral;
+
+// Returns true when the interaction was handled here.
+export async function handleUiInteraction(interaction, { store, client = null }) {
+  const lang = store.language(interaction.guildId);
+  const id = String(interaction.customId ?? '');
+
+  if (interaction.isButton()) {
+    if (id.startsWith('page:')) {
+      await handlePageButton(interaction);
+      return true;
+    }
+    if (id === 'support:human') {
+      await openHuman(interaction, { lang });
+      return true;
+    }
+    if (id === 'support:done') {
+      await replyPanel(interaction, {
+        lang,
+        image: 'support',
+        ephemeral: true,
+        pages: [page({ title: t(lang, 'support.title'), intro: t(lang, 'support.responseTime'), sections: [] })],
+      });
+      return true;
+    }
+    if (id.startsWith('profile:')) {
+      await profileButton(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('roadmap:vote:')) {
+      await voteRoadmap(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('suggest:')) {
+      await suggestButton(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('fix:')) {
+      await showFix(interaction, lang, id);
+      return true;
+    }
+    if (id === 'setup:fix') {
+      await fixSetup(interaction, { lang, store });
+      return true;
+    }
+    if (id === TICKET_CLOSE_ID) {
+      // v1.6.0: the reason goes into a modal and the transcript.
+      await interaction.showModal(closeReasonModal(lang, interaction.channelId));
+      return true;
+    }
+    if (id.startsWith('apply:accept:') || id.startsWith('apply:decline:')) {
+      await applicationAnswer(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('giveaway:enter:')) {
+      await giveawayEntry(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('giveaway:end:')) {
+      await giveawayButton(interaction, { lang, store, id, action: 'end' });
+      return true;
+    }
+    if (id.startsWith('giveaway:reroll:')) {
+      await giveawayButton(interaction, { lang, store, id, action: 'reroll' });
+      return true;
+    }
+    if (id === 'welcome:test') {
+      await welcomeTest(interaction, { lang });
+      return true;
+    }
+    if (id.startsWith('announce:post:')) {
+      await postAnnouncement(interaction, { lang, store });
+      return true;
+    }
+    if (id.startsWith('announce:cancel:')) {
+      await cancelAnnouncement(interaction, { lang });
+      return true;
+    }
+    if (id.startsWith('confirm:') || id.startsWith('cancel:')) {
+      await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+      return true;
+    }
+    return false;
+  }
+
+  if (interaction.isStringSelectMenu()) {
+    if (id === 'support:cat') {
+      await openSupportFlow(interaction, { lang, category: interaction.values[0] ?? 'other' });
+      return true;
+    }
+    if (id === 'support:q') {
+      await answerQuestion(interaction, { lang, value: interaction.values[0] ?? '1' });
+      return true;
+    }
+    if (id === 'theme:pick') {
+      const spec = themeSpec(lang, designByKey(interaction.values[0]) ?? DESIGNS[0]);
+      await interaction.update(buildPanelPayload(spec, 0, null));
+      return true;
+    }
+    if (id === 'faq:pick') {
+      await interaction.update(buildPanelPayload(faqSpec(lang, interaction.values[0] ?? '1'), 0, null));
+      return true;
+    }
+    if (id === 'help:group') {
+      await interaction.update(helpPayload(lang, interaction.values[0] ?? 'start'));
+      return true;
+    }
+    if (id === 'roles:toggle') {
+      const result = await toggleForPanel(interaction, { lang, key: interaction.values[0] });
+      if (!result.ok) {
+        await interaction.reply({ embeds: [errorCard(lang, t(lang, 'roles.failed'))], flags: E });
+      }
+      return true;
+    }
+    if (id === 'welcome:variant') {
+      const avatar = interaction.user.displayAvatarURL?.({ size: 128 }) ?? undefined;
+      await interaction.update(buildPanelPayload(welcomeVariantSpec(lang, interaction.values[0], avatar), 0, null));
+      return true;
+    }
+    if (id === 'welcome:pick') {
+      await interaction.reply({ ...welcomeAnswer(lang, interaction.values[0]), flags: E });
+      return true;
+    }
+    if (id === 'help:pick') {
+      await interaction.reply({ ...helpAnswer(lang, interaction.values[0]), flags: E });
+      return true;
+    }
+  }
+
+  if (interaction.isModalSubmit?.()) {
+    if (id.startsWith(`${TICKET_REASON_MODAL}:`)) {
+      await closeWithReason(interaction, { lang, store });
+      return true;
+    }
+    if (id === 'apply:modal') {
+      await applySubmit(interaction, { lang, store });
+      return true;
+    }
+  }
+  return false;
+}
+
+// ------------------------------------------------------------- v1.6.0 handlers
+
+async function applySubmit(interaction, { lang, store }) {
+  if (!store.allow(interaction.guildId, `apply:submit:${interaction.user.id}`, 20_000)) {
+    return replyPanel(interaction, {
+      lang,
+      image: 'profile',
+      ephemeral: true,
+      pages: [page({ title: t(lang, 'apply.title'), intro: t(lang, 'apply.slowDown'), sections: [] })],
+    });
+  }
+
+  const form = {
+    name: interaction.fields.getTextInputValue('name'),
+    experience: interaction.fields.getTextInputValue('experience'),
+    why: interaction.fields.getTextInputValue('why'),
+    link: interaction.fields.getTextInputValue('link') ?? '',
+  };
+  const result = await submitApplication(interaction.guild, store, lang, { user: interaction.user, form });
+
+  const intro = result.ok
+    ? t(lang, 'apply.sent')
+    : t(lang, result.reason === 'waiting' ? 'apply.waiting' : `apply.${result.reason ?? 'post'}`, {
+        hours: result.leftMs ? Math.ceil(result.leftMs / 3_600_000) : 24,
+      });
+  return replyPanel(interaction, {
+    lang,
+    image: 'profile',
+    ephemeral: true,
+    pages: [page({ title: t(lang, 'apply.title'), intro, sections: [] })],
+  });
+}
+
+async function applicationAnswer(interaction, { lang, store, id }) {
+  const [prefix, choice, rawId] = String(id).split(':');
+  if (!isStaff(interaction.member)) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+  }
+  const result = await decideApplication(interaction.client, store, lang, {
+    guildId: interaction.guildId,
+    id: rawId,
+    choice,
+    moderator: interaction.user,
+    message: interaction.message,
+  });
+  if (!result.ok) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+  }
+  return interaction.reply({
+    embeds: [
+      okCard(
+        lang,
+        t(lang, 'apply.title'),
+        `${t(lang, `apply.status.${result.record.status}`)} · ${result.dm ? t(lang, 'apply.sent') : t(lang, 'common.somethingWrong')}`,
+      ),
+    ],
+    flags: E,
+  });
+}
+
+async function giveawayEntry(interaction, { lang, store, id }) {
+  const rawId = String(id).split(':')[2];
+  const record = store.giveaway(interaction.guildId, rawId);
+  if (!record) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'giveaway.fail.missing'))], flags: E });
+  }
+  if (record.ended) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'giveaway.endedIntro'))], flags: E });
+  }
+  if (!store.allow(interaction.guildId, `giveaway:entry:${rawId}:${interaction.user.id}`, 5_000)) {
+    return interaction.reply({ embeds: [okCard(lang, t(lang, 'giveaway.title', { prize: record.prize }), t(lang, 'giveaway.already'))], flags: E });
+  }
+
+  const already = record.entries.includes(interaction.user.id);
+  const fresh = store.giveawayEntry(interaction.guildId, rawId, interaction.user.id) ?? record;
+  await interaction.message
+    ?.edit(buildPanelPayload(giveawaySpec(lang, fresh), 0, null))
+    .catch((error) => logError('giveaway count', error));
+  return interaction.reply({
+    embeds: [
+      okCard(
+        lang,
+        t(lang, 'giveaway.title', { prize: record.prize }),
+        already ? t(lang, 'giveaway.already') : t(lang, 'giveaway.entered'),
+      ),
+    ],
+    flags: E,
+  });
+}
+
+async function giveawayButton(interaction, { lang, store, id, action }) {
+  if (!isStaff(interaction.member)) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+  }
+  const rawId = String(id).split(':')[2];
+  const record = store.giveaway(interaction.guildId, rawId);
+  const result = await endGiveaway(interaction.client, store, lang, record, { reroll: action === 'reroll' });
+  const intro = result.ok
+    ? t(lang, action === 'reroll' ? 'giveaway.rerolled' : 'giveaway.endedOk', { user: `<@${result.winnerId}>` })
+    : t(lang, `giveaway.fail.${result.reason ?? 'failed'}`);
+  return interaction.reply({
+    embeds: [okCard(lang, t(lang, action === 'reroll' ? 'giveaway.rerollTitle' : 'giveaway.endedTitle'), intro)],
+    flags: E,
+  });
+}
+
+async function welcomeTest(interaction, { lang }) {
+  const payload = buildPanelPayload(welcomeVariantSpec(lang, 'new'), 0, null);
+  try {
+    await interaction.user.send(payload);
+  } catch {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'welcomeVariants.testFail'))], flags: E });
+  }
+  return interaction.reply({ embeds: [okCard(lang, t(lang, 'welcomePreview.title'), t(lang, 'welcomeVariants.testSent'))], flags: E });
+}
+
+// Refresh, compare and the rank: all from the profile panel.
+async function profileButton(interaction, { lang, store, id }) {
+  const [, action, rawId] = id.split(':');
+  const guild = interaction.guild;
+
+  if (action === 'board') {
+    const entries = topLevels(store, guild.id, 100);
+    const place = rankOf(store, guild.id, interaction.user.id);
+    const nameOf = (userId) => guild.members?.cache?.get?.(userId)?.displayName ?? `member ${String(userId).slice(-4)}`;
+    await replyPanel(
+      interaction,
+      leaderboardSpec(lang, { entries, nameOf, myPlace: place.place, myTotal: Math.max(place.total, 1) }),
+    );
+    return;
+  }
+
+  const targetId = rawId || interaction.user.id;
+
+  if (action === 'rank') {
+    const place = rankOf(store, guild.id, interaction.user.id);
+    const info = levelInfo(store.level(guild.id, interaction.user.id).xp);
+    await replyPanel(interaction, {
+      lang,
+      image: 'profile',
+      ephemeral: true,
+      pages: [
+        page({
+          title: t(lang, 'profile.myRank'),
+          intro: t(lang, 'profile.pageLine', { place: place.place, total: Math.max(place.total, 1) }),
+          sections: [
+            section(t(lang, 'profile.level'), `L${info.level} ${t(lang, 'profile.xp')} ${info.xp}`),
+            section(t(lang, 'profile.rank'), `#${place.place} / ${Math.max(place.total, 1)}`),
+          ],
+        }),
+      ],
+    });
+    return;
+  }
+
+  const member = await guild.members.fetch(targetId).catch(() => null);
+  if (!member) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+    return;
+  }
+
+  if (action === 'compare') {
+    const mine = store.level(guild.id, interaction.user.id).xp;
+    const theirs = store.level(guild.id, member.id).xp;
+    const myInfo = levelInfo(mine);
+    const theirInfo = levelInfo(theirs);
+    const myPlace = rankOf(store, guild.id, interaction.user.id);
+    const theirPlace = rankOf(store, guild.id, member.id);
+    await replyPanel(interaction, {
+      lang,
+      image: 'profile',
+      ephemeral: true,
+      pages: [
+        page({
+          title: t(lang, 'profile.compare'),
+          intro: t(lang, 'profile.intro'),
+          sections: [
+            section(`${interaction.user.username}`, `L${myInfo.level} ${t(lang, 'profile.xp')} ${mine} ${t(lang, 'profile.rank')} #${myPlace.place}`),
+            section(`${member.user.username}`, `L${theirInfo.level} ${t(lang, 'profile.xp')} ${theirs} ${t(lang, 'profile.rank')} #${theirPlace.place}`),
+          ],
+        }),
+      ],
+    });
+    return;
+  }
+
+  const place = rankOf(store, guild.id, member.id);
+  const spec = profileSpec(lang, {
+    member,
+    xp: store.level(guild.id, member.id).xp,
+    place: place.place,
+    total: Math.max(place.total, 1),
+    topCommands: [],
+    guildCreated: guild.createdTimestamp,
+    targetId: member.id,
+  });
+  await interaction.update(buildPanelPayload(spec, 0, null));
+}
+
+async function voteRoadmap(interaction, { lang, store, id }) {
+  const key = String(id).split(':')[2];
+  store.addVote(interaction.guildId, `roadmap:${key}`, interaction.user.id, 'up');
+  const spec = roadmapSpec(lang, store, interaction.guildId);
+  await interaction.update(buildPanelPayload(spec, 0, null));
+}
+
+async function suggestButton(interaction, { lang, store, id }) {
+  const [, rawId, action] = id.split(':');
+  if (action === 'thread') {
+    await interaction.reply({ embeds: [okCard(lang, t(lang, 'suggest.title'), t(lang, 'suggest.thread'))], flags: E });
+    return;
+  }
+  const idea = store.ideas(interaction.guildId).find((entry) => String(entry.id) === String(rawId));
+  if (!idea) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+    return;
+  }
+  store.addVote(interaction.guildId, `suggest:${rawId}`, interaction.user.id, action === 'down' ? 'down' : 'up');
+  const spec = suggestSpec(lang, {
+    id: rawId,
+    text: idea.text,
+    userLabel: `<@${idea.by}>`,
+    store,
+    guildId: interaction.guildId,
+  });
+  await interaction.update(buildPanelPayload(spec, 0, null));
+}
+
+async function showFix(interaction, lang, customId) {
+  const [, pageId] = customId.split(':');
+  const entry = getPage(pageId);
+  if (!entry || entry.kind !== 'fix') {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+    return;
+  }
+  if (entry.userId && entry.userId !== interaction.user.id) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.notYours'))], flags: E });
+    return;
+  }
+  await interaction.reply({ embeds: [fixCard(entry.data.lang ?? lang, entry.data.result)], flags: E });
+}
+
+async function fixSetup(interaction, { lang, store }) {
+  if (!hasPerm(interaction.member, 'ManageGuild') && !isAdmin(interaction.member)) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'setupCheck.needPerm'))], flags: E });
+    return;
+  }
+
+  await interaction.deferReply({ flags: E });
+  try {
+    const summary = await setupGuild(interaction.guild, {
+      store,
+      botUserId: interaction.client.user.id,
+      lang,
+    });
+    const report = await checkSetup(interaction.guild, { store, lang });
+    const created = summary.created.length > 0 ? summary.created.join(', ') : t(lang, 'setupCheck.nothingToFix');
+    await interaction.editReply({
+      embeds: [
+        setupCard(lang, interaction.guild.name, report),
+        okCard(lang, t(lang, 'setupCheck.title'), t(lang, 'setupCheck.fixed', { created })),
+      ],
+      components: [],
+    });
+  } catch (error) {
+    logError('setup fix', error);
+    await interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))] });
+  }
+}
