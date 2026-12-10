@@ -1,1 +1,300 @@
-PLACEHOLDER_STORE
+// Tiny JSON store: guild language, warnings, message ids, feature ideas, XP.
+// In memory for tests, on disk for the real bot. No database, no cost.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { logError } from './logger.js';
+import { DEFAULT_LANG, normalizeLang } from './i18n.js';
+
+const EMPTY = () => ({ guilds: {} });
+
+export function createStore({ dir = './data', memory = false } = {}) {
+  const file = path.join(dir, 'store.json');
+  let data = EMPTY();
+
+  if (!memory) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      if (fs.existsSync(file)) {
+        data = { ...EMPTY(), ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+        data.guilds ??= {};
+      }
+    } catch (error) {
+      logError('store: cannot read data file', error);
+    }
+  }
+
+  function save() {
+    if (memory) return;
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const tmp = `${file}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+      fs.renameSync(tmp, file);
+    } catch (error) {
+      logError('store: cannot write data file', error);
+    }
+  }
+
+  function guild(guildId) {
+    const id = String(guildId);
+    data.guilds[id] ??= { language: DEFAULT_LANG, warns: {}, setup: {}, ids: {}, ideas: [], levels: {} };
+    const entry = data.guilds[id];
+    entry.language ??= DEFAULT_LANG;
+    entry.warns ??= {};
+    entry.setup ??= {};
+    entry.ids ??= {};
+    entry.ideas ??= [];
+    entry.levels ??= {};
+    entry.votes ??= {};
+    entry.tickets ??= { opened: 0, closed: 0, closedToday: 0, closedWeek: [], day: '', answerMs: 0, answers: 0 };
+    entry.applications ??= [];
+    entry.applied ??= {};
+    entry.giveaways ??= [];
+    entry.ticketRooms ??= {};
+    entry.rate ??= {};
+    return entry;
+  }
+
+  return {
+    data,
+    file,
+    save,
+    guild,
+    language(guildId) {
+      return normalizeLang(guild(guildId).language);
+    },
+    setLanguage(guildId, lang) {
+      guild(guildId).language = normalizeLang(lang);
+      save();
+      return guild(guildId).language;
+    },
+    warns(guildId, userId) {
+      return guild(guildId).warns[String(userId)] ?? [];
+    },
+    addWarn(guildId, userId, entry) {
+      const list = this.warns(guildId, userId);
+      list.push({ at: Date.now(), ...entry });
+      guild(guildId).warns[String(userId)] = list;
+      save();
+      return list.length;
+    },
+    clearWarns(guildId, userId) {
+      delete guild(guildId).warns[String(userId)];
+      save();
+    },
+    ids(guildId) {
+      return guild(guildId).ids;
+    },
+    remember(guildId, key, value) {
+      guild(guildId).ids[key] = value;
+      save();
+    },
+
+    // ---------------------------------------------------------------- ideas
+    ideas(guildId) {
+      return guild(guildId).ideas;
+    },
+    addIdea(guildId, { text, by }) {
+      const list = guild(guildId).ideas;
+      const nextId = list.reduce((max, idea) => Math.max(max, Number(idea.id) || 0), 0) + 1;
+      const idea = { id: nextId, text: String(text), by: String(by ?? ''), at: Date.now() };
+      list.push(idea);
+      save();
+      return idea;
+    },
+    removeIdea(guildId, id) {
+      const entry = guild(guildId);
+      const before = entry.ideas.length;
+      entry.ideas = entry.ideas.filter((idea) => Number(idea.id) !== Number(id));
+      save();
+      return entry.ideas.length < before;
+    },
+
+    // ---------------------------------------------------------------- levels
+    levels(guildId) {
+      return guild(guildId).levels;
+    },
+    level(guildId, userId) {
+      const entry = guild(guildId).levels[String(userId)];
+      return { xp: Number(entry?.xp ?? 0), at: Number(entry?.at ?? 0) };
+    },
+    setLevel(guildId, userId, { xp, at }) {
+      guild(guildId).levels[String(userId)] = { xp: Number(xp), at: Number(at ?? 0) };
+      save();
+    },
+
+    // ---------------------------------------------------------------- votes
+    votes(guildId) {
+      return guild(guildId).votes;
+    },
+    voteCount(guildId, key) {
+      const entry = guild(guildId).votes[String(key)];
+      return { up: entry?.up?.length ?? 0, down: entry?.down?.length ?? 0 };
+    },
+    // One vote per member per key: a second press moves the vote, it never doubles.
+    addVote(guildId, key, userId, direction) {
+      const table = guild(guildId).votes;
+      const entry = (table[String(key)] ??= { up: [], down: [] });
+      const id = String(userId);
+      entry.up = entry.up.filter((value) => value !== id);
+      entry.down = entry.down.filter((value) => value !== id);
+      if (direction === 'up') entry.up.push(id);
+      if (direction === 'down') entry.down.push(id);
+      save();
+      return { up: entry.up.length, down: entry.down.length };
+    },
+
+    // --------------------------------------------------------------- tickets
+    tickets(guildId) {
+      const entry = guild(guildId).tickets;
+      const day = new Date().toISOString().slice(0, 10);
+      if (entry.day !== day) {
+        entry.day = day;
+        entry.closedToday = 0;
+      }
+      return entry;
+    },
+    ticketOpened(guildId) {
+      const entry = this.tickets(guildId);
+      entry.opened += 1;
+      save();
+      return entry;
+    },
+    ticketClosed(guildId, { answeredMs = null } = {}) {
+      const entry = this.tickets(guildId);
+      entry.closed += 1;
+      entry.closedToday += 1;
+      entry.closedWeek = [...(entry.closedWeek ?? []), Date.now()].filter((at) => Date.now() - at < 7 * 86_400_000);
+      if (answeredMs !== null) {
+        entry.answerMs += Math.max(0, Number(answeredMs) || 0);
+        entry.answers += 1;
+      }
+      save();
+      return entry;
+    },
+    ticketRooms(guildId) {
+      return guild(guildId).ticketRooms;
+    },
+    ticketRoomOpened(guildId, channelId, userId) {
+      guild(guildId).ticketRooms[String(channelId)] = { userId: String(userId), openedAt: Date.now(), answered: false };
+      save();
+      return guild(guildId).ticketRooms[String(channelId)];
+    },
+    ticketRoom(guildId, channelId) {
+      return guild(guildId).ticketRooms[String(channelId)] ?? null;
+    },
+    // The first member of staff who writes in the room sets the answer time.
+    ticketFirstAnswer(guildId, channelId, staffId) {
+      const room = guild(guildId).ticketRooms[String(channelId)];
+      if (!room || room.answered || String(room.userId) === String(staffId)) return null;
+      const ms = Math.max(0, Date.now() - Number(room.openedAt ?? Date.now()));
+      room.answered = true;
+      room.answeredAt = Date.now();
+      room.answerMs = ms;
+      const entry = this.tickets(guildId);
+      entry.answerMs += ms;
+      entry.answers += 1;
+      save();
+      return ms;
+    },
+    ticketRoomClosed(guildId, channelId) {
+      delete guild(guildId).ticketRooms[String(channelId)];
+      save();
+    },
+
+    // --------------------------------------------------------- applications
+    applications(guildId) {
+      return guild(guildId).applications;
+    },
+    addApplication(guildId, { userId, name, experience, why, link }) {
+      const list = guild(guildId).applications;
+      const nextId = list.reduce((max, entry) => Math.max(max, Number(entry.id) || 0), 0) + 1;
+      const record = {
+        id: nextId,
+        userId: String(userId),
+        name: String(name ?? '').slice(0, 100),
+        experience: String(experience ?? '').slice(0, 1000),
+        why: String(why ?? '').slice(0, 1000),
+        link: String(link ?? '').slice(0, 400),
+        at: Date.now(),
+        status: 'open',
+      };
+      list.push(record);
+      guild(guildId).applied[String(userId)] = Date.now();
+      save();
+      return record;
+    },
+    // Staff can let a member apply again right away.
+    forgetApplication(guildId, userId) {
+      delete guild(guildId).applied[String(userId)];
+      save();
+      return true;
+    },
+    lastApplication(guildId, userId) {
+      const at = Number(guild(guildId).applied[String(userId)] ?? 0);
+      return at > 0 ? at : null;
+    },
+    application(guildId, id) {
+      return guild(guildId).applications.find((entry) => Number(entry.id) === Number(id)) ?? null;
+    },
+    decideApplication(guildId, id, { status, by }) {
+      const record = this.application(guildId, id);
+      if (!record) return null;
+      record.status = String(status);
+      record.decidedBy = String(by ?? '');
+      record.decidedAt = Date.now();
+      save();
+      return record;
+    },
+
+    // ------------------------------------------------------------- giveaways
+    giveaways(guildId) {
+      return guild(guildId).giveaways;
+    },
+    addGiveaway(guildId, record) {
+      const list = guild(guildId).giveaways;
+      const nextId = list.reduce((max, entry) => Math.max(max, Number(entry.id) || 0), 0) + 1;
+      const saved = { id: nextId, entries: [], ended: false, winnerId: null, ...record, id: nextId };
+      list.push(saved);
+      save();
+      return saved;
+    },
+    giveaway(guildId, id) {
+      return guild(guildId).giveaways.find((entry) => Number(entry.id) === Number(id)) ?? null;
+    },
+    giveawayEntry(guildId, id, userId) {
+      const record = this.giveaway(guildId, id);
+      if (!record || record.ended) return null;
+      const pointer = String(userId);
+      if (!record.entries.includes(pointer)) record.entries.push(pointer);
+      save();
+      return record;
+    },
+    giveawayEnd(guildId, id, { winnerId }) {
+      const record = this.giveaway(guildId, id);
+      if (!record) return null;
+      record.ended = true;
+      record.winnerId = winnerId ? String(winnerId) : null;
+      record.endedAt = Date.now();
+      save();
+      return record;
+    },
+
+    // ---------------------------------------------------------- rate limits
+    // True when the key may run now. The window is stored per key.
+    allow(guildId, key, windowMs) {
+      const table = guild(guildId).rate;
+      const now = Date.now();
+      const last = Number(table[String(key)] ?? 0);
+      if (now - last < Number(windowMs)) return false;
+      table[String(key)] = now;
+      save();
+      return true;
+    },
+    rateLeft(guildId, key, windowMs) {
+      const last = Number(guild(guildId).rate[String(key)] ?? 0);
+      return Math.max(0, Number(windowMs) - (Date.now() - last));
+    },
+  };
+}
