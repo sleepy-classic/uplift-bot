@@ -1,23 +1,23 @@
 // Start-here commands: help, ping, status, rules, language, site, invite,
 // serverinfo, userinfo, poll, announce, score.
 
-import { MessageFlags } from 'discord.js';
+import { ButtonStyle, MessageFlags } from 'discord.js';
 import { t, normalizeLang, langLabel } from '../i18n.js';
-import { describe, SECTIONS } from './definitions.js';
+import { POLL_MAX_OPTIONS, describe, SECTIONS } from './definitions.js';
 import { scoreSite } from '../score.js';
 import { findChannel } from '../setup.js';
 import { config } from '../config.js';
-import { permissionError } from '../guards.js';
+import { isStaff, permissionError } from '../guards.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
 import { card, errorCard, helpCard, okCard, scoreCard } from '../ui/embeds.js';
 import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
 import { dropPage, getPage, registerPage } from '../ui/pages.js';
-import { S, VERSION, formatDuration, formatNumber, mono } from '../ui/theme.js';
+import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
+import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
 import { levelInfo } from '../features/levels.js';
 
 const E = MessageFlags.Ephemeral;
-const NUMBER_EMOJI = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
 function helpGroups(lang) {
   return SECTIONS.map((section) => ({
@@ -156,14 +156,19 @@ async function userinfo(interaction, { lang, store }) {
   return interaction.reply({ embeds: [embed] });
 }
 
-async function poll(interaction, { lang }) {
+// v1.8.0: a poll with buttons and a live count. Staff only, two to five answers.
+async function poll(interaction, { lang, store }) {
+  if (!isStaff(interaction.member)) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.staffOnly'))], flags: E });
+  }
+
   const question = (interaction.options.getString('question') ?? '').trim();
   if (!question) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.needQuestion'))], flags: E });
   }
 
   const options = [];
-  for (let index = 1; index <= 10; index += 1) {
+  for (let index = 1; index <= POLL_MAX_OPTIONS; index += 1) {
     const value = interaction.options.getString(`option${index}`);
     if (value && value.trim()) options.push(value.trim());
   }
@@ -171,30 +176,37 @@ async function poll(interaction, { lang }) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'poll.needOptions'))], flags: E });
   }
 
-  const embed = card({
-    lang,
-    title: t(lang, 'poll.title', { question }),
-    intro: t(lang, 'poll.intro'),
-    fields: [
-      {
-        name: t(lang, 'poll.fieldOptions'),
-        value: options
-          .map((option, index) => `${S.arrow} ${NUMBER_EMOJI[index]} ${option}`)
-          .join('\n')
-          .slice(0, 3900),
-      },
-      { name: t(lang, 'common.note'), value: t(lang, 'poll.footer') },
-    ],
-  });
+  const saved = store.addPoll(interaction.guildId, { question, options, by: interaction.user.id, channelId: interaction.channelId });
+  return interaction.reply(buildPanelPayload(pollSpec(lang, saved), 0, null));
+}
 
-  await interaction.reply({ embeds: [embed] });
-  const message = await interaction.fetchReply().catch(() => null);
-  if (message?.react) {
-    for (let index = 0; index < options.length; index += 1) {
-      await message.react(NUMBER_EMOJI[index]).catch(() => {});
-    }
-  }
-  return undefined;
+// The card and its one row of buttons. The router edits it after every vote.
+export function pollSpec(lang, poll) {
+  const total = poll.options.reduce((sum, option) => sum + option.votes.length, 0);
+  return {
+    lang,
+    image: 'commands',
+    picture: 'small',
+    pages: [
+      page({
+        title: t(lang, 'poll.title', { question: poll.question }),
+        intro: t(lang, 'poll.intro'),
+        sections: poll.options.map((option, index) =>
+          section(
+            `${index + 1}. ${option.text}`,
+            `${mono(String(option.votes.length))} ${t(lang, 'poll.votes')} ${bar(option.votes.length, Math.max(1, total), 8)}`,
+          ),
+        ),
+      }),
+    ],
+    buttons: [
+      buttonRow(
+        ...poll.options.map((option, index) =>
+          actionButton(`poll:${poll.id}:${index}`, `${index + 1} · ${option.text}`, ButtonStyle.Secondary),
+        ),
+      ),
+    ],
+  };
 }
 
 // v1.6.0: the preview comes first. Post or Cancel, nothing goes out by accident.
