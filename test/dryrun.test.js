@@ -14,13 +14,13 @@ import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
   'about', 'announce', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'changelog',
-  'clean', 'close', 'colors', 'compare', 'demos', 'docs', 'event', 'events', 'faq', 'feedback',
-  'giveaway', 'help', 'idea', 'ideas', 'invite',
-  'kick', 'language', 'leaderboard', 'links', 'lock', 'note', 'permissions', 'ping', 'poll', 'price',
-  'profile', 'rank', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
-  'server-reset-cancel', 'serverinfo', 'setup-check', 'site',
-  'slowmode', 'stats', 'status', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
-  'ticket-stats', 'timeout', 'unlock', 'userinfo', 'warn', 'welcome-preview',
+  'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
+  'giveaway', 'goal', 'guess', 'hall-of-fame', 'help', 'idea', 'ideas', 'invite',
+  'kick', 'language', 'leaderboard', 'links', 'lock', 'milestone', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
+  'profile', 'random', 'rank', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
+  'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
+  'slowmode', 'stats', 'status', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
+  'ticket-stats', 'timeout', 'unlock', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;
