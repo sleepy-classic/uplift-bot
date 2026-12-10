@@ -198,23 +198,20 @@ async function report(interaction, { lang }) {
 
 async function badges(interaction, { lang }) {
   const keys = BADGE_KEYS;
+  const chunks = [];
+  for (let index = 0; index < keys.length; index += 4) chunks.push(keys.slice(index, index + 4));
   return replyPanel(interaction, {
     lang,
     image: 'profile',
-    pages: [
+    pages: chunks.map((chunk, index) =>
       page({
-        title: t(lang, 'badges.title'),
+        title: index === 0 ? t(lang, 'badges.title') : t(lang, 'badges.list'),
         intro: t(lang, 'badges.intro'),
         sections: [
-          section(t(lang, 'badges.list'), keys.slice(0, 3).map((key) => `${S.mark} ${t(lang, `badges.${key}`)}`).join('\n')),
+          section(t(lang, 'badges.list'), chunk.map((key) => `${S.mark} ${t(lang, `badges.${key}`)}`).join('\n')),
         ],
       }),
-      page({
-        title: t(lang, 'badges.list'),
-        intro: t(lang, 'badges.intro'),
-        sections: [section(t(lang, 'badges.list'), keys.slice(3).map((key) => `${S.mark} ${t(lang, `badges.${key}`)}`).join('\n'))],
-      }),
-    ],
+    ),
     buttons: [buttonRow(quietButton('profile:board', t(lang, 'profile.leaderboard')))],
   });
 }

@@ -4,18 +4,20 @@
 import { ButtonStyle } from 'discord.js';
 import { t } from '../i18n.js';
 import { levelInfo, rankOf, topLevels } from '../features/levels.js';
+import { checkRanks, memberChecks } from '../features/checks.js';
 import { S, bar, formatNumber, mono } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
 import { buttonRow, page, replyPanel, section } from '../ui/panel.js';
 
-export const BADGE_KEYS = ['first', 'ten', 'helper', 'demo', 'staff', 'founder'];
+// v1.9.0: four more badges, all from real checks on the wall.
+export const BADGE_KEYS = ['first', 'ten', 'helper', 'demo', 'staff', 'founder', 'firstCheck', 'tenChecks', 'tookUpgrade', 'wallStar'];
 
 function daysBetween(from, to = Date.now()) {
   if (!from) return 0;
   return Math.max(0, Math.floor((to - from) / 86_400_000));
 }
 
-export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder = false } = {}) {
+export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder = false, checks = {} } = {}) {
   return {
     first: xp > 0,
     ten: days >= 10,
@@ -23,16 +25,20 @@ export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder
     demo: level >= 3,
     staff: Boolean(isStaff),
     founder: Boolean(founder),
+    firstCheck: Boolean(checks.firstCheck),
+    tenChecks: Boolean(checks.tenChecks),
+    tookUpgrade: Boolean(checks.tookUpgrade),
+    wallStar: Boolean(checks.wallStar),
   };
 }
 
-export function profileSpec(lang, { member, xp, place, total, topCommands = [], guildCreated, isStaff = false, targetId = null }) {
+export function profileSpec(lang, { member, xp, place, total, topCommands = [], guildCreated, isStaff = false, targetId = null, checks = null }) {
   const info = levelInfo(xp);
   const user = member.user;
   const owner = String(targetId ?? user.id);
   const days = daysBetween(member.joinedTimestamp);
   const founder = guildCreated && member.joinedTimestamp ? member.joinedTimestamp - guildCreated < 7 * 86_400_000 : false;
-  const earned = badgesOf({ level: info.level, days, xp, isStaff, founder });
+  const earned = badgesOf({ level: info.level, days, xp, isStaff, founder, checks: checks?.badges });
   const badges = BADGE_KEYS.filter((key) => earned[key]).map((key) => `${S.tick} ${t(lang, `badges.${key}`)}`);
   const top = topCommands.length > 0
     ? topCommands.slice(0, 3).map(([name, count]) => `${S.arrow} /${name} ${mono(String(count))}`).join('\n')
@@ -66,6 +72,13 @@ export function profileSpec(lang, { member, xp, place, total, topCommands = [], 
         intro: `${t(lang, 'profile.rank')}: ${t(lang, 'profile.place', { place, total })}`,
         sections: [
           section(t(lang, 'profile.badges'), badges.length > 0 ? badges.join('\n') : t(lang, 'profile.noBadges')),
+          // v1.9.0: the site checks the member ran.
+          section(
+            t(lang, 'profile.checksTitle'),
+            checks
+              ? `${mono(String(checks.total ?? 0))} ${t(lang, 'profile.checksLine')} ${S.dot} ${mono(String(checks.streak ?? 0))} ${t(lang, 'profile.checksStreak')}`
+              : t(lang, 'profile.noChecks'),
+          ),
           section(t(lang, 'profile.top'), top),
           section(t(lang, 'profile.rank'), `${mono(`#${place}`)} ${S.dot} ${mono(String(total))} ${bar(Math.max(0, total - place), Math.max(1, total), 10)}`),
         ],
@@ -81,7 +94,7 @@ export function profileSpec(lang, { member, xp, place, total, topCommands = [], 
   };
 }
 
-export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, perPage = 10 }) {
+export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10 }) {
   const pages = [];
   for (let index = 0; index < entries.length; index += perPage) {
     const chunk = entries.slice(index, index + perPage);
@@ -101,6 +114,27 @@ export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, perPa
   }
   if (pages.length === 0) {
     pages.push(page({ title: t(lang, 'profile.boardTitle'), intro: t(lang, 'common.none'), sections: [] }));
+  }
+  // v1.9.0: one more page, ranked by site checks instead of points.
+  if (checkEntries.length > 0) {
+    pages.push(
+      page({
+        title: t(lang, 'profile.boardChecksTitle'),
+        intro: t(lang, 'profile.boardChecksIntro'),
+        sections: [
+          section(
+            t(lang, 'common.list'),
+            checkEntries
+              .slice(0, 10)
+              .map(
+                (entry, index) =>
+                  `${index < 3 ? S.mark : S.dot} ${mono(`#${index + 1}`.padStart(4, ' '))} ${nameOf(entry.id).slice(0, 24)} ${S.dot} ${mono(formatNumber(entry.total))}`,
+              )
+              .join('\n'),
+          ),
+        ],
+      }),
+    );
   }
   return {
     lang,
@@ -134,6 +168,7 @@ async function profile(interaction, { lang, store, stats }) {
       total: Math.max(place.total, 1),
       topCommands: stats?.topCommands?.(3) ?? [],
       guildCreated: interaction.guild.createdTimestamp,
+      checks: memberChecks(store, interaction.guildId, user.id),
       isStaff: Boolean(member.permissions?.has?.('ManageMessages') || member.roles?.cache?.some?.((role) => role.name === 'Admin')),
     }),
   );
@@ -150,6 +185,7 @@ async function leaderboard(interaction, { lang, store }) {
       nameOf,
       myPlace: place.place,
       myTotal: Math.max(place.total, 1),
+      checkEntries: checkRanks(store, interaction.guildId),
     }),
   );
 }
