@@ -9,6 +9,7 @@ import { config } from '../config.js';
 import { scoreSite } from '../score.js';
 import { checkSetup } from '../features/setupcheck.js';
 import { levelInfo, rankOf } from '../features/levels.js';
+import { recordCheck } from '../features/checks.js';
 import { isStaff } from '../guards.js';
 import { fixText, verdict } from '../ui/embeds.js';
 import { DESIGNS, PALETTE, S, VERSION, bar, formatDuration, formatNumber, hex, meter, mono, title as titleMark } from '../ui/theme.js';
@@ -50,11 +51,18 @@ function failPanel(interaction, lang, text) {
 
 // ------------------------------------------------------------------ score family
 
-async function score(interaction, { lang }) {
+async function score(interaction, { lang, store }) {
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
   if (result.error) return failPanel(interaction, lang, scoreError(lang, result));
+
+  // v1.9.0: every real check counts for the streak and the check badges.
+  try {
+    recordCheck(store, interaction.guildId, interaction.user.id, hostOf(result.finalUrl ?? result.url));
+  } catch {
+    // A broken store must not stop the score card.
+  }
 
   const failing = result.failing ?? [];
   return replyPanel(interaction, {
@@ -481,38 +489,16 @@ async function userinfo(interaction, { lang, store }) {
   });
 }
 
-async function stats(interaction, { lang, store, stats: counter }) {
-  const guild = interaction.guild;
-  const snapshot = counter?.snapshot?.() ?? { messages: 0, todayMessages: 0, todayCommands: 0, commands: 0 };
-  const top = counter?.topCommands?.(4) ?? [];
-  const topLine = top.length > 0 ? top.map(([name, count]) => `/${name} ${mono(String(count))}`).join(' · ') : t(lang, 'common.none');
-
-  return replyPanel(interaction, {
-    lang,
-    image: PIC.commands,
-    pages: [
-      page({
-        title: t(lang, 'stats.title'),
-        intro: t(lang, 'stats.intro'),
-        sections: [
-          section(t(lang, 'stats.fieldMembers'), t(lang, 'stats.members', { count: mono(formatNumber(guild.memberCount ?? 0)), humans: mono(formatNumber(guild.memberCount ?? 0)) })),
-          section(t(lang, 'stats.fieldToday'), `${t(lang, 'stats.commands', { count: mono(String(snapshot.todayCommands ?? 0)) })} ${S.dot} ${t(lang, 'stats.messages', { count: mono(String(snapshot.todayMessages ?? 0)) })}`),
-        ],
-      }),
-      page({
-        title: t(lang, 'stats.fieldAll'),
-        intro: t(lang, 'stats.intro'),
-        sections: [
-          section(t(lang, 'stats.fieldAll'), `${t(lang, 'stats.commands', { count: mono(formatNumber(snapshot.commands ?? 0)) })} ${S.dot} ${t(lang, 'stats.messages', { count: mono(formatNumber(snapshot.messages ?? 0)) })}`),
-          section(t(lang, 'common.note'), `${t(lang, 'stats.top', { list: topLine })}\n${t(lang, 'stats.reset')}`),
-        ],
-      }),
-    ],
-    buttons: [buttonRow(linkButton(t(lang, 'links.site'), SITE))],
-  });
+function statusHealthLine(lang, store, guildId) {
+  const health = store?.meta?.(guildId)?.['live.health'];
+  if (!health) return t(lang, 'status.statsWarm');
+  if (health.reason === 'noKey') return t(lang, 'status.statsNoKey');
+  if (health.status !== 'ok') return t(lang, 'status.statsWarm');
+  const seconds = Math.max(0, Math.round((Date.now() - Number(health.fetchedAt ?? health.at ?? Date.now())) / 1000));
+  return t(lang, 'status.statsOk', { seconds });
 }
 
-async function status(interaction, { lang, client, stats: counter }) {
+async function status(interaction, { lang, client, stats: counter, store }) {
   const snapshot = counter?.snapshot?.() ?? { messages: 0, todayCommands: 0, todayMessages: 0 };
   const memory = process.memoryUsage().rss;
   return replyPanel(interaction, {
@@ -543,6 +529,8 @@ async function status(interaction, { lang, client, stats: counter }) {
             t(lang, 'status.host'),
             `${mono(process.version)} ${S.dot} ${mono(process.platform)} ${S.dot} ${t(lang, 'status.messages')} ${mono(formatNumber(snapshot.messages ?? 0))}`,
           ),
+          // v1.9.0: the health of the stats function, read from the last loop run.
+          section(t(lang, 'status.statsFunction'), statusHealthLine(lang, store, interaction.guildId)),
         ],
       }),
     ],
@@ -677,7 +665,6 @@ export const handlers = {
   invite,
   serverinfo,
   userinfo,
-  stats,
   status,
   'setup-check': setupCheck,
   'welcome-preview': welcomePreview,
