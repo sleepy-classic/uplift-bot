@@ -495,6 +495,36 @@ export function createStore({ dir = './data', memory = false } = {}) {
       save();
     },
 
+    // ------------------------------------------------------- v1.10.0 referrals
+    // One code per member per server; the table holds the members who used it.
+    referrals(guildId) {
+      const entry = guild(guildId);
+      entry.meta.referrals ??= {};
+      return entry.meta.referrals;
+    },
+    referralCount(guildId, code) {
+      return (this.referrals(guildId)[String(code)] ?? []).length;
+    },
+    referralBy(guildId, userId) {
+      return guild(guildId).meta['referral.by']?.[String(userId)] ?? null;
+    },
+    // One code per member, and never the member's own code.
+    useReferral(guildId, code, userId) {
+      const key = String(code ?? '').trim().toUpperCase();
+      const id = String(userId);
+      if (!key) return { ok: false, reason: 'unknown' };
+      if (this.referralBy(guildId, id)) return { ok: false, reason: 'once' };
+      const table = this.referrals(guildId);
+      (table[key] ??= []);
+      if (table[key].includes(id)) return { ok: false, reason: 'once' };
+      table[key].push(id);
+      const entry = guild(guildId);
+      entry.meta['referral.by'] ??= {};
+      entry.meta['referral.by'][id] = key;
+      save();
+      return { ok: true, count: table[key].length };
+    },
+
     // ------------------------------------------------------------ server reset
     rateMark(guildId, key, now = Date.now()) {
       guild(guildId).rate[String(key)] = now;
