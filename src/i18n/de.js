@@ -1,5 +1,6 @@
-// German (Deutsch) texts. Split in two files so no single file gets huge.
+// German (Deutsch) texts. Split into parts so no single file gets huge.
 import part1 from './de.part1.js';
 import part2 from './de.part2.js';
+import part3 from './de.part3.js';
 
-export default { ...part1, ...part2 };
+export default { ...part1, ...part2, ...part3 };
