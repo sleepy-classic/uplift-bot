@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -181,7 +181,7 @@ export const builders = [
     ),
   base('ticket', 'Opens a private ticket channel.', 'Öffnet einen privaten Ticket-Channel.'),
   base('close', 'Closes your ticket channel.', 'Schließt deinen Ticket-Channel.'),
-  base('stats', 'Shows numbers about this server.', 'Zeigt Zahlen zu diesem Server.'),
+  base('stats', 'Live numbers: visitors, checks and upgrades.', 'Live-Zahlen: Besucher, Checks und Upgrades.'),
   base('welcome-preview', 'Shows what a new member sees.', 'Zeigt, was ein neues Mitglied sieht.'),
 
   // ----------------------------------------------------------- moderation
@@ -453,6 +453,78 @@ export const builders = [
     PermissionFlagsBits.Administrator,
     'owner',
   ),
+  // ------------------------------------------------------- v1.9.0 live numbers
+  base('visits', 'Visitors per day for the last seven days.', 'Besucher pro Tag für die letzten sieben Tage.'),
+  base('wall', 'Sites other people had upgraded, before and after.', 'Seiten, die andere upgraden ließen, vorher und nachher.')
+    .addSubcommand((sub) =>
+      sub
+        .setName('show')
+        .setDescription('The wall, three sites per page.')
+        .setDescriptionLocalizations({ de: 'Die Wand, drei Seiten pro Seite.' }),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('top')
+        .setDescription('The ten best upgrades by score gain.')
+        .setDescriptionLocalizations({ de: 'Die zehn besten Upgrades nach Punkten.' }),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('random')
+        .setDescription('One random site from the wall.')
+        .setDescriptionLocalizations({ de: 'Eine zufällige Seite von der Wand.' }),
+    ),
+  base(
+    'subscribe',
+    'Sends you a DM when a new site is upgraded.',
+    'Schickt dir eine DM, wenn eine neue Seite upgegradet wird.',
+  ),
+  base(
+    'digest',
+    'The weekly summary for the team. Staff only.',
+    'Die Wochen-Zusammenfassung fürs Team. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
+  base('goal', 'Progress to the next hundred site checks.', 'Fortschritt bis zu den nächsten hundert Checks.'),
+  base(
+    'milestone',
+    'Announces the numbers in #announcements. Staff only.',
+    'Kündigt die Zahlen in #announcements an. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
+  base(
+    'site-of-the-week',
+    'Pins the best upgrade of the week. Staff only.',
+    'Pinnt das beste Upgrade der Woche. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ).addStringOption((option) =>
+    option
+      .setName('host')
+      .setDescription('The host on the wall. Leave empty for the best of the week.')
+      .setDescriptionLocalizations({ de: 'Der Host von der Wand. Leer lassen für das Beste der Woche.' })
+      .setRequired(false)
+      .setMaxLength(200),
+  ),
+  base('hall-of-fame', 'The best upgrade of the last seven days.', 'Das beste Upgrade der letzten sieben Tage.'),
+  base('guess', 'Guess the after score. Three rounds, closest wins.', 'Rate den Punktestand danach. Drei Runden, am nächsten dran gewinnt.'),
+  base('streak', 'Days in a row you checked a site.', 'Tage in Folge, an denen du eine Seite geprüft hast.').addUserOption(
+    (option) =>
+      option
+        .setName('member')
+        .setDescription('The member. Default: you.')
+        .setDescriptionLocalizations({ de: 'Das Mitglied. Standard: du.' })
+        .setRequired(false),
+  ),
+  base('style-vote', 'Votes which of the 11 styles is best.', 'Stimmt ab, welcher der 11 Stile der beste ist.'),
+  base('random', 'Opens a random demo site.', 'Öffnet eine zufällige Demo-Seite.'),
+  base('my-stats', 'Your checks, your streak and your badges.', 'Deine Checks, deine Serie und deine Abzeichen.').addUserOption(
+    (option) =>
+      option
+        .setName('member')
+        .setDescription('The member. Default: you.')
+        .setDescriptionLocalizations({ de: 'Das Mitglied. Standard: du.' })
+        .setRequired(false),
+  ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
@@ -488,7 +560,26 @@ export function describe(name, lang = 'en') {
 
 // The groups behind /help. The order is the order in the menu.
 export const SECTIONS = [
-  { key: 'start', commands: ['support', 'ask', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'docs', 'about', 'badges'] },
+  {
+    key: 'start',
+    commands: [
+      'support',
+      'ask',
+      'profile',
+      'help',
+      'ping',
+      'status',
+      'stats',
+      'visits',
+      'rules',
+      'language',
+      'site',
+      'invite',
+      'docs',
+      'about',
+      'badges',
+    ],
+  },
   { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
   {
     key: 'community',
@@ -505,7 +596,16 @@ export const SECTIONS = [
       'remind',
       'ticket',
       'close',
-      'stats',
+      'wall',
+      'goal',
+      'hall-of-fame',
+      'guess',
+      'streak',
+      'style-vote',
+      'random',
+      'my-stats',
+      'subscribe',
+      'digest',
       'welcome-preview',
       'roles',
       'apply',
@@ -531,6 +631,8 @@ export const SECTIONS = [
       'support-stats',
       'ticket-stats',
       'assistant-stats',
+      'milestone',
+      'site-of-the-week',
       'note',
       'permissions',
       'server-reset',
