@@ -13,11 +13,12 @@ import { analyzeSite, normalizeUrl, CHECKS } from '../src/score.js';
 import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
-  'about', 'announce', 'audit', 'badges', 'ban', 'changelog', 'clear', 'close', 'colors', 'compare',
-  'demos', 'faq', 'help', 'idea', 'ideas', 'invite', 'kick', 'language', 'leaderboard', 'links',
-  'lock', 'ping', 'poll', 'price', 'profile', 'rank', 'remind', 'report', 'roadmap', 'rules',
-  'score', 'serverinfo', 'setup-check', 'site', 'slowmode', 'stats', 'status', 'suggest', 'support',
-  'support-stats', 'theme', 'ticket', 'timeout', 'unlock', 'userinfo', 'warn', 'welcome-preview',
+  'about', 'announce', 'apply', 'audit', 'badges', 'ban', 'changelog', 'clear', 'close', 'colors',
+  'compare', 'demos', 'event', 'events', 'faq', 'giveaway', 'help', 'idea', 'ideas', 'invite',
+  'kick', 'language', 'leaderboard', 'links', 'lock', 'ping', 'poll', 'price', 'profile', 'rank',
+  'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'serverinfo', 'setup-check', 'site',
+  'slowmode', 'stats', 'status', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
+  'ticket-stats', 'timeout', 'unlock', 'userinfo', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;
@@ -141,6 +142,7 @@ test('all commands are registered with valid payloads and German text', () => {
     (sum, payload) =>
       sum +
       payload.name.length +
+      (payload.name.length ?? 0) +
       (payload.description?.length ?? 0) +
       Object.values(payload.description_localizations ?? {}).reduce((total, text) => total + String(text).length, 0),
     0,
