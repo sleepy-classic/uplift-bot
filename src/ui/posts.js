@@ -21,7 +21,7 @@ const RULE = S.line.repeat(14);
 export const WELCOME_TEXT = `Welcome to Uplift.
 We make websites look better and work better.
 Post your site in #show-your-site. We will check it and tell you the score.
-Ask anything in #help. We answer fast.
+Ask anything in #support. We answer fast.
 Talk design in #design-talk.
 Report problems in #bugs.
 Be kind. No spam. Enjoy.`;
@@ -176,6 +176,38 @@ export function bugsPost(lang) {
   return { content: '', embeds: [plain(embed)], components: [], files: [] };
 }
 
+// ------------------------------------------------- v1.10.0 the new rooms
+
+// The one button a new room carries, when it needs one. The rest are links.
+const CHANNEL_BUTTONS = {
+  askAssistant: (lang) => row(primaryButton('support:assistant', t(lang, 'channelCard.askAssistant.button'))),
+  ticket: (lang) => row(quietButton('support:human', t(lang, 'channelCard.ticket.button'))),
+  faq: (lang) => row(linkButton(t(lang, 'channelCard.faq.button'), siteUrl('/#questions'))),
+  demos: (lang) => row(linkButton(t(lang, 'channelCard.demos.button'), siteUrl('/#examples'))),
+  styles: (lang) => row(linkButton(t(lang, 'channelCard.styles.button'), siteUrl('/#designs'))),
+};
+
+// Every room of the 1.10.0 layout has the same small card: a title, one line,
+// three short lines and one button. One builder, thirteen rooms, one design.
+export function channelPost(key) {
+  return (lang) => {
+    const lines = [1, 2, 3].map((n) => t(lang, `channelCard.${key}.l${n}`));
+    const embed = card({
+      lang,
+      title: t(lang, `channelCard.${key}.title`),
+      intro: t(lang, `channelCard.${key}.intro`),
+      fields: [{ name: t(lang, 'channelCard.field'), value: lines.join('\n') }],
+    });
+    const builder = CHANNEL_BUTTONS[key];
+    return {
+      content: '',
+      embeds: [plain(embed)],
+      components: builder ? [builder(lang).toJSON()] : [],
+      files: [],
+    };
+  };
+}
+
 // One builder per pinned card, keyed by the name stored in the server layout.
 export const POSTS = {
   welcome: welcomePost,
@@ -186,6 +218,19 @@ export const POSTS = {
   pingRole: pingRolePost,
   design: designPost,
   bugs: bugsPost,
+  // v1.10.0
+  changelog: channelPost('changelog'),
+  askAssistant: channelPost('askAssistant'),
+  ticket: channelPost('ticket'),
+  faq: channelPost('faq'),
+  uplift: channelPost('uplift'),
+  demos: channelPost('demos'),
+  styles: channelPost('styles'),
+  introduce: channelPost('introduce'),
+  offTopic: channelPost('offTopic'),
+  reports: channelPost('reports'),
+  staffNotes: channelPost('staffNotes'),
+  teamChat: channelPost('teamChat'),
 };
 
 export function buildPost(key, lang, extra = {}) {
