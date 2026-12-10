@@ -11,7 +11,7 @@ import { checkSetup } from '../features/setupcheck.js';
 import { levelInfo, rankOf } from '../features/levels.js';
 import { isStaff } from '../guards.js';
 import { fixText, verdict } from '../ui/embeds.js';
-import { DESIGNS, PALETTE, S, bar, formatDuration, formatNumber, hex, meter, mono, title as titleMark } from '../ui/theme.js';
+import { DESIGNS, PALETTE, S, VERSION, bar, formatDuration, formatNumber, hex, meter, mono, title as titleMark } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { actionButton } from '../ui/panel.js';
 import { page, replyPanel, section, selectMenu, buttonRow } from '../ui/panel.js';
@@ -177,6 +177,8 @@ export function themeSpec(lang, design) {
   return {
     lang,
     image: PIC.banner,
+    // The design is the point here, so this one panel keeps the big picture.
+    picture: 'big',
     pages: [
       page({
         title: t(lang, 'themes.title', { name: chosen.name }),
@@ -421,6 +423,7 @@ async function serverinfo(interaction, { lang }) {
 }
 
 async function userinfo(interaction, { lang, store }) {
+  const staff = isStaff(interaction.member);
   const user = interaction.options.getUser('user') ?? interaction.user;
   const member =
     user.id === interaction.user.id ? interaction.member : await interaction.guild.members.fetch(user.id).catch(() => null);
@@ -456,6 +459,21 @@ async function userinfo(interaction, { lang, store }) {
           section(t(lang, 'userinfo.joined'), member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>` : t(lang, 'common.unknown')),
           section(t(lang, 'userinfo.created'), `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`),
           section(t(lang, 'userinfo.roles'), roles),
+          // v1.8.0: staff notes, for staff only.
+          ...(staff
+            ? [
+                section(
+                  t(lang, 'note.listTitle'),
+                  store.notes(interaction.guildId, member.id).length === 0
+                    ? t(lang, 'note.empty')
+                    : store
+                        .notes(interaction.guildId, member.id)
+                        .slice(-4)
+                        .map((entry) => `${S.dot} ${entry.text.slice(0, 140)}`)
+                        .join('\n'),
+                ),
+              ]
+            : []),
         ],
       }),
     ],
@@ -513,8 +531,18 @@ async function status(interaction, { lang, client, stats: counter }) {
         title: t(lang, 'status.commands'),
         intro: t(lang, 'status.intro'),
         sections: [
-          section(t(lang, 'status.guilds'), `${mono(String(client.guilds.cache.size))} ${S.dot} ${t(lang, 'status.commands')} ${mono(String(client.commands?.size ?? 0))} ${S.dot} ${mono(`v1.5.0`)}`),
-          section(t(lang, 'status.memory'), `${mono(`${Math.round(memory / 1024 / 1024)} MB`)} ${S.dot} ${t(lang, 'status.today')} ${mono(String(snapshot.todayCommands ?? 0))}`),
+          section(
+            t(lang, 'status.guilds'),
+            `${mono(String(client.guilds.cache.size))} ${S.dot} ${t(lang, 'status.commands')} ${mono(String(client.commands?.size ?? 0))} ${S.dot} ${t(lang, 'status.version')} ${mono(`v${VERSION}`)}`,
+          ),
+          section(
+            t(lang, 'status.memory'),
+            `${mono(`${Math.round(memory / 1024 / 1024)} MB`)} ${S.dot} ${t(lang, 'status.today')} ${mono(String(snapshot.todayCommands ?? 0))}`,
+          ),
+          section(
+            t(lang, 'status.host'),
+            `${mono(process.version)} ${S.dot} ${mono(process.platform)} ${S.dot} ${t(lang, 'status.messages')} ${mono(formatNumber(snapshot.messages ?? 0))}`,
+          ),
         ],
       }),
     ],
@@ -564,6 +592,8 @@ export function welcomeVariantSpec(lang, variant = 'new', avatar = undefined) {
   return {
     lang,
     image: PIC.banner,
+    // The join card is a banner: here the full-width picture is the point.
+    picture: 'big',
     thumbnail: avatar,
     pages: [
       page({
