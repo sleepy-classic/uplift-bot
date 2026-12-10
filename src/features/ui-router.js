@@ -21,7 +21,7 @@ import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.
 import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
-import { levelInfo, rankOf, topLevels } from './levels.js';
+import { levelInfo, rankOf, topLevels } from '../features/levels.js';
 import { logError } from '../logger.js';
 
 const E = MessageFlags.Ephemeral;
@@ -241,7 +241,7 @@ async function showFix(interaction, lang, customId) {
     return;
   }
   if (entry.userId && entry.userId !== interaction.user.id) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.notYours'))], flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'notYours'))], flags: E });
     return;
   }
   await interaction.reply({ embeds: [fixCard(entry.data.lang ?? lang, entry.data.result)], flags: E });
@@ -263,14 +263,11 @@ async function fixSetup(interaction, { lang, store }) {
     const report = await checkSetup(interaction.guild, { store, lang });
     const created = summary.created.length > 0 ? summary.created.join(', ') : t(lang, 'setupCheck.nothingToFix');
     await interaction.editReply({
-      embeds: [
-        setupCard(lang, interaction.guild.name, report),
-        okCard(lang, t(lang, 'setupCheck.title'), t(lang, 'setupCheck.fixed', { created })),
-      ],
+      embeds: [setupCard(lang, guild.name, report), okCard(lang, t(lang, 'setupCheck.title'), t(lang, 'setupCheck.fixed', { created }))],
       components: [],
     });
   } catch (error) {
-    logError('setup fix', error);
-    await interaction.editReply({ embeds: [errorCard(lang, t(lang, 'somethingWrong'))] });
+    logError('setup fix error', error);
+    await interaction.editReply({ embeds: [errorCard(lang, t(lang, 'setupCheck.needPerm'))] });
   }
 }
