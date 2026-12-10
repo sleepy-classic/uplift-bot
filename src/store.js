@@ -1,6 +1,5 @@
-// Store: guild language, warnings, message ids, levels, tickets, polls, notes,
-// feedback, reminders and the reset state. In memory for tests, on disk for the
-// real bot. No database, no cost.
+// Tiny JSON store: guild language, warnings, message ids, feature ideas, XP.
+// In memory for tests, on disk for the real bot. No database, no cost.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,6 +60,11 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.reset ??= { at: 0, pending: null };
     entry.reminders ??= [];
     entry.assistant ??= { day: '', questions: 0, answered: 0, handovers: 0, answers: 0, totalMs: 0, members: {}, threads: {} };
+    entry.subscribers ??= [];
+    entry.checks ??= {};
+    entry.live ??= { history: [], upgrades: null, health: null };
+    entry.siteOfWeek ??= null;
+    entry.guess ??= {};
     return entry;
   }
 
@@ -419,6 +423,76 @@ export function createStore({ dir = './data', memory = false } = {}) {
       reminder.sentAt = Date.now();
       save();
       return reminder;
+    },
+
+    // ---------------------------------------------------------- v1.9.0 live data
+    // One line per member who asked for a DM when a new site is upgraded.
+    subscribers(guildId) {
+      return guild(guildId).subscribers;
+    },
+    isSubscribed(guildId, userId) {
+      return this.subscribers(guildId).includes(String(userId));
+    },
+    subscribe(guildId, userId) {
+      const list = this.subscribers(guildId);
+      const id = String(userId);
+      if (!list.includes(id)) list.push(id);
+      save();
+      return true;
+    },
+    unsubscribe(guildId, userId) {
+      const id = String(userId);
+      guild(guildId).subscribers = this.subscribers(guildId).filter((value) => value !== id);
+      save();
+      return false;
+    },
+
+    // What a member checked, and on which days. A day is a UTC date.
+    checks(guildId) {
+      return guild(guildId).checks;
+    },
+    checkRecord(guildId, userId) {
+      return this.checks(guildId)[String(userId)] ?? { total: 0, days: [], hosts: {} };
+    },
+    addCheck(guildId, userId, host, at = Date.now()) {
+      const table = this.checks(guildId);
+      const key = String(userId);
+      const record = (table[key] ??= { total: 0, days: [], hosts: {} });
+      record.total = Number(record.total ?? 0) + 1;
+      const day = new Date(at).toISOString().slice(0, 10);
+      record.days = [...new Set([...(record.days ?? []), day])].sort();
+      record.hosts ??= {};
+      if (host) record.hosts[String(host)] = at;
+      record.lastAt = at;
+      save();
+      return record;
+    },
+
+    // The last good numbers, the seven-day history and the function health.
+    live(guildId) {
+      return guild(guildId).live;
+    },
+    siteOfWeek(guildId) {
+      return guild(guildId).siteOfWeek;
+    },
+    setSiteOfWeek(guildId, value) {
+      guild(guildId).siteOfWeek = value;
+      save();
+      return value;
+    },
+
+    // A quiz round per channel. Saved, so a restart does not kill a round.
+    guess(guildId, channelId) {
+      return guild(guildId).guess[String(channelId)] ?? null;
+    },
+    setGuess(guildId, channelId, value) {
+      guild(guildId).guess[String(channelId)] = value;
+      save();
+      return value;
+    },
+    clearGuess(guildId, channelId) {
+      delete guild(guildId).guess[String(channelId)];
+      save();
     },
 
     // ------------------------------------------------------------ server reset
