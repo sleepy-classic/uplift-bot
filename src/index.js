@@ -26,6 +26,7 @@ import { onMemberAdd } from './features/members.js';
 import { handleButton, handleReaction } from './features/interactions.js';
 import { handleUiInteraction } from './features/ui-router.js';
 import { isTicketChannel } from './features/tickets.js';
+import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
@@ -169,6 +170,12 @@ function attachHandlers(client, store, stats) {
       // The first staff answer sets the ticket answer time once.
       if (message.member && isTicketChannel(message.channel) && isStaff(message.member)) {
         store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
+      }
+      // An assistant thread answers in the same panel look, and skips automod:
+      // the assistant never moderates.
+      if (message.channel?.isThread?.() && isAssistantThread(store, message.guild.id, message.channel)) {
+        await handleAssistantMessage(message, { store });
+        return;
       }
       await automod.handleMessage(message);
     } catch (error) {
