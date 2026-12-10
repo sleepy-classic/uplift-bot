@@ -11,8 +11,8 @@ import { permissionError } from '../guards.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
 import { card, errorCard, helpCard, okCard, scoreCard } from '../ui/embeds.js';
-import { askConfirm, linkButton, primaryButton, row, selectRow } from '../ui/components.js';
-import { registerPage } from '../ui/pages.js';
+import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
+import { dropPage, getPage, registerPage } from '../ui/pages.js';
 import { S, VERSION, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { levelInfo } from '../features/levels.js';
 
@@ -197,7 +197,8 @@ async function poll(interaction, { lang }) {
   return undefined;
 }
 
-async function announce(interaction, { lang }) {
+// v1.6.0: the preview comes first. Post or Cancel, nothing goes out by accident.
+export async function announce(interaction, { lang }) {
   const denied = permissionError(interaction.member, 'ManageGuild', lang);
   if (denied) return interaction.reply({ embeds: [errorCard(lang, denied)], flags: E });
 
@@ -207,22 +208,67 @@ async function announce(interaction, { lang }) {
   const channel = await findChannel(interaction.guild, 'announcements');
   if (!channel) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.channelMissing'))], flags: E });
 
-  const confirmed = await askConfirm(interaction, {
-    lang,
-    title: t(lang, 'announce.confirmTitle'),
-    body: `${t(lang, 'announce.confirmBody')}\n\n${text.slice(0, 700)}`,
-    confirmLabel: t(lang, 'common.confirm'),
-  });
-  if (!confirmed) return undefined;
-
   const title = (interaction.options.getString('title') ?? '').trim() || t(lang, 'announce.title');
+  const data = { text, title, channelId: channel.id, userId: interaction.user.id, lang };
+  const id = registerPage({
+    kind: 'announce',
+    userId: interaction.user.id,
+    data,
+    render: () => announcePreviewPayload(lang, data),
+  });
+
+  return interaction.reply(announcePreviewPayload(lang, data, id));
+}
+
+// Exactly the embed that will go out, plus the two buttons.
+export function announcePreviewPayload(lang, data, pageId = null) {
   const embed = card({
     lang,
-    title: title.slice(0, 240),
+    title: String(data.title).slice(0, 240),
     intro: t(lang, 'announce.intro'),
     tone: 'calm',
     fields: [
-      { name: t(lang, 'announce.fieldText'), value: text.slice(0, 3500) },
+      { name: t(lang, 'announce.fieldText'), value: String(data.text).slice(0, 3500) },
+      { name: t(lang, 'announce.fieldChannel'), value: `<#${data.channelId}>`, inline: true },
+      { name: t(lang, 'log.moderator'), value: `<@${data.userId}>`, inline: true },
+      { name: t(lang, 'announcePreview.title'), value: t(lang, 'announcePreview.note') },
+    ],
+  });
+  const components = pageId
+    ? [
+        row(
+          primaryButton(`announce:post:${pageId}`, t(lang, 'announcePreview.post')),
+          quietButton(`announce:cancel:${pageId}`, t(lang, 'announcePreview.cancel')),
+        ),
+      ]
+    : [];
+  return { embeds: [embed], components, flags: E };
+}
+
+// The Post button: sends once, then shows the sent card.
+export async function postAnnouncement(interaction, { lang, store }) {
+  const [, , pageId] = String(interaction.customId).split(':');
+  const entry = getPage(pageId);
+  if (!entry || entry.kind !== 'announce') {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announcePreview.expired'))], flags: E });
+  }
+  if (entry.userId && entry.userId !== interaction.user.id) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announcePreview.notYours'))], flags: E });
+  }
+
+  const data = entry.data ?? {};
+  const channel = interaction.guild.channels.cache.get(data.channelId) ?? (await findChannel(interaction.guild, 'announcements'));
+  if (!channel?.send) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))], flags: E });
+  }
+
+  const embed = card({
+    lang,
+    title: String(data.title ?? t(lang, 'announce.title')).slice(0, 240),
+    intro: t(lang, 'announce.intro'),
+    tone: 'calm',
+    fields: [
+      { name: t(lang, 'announce.fieldText'), value: String(data.text ?? '').slice(0, 3500) },
       { name: t(lang, 'announce.fieldChannel'), value: `<#${channel.id}>`, inline: true },
       { name: t(lang, 'log.moderator'), value: `${interaction.user}`, inline: true },
     ],
@@ -231,9 +277,10 @@ async function announce(interaction, { lang }) {
   try {
     await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   } catch {
-    return interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))] });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))], flags: E });
   }
 
+  dropPage(pageId);
   await logAction(
     interaction.guild,
     {
@@ -243,14 +290,24 @@ async function announce(interaction, { lang }) {
         { name: t(lang, 'log.action'), value: t(lang, 'announce.title'), inline: true },
         { name: t(lang, 'log.channel'), value: `<#${channel.id}>`, inline: true },
         { name: t(lang, 'log.moderator'), value: `${interaction.user} (${interaction.user.id})` },
-        { name: t(lang, 'log.detail'), value: text.slice(0, 900) },
+        { name: t(lang, 'log.detail'), value: String(data.text ?? '').slice(0, 900) },
       ],
     },
     lang,
   );
 
-  return interaction.editReply({
-    embeds: [okCard(lang, t(lang, 'announce.title'), t(lang, 'announce.sent'))],
+  return interaction.update({
+    embeds: [okCard(lang, t(lang, 'announce.title'), t(lang, 'announcePreview.posted', { channel: `<#${channel.id}>` }))],
+    components: [],
+  });
+}
+
+// The Cancel button: nothing is sent, the preview turns into a short note.
+export async function cancelAnnouncement(interaction, { lang }) {
+  const [, , pageId] = String(interaction.customId).split(':');
+  dropPage(pageId);
+  return interaction.update({
+    embeds: [okCard(lang, t(lang, 'announcePreview.title'), t(lang, 'announcePreview.cancelled'))],
     components: [],
   });
 }
