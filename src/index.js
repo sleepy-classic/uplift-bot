@@ -89,7 +89,7 @@ function attachHandlers(client, store, stats) {
       log(`Setup on "${guild.name}" (${guild.memberCount} members).`);
       const summary = await setupGuild(guild, { store, botUserId: readyClient.user.id });
       log(
-        `Setup done: ${summary.created.length} created, ${summary.reused.length} already there, ${summary.errors.length} problem(s).`,
+        `Setup done: ${summary.created.length} created, ${summary.edited.length} edited, ${summary.skipped.length} already there, ${summary.errors.length} problem(s).`,
       );
     }
 
@@ -215,28 +215,42 @@ async function verifyGuild(guild, store) {
     .sort();
   const roles = [...guild.roles.cache.values()].map((role) => role.name).sort();
 
-  const pins = {};
+  const posts = {};
   for (const [key, name] of [
     ['welcome', 'welcome'],
     ['announcement', 'announcements'],
     ['rules', 'rules'],
     ['help', 'help'],
+    ['showSite', 'show-your-site'],
+    ['design', 'design-talk'],
+    ['bugs', 'bugs'],
     ['pingRole', 'general'],
   ]) {
     const channel = all.find((entry) => entry.name === name && entry.type === ChannelType.GuildText);
     if (!channel) {
-      pins[key] = 'channel missing';
+      posts[key] = 'channel missing';
       continue;
     }
     const pinned = await channel.messages.fetchPins().catch(() => null);
-    const storedId = store.ids(guild.id)[`message.${key}`];
-    const message = storedId ? await channel.messages.fetch(storedId).catch(() => null) : null;
-    pins[key] = {
+    const ids = store.ids(guild.id);
+    const message = ids[`message.${key}`]
+      ? await channel.messages.fetch(ids[`message.${key}`]).catch(() => null)
+      : null;
+    const header = ids[`message.${key}.header`]
+      ? await channel.messages.fetch(ids[`message.${key}.header`]).catch(() => null)
+      : null;
+    const embed = message?.embeds?.[0];
+    posts[key] = {
       channel: `#${channel.name}`,
+      topic: channel.topic ?? null,
       pinnedInChannel: pinned?.size ?? 0,
       storedMessageFound: Boolean(message),
       isPinned: message ? Boolean(message.pinned) : null,
-      firstLine: message ? String(message.content ?? message.embeds?.[0]?.title ?? '').split('\n')[0].slice(0, 80) : null,
+      title: embed?.title ?? null,
+      image: embed?.image?.url ?? null,
+      descriptionChars: embed?.description?.length ?? 0,
+      components: message?.components?.length ?? 0,
+      header: header ? String(header.content ?? '').split('\n')[0] : null,
     };
   }
 
@@ -245,10 +259,11 @@ async function verifyGuild(guild, store) {
     guild: `${guild.name} (${guild.id})`,
     memberCount: guild.memberCount,
     botIsAdmin: me ? me.permissions.has(PermissionFlagsBits.Administrator) : null,
+    icon: guild.iconURL?.({ size: 128 }) ?? null,
     categories,
     channels,
     roles,
-    pins,
+    posts,
   };
 }
 
@@ -273,9 +288,13 @@ async function runSetupOnly(store) {
   });
   log(`Registered ${Array.isArray(registered) ? registered.length : body.length} slash commands in guild ${config.guildId}.`);
 
-  const summary = await setupGuild(guild, { store, botUserId: client.user.id });
-  log(`Setup: ${summary.created.length} created, ${summary.reused.length} already there, ${summary.errors.length} problem(s).`);
+  const summary = await setupGuild(guild, { store, botUserId: client.user.id, log });
+  log(
+    `Setup: ${summary.created.length} created, ${summary.edited.length} edited, ${summary.skipped.length} already there, ${summary.errors.length} problem(s).`,
+  );
   if (summary.created.length > 0) log(`Created: ${summary.created.join(' | ')}`);
+  if (summary.edited.length > 0) log(`Edited: ${summary.edited.join(' | ')}`);
+  log(`Server icon: ${summary.icon.status}${summary.icon.detail ? ` (${summary.icon.detail})` : ''}`);
   for (const problem of summary.errors) logWarn(`Setup problem: ${problem}`);
 
   const report = await verifyGuild(guild, store);
