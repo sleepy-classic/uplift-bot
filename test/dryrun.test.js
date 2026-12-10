@@ -30,10 +30,21 @@ class FakeMessage {
     this.content = typeof payload === 'string' ? payload : payload?.content ?? '';
     this.embeds = payload?.embeds ?? [];
     this.components = payload?.components ?? [];
+    this.files = payload?.files ?? [];
     this.author = { id: 'bot-user', bot: true };
     this.pinned = false;
     this.createdTimestamp = Date.now();
     this.reactions = [];
+    this.edited = 0;
+  }
+
+  async edit(payload = {}) {
+    this.content = payload.content ?? this.content;
+    if (payload.embeds) this.embeds = payload.embeds;
+    if (payload.components) this.components = payload.components;
+    if (payload.files) this.files = payload.files;
+    this.edited += 1;
+    return this;
   }
 
   async pin() {
@@ -80,6 +91,11 @@ class FakeChannel {
     const message = new FakeMessage(this, payload);
     this.store.set(message.id, message);
     return message;
+  }
+
+  async setTopic(value) {
+    this.topic = value;
+    return this;
   }
 }
 
@@ -167,34 +183,49 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
     'no category was created',
   );
 
-  const welcome = [...first.channels.welcome.store.values()];
-  assert.equal(welcome.length, 1, 'welcome must be posted once');
-  assert.equal(welcome[0].content, WELCOME_TEXT);
-  assert.equal(welcome[0].pinned, true, 'welcome must be pinned');
+  const cardIn = (name) =>
+    [...first.channels[name].store.values()].find((message) => (message.embeds ?? []).length > 0);
 
-  const announcement = [...first.channels.announcements.store.values()];
-  assert.equal(announcement.length, 1);
-  assert.equal(announcement[0].content, ANNOUNCEMENT_TEXT);
-  assert.equal(announcement[0].pinned, true);
+  const welcome = cardIn('welcome');
+  assert.ok(welcome, 'there is no welcome card');
+  assert.equal(welcome.embeds[0].description, WELCOME_TEXT, 'the welcome words must stay as written');
+  assert.equal(welcome.embeds[0].image.url, 'attachment://banner.png');
+  assert.equal(welcome.files.length, 1, 'the banner must travel with the card');
+  assert.equal(welcome.pinned, true, 'welcome must be pinned');
 
-  const helpMessage = [...first.channels.help.store.values()][0];
+  const announcement = cardIn('announcements');
+  assert.equal(announcement.embeds[0].description, ANNOUNCEMENT_TEXT);
+  assert.equal(announcement.embeds[0].image.url, 'attachment://banner.png');
+  assert.equal(announcement.pinned, true);
+
+  const helpMessage = cardIn('help');
   assert.match(JSON.stringify(helpMessage.components), /help:open/);
+  assert.match(JSON.stringify(helpMessage.components), /help:pick/);
   assert.equal(helpMessage.pinned, true);
 
-  const generalMessage = [...first.channels.general.store.values()][0];
+  const generalMessage = cardIn('general');
   assert.match(JSON.stringify(generalMessage.components), /pingrole:toggle/);
   assert.ok(generalMessage.reactions.includes('🔔'), 'the ping role message needs a bell reaction');
 
+  for (const name of ['welcome', 'rules', 'announcements', 'show-your-site', 'design-talk', 'help', 'bugs', 'general']) {
+    const { topic } = first.channels[name];
+    assert.ok(topic && topic.length > 10, `#${name} has no topic line`);
+  }
+
   const channelCount = guild.channels.cache.size;
   const roleCount = guild.roles.cache.size;
+  const sizes = Object.fromEntries(
+    Object.entries(first.channels).map(([name, channel]) => [name, channel.store.size]),
+  );
 
   const second = await setupGuild(guild, { store, botUserId: 'bot-user' });
   assert.equal(second.errors.length, 0, second.errors.join(' | '));
   assert.equal(second.created.length, 0, `a second run created: ${second.created.join(', ')}`);
+  assert.equal(second.edited.length, 0, `a second run edited: ${second.edited.join(', ')}`);
   assert.equal(guild.channels.cache.size, channelCount, 'a second run must not add channels');
   assert.equal(guild.roles.cache.size, roleCount, 'a second run must not add roles');
-  for (const channel of [first.channels.welcome, first.channels.announcements, first.channels.help, first.channels.general]) {
-    assert.equal(channel.store.size, 1, `a second run posted again in #${channel.name}`);
+  for (const [name, size] of Object.entries(sizes)) {
+    assert.equal(first.channels[name].store.size, size, `a second run posted again in #${name}`);
   }
 });
 
