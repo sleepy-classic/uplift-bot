@@ -13,11 +13,11 @@ import { analyzeSite, normalizeUrl, CHECKS } from '../src/score.js';
 import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
-  'announce', 'audit', 'ban', 'clear', 'close', 'colors', 'compare', 'demos', 'faq',
-  'help', 'idea', 'ideas', 'invite', 'kick', 'language', 'leaderboard', 'links', 'lock',
-  'ping', 'poll', 'price', 'rank', 'remind', 'rules', 'score', 'serverinfo', 'setup-check',
-  'site', 'slowmode', 'stats', 'status', 'theme', 'ticket', 'timeout', 'unlock', 'userinfo',
-  'warn', 'welcome-preview',
+  'about', 'announce', 'audit', 'badges', 'ban', 'changelog', 'clear', 'close', 'colors', 'compare',
+  'demos', 'faq', 'help', 'idea', 'ideas', 'invite', 'kick', 'language', 'leaderboard', 'links',
+  'lock', 'ping', 'poll', 'price', 'profile', 'rank', 'remind', 'report', 'roadmap', 'rules',
+  'score', 'serverinfo', 'setup-check', 'site', 'slowmode', 'stats', 'status', 'suggest', 'support',
+  'support-stats', 'theme', 'ticket', 'timeout', 'unlock', 'userinfo', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;
