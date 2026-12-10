@@ -14,6 +14,7 @@ import { handlers as apply } from './apply.js';
 import { handlers as events } from './events.js';
 import { handlers as giveaway } from './giveaway.js';
 import { handlers as tickets } from './tickets.js';
+import { handlers as assistant } from './assistant.js';
 
 // The panel handlers come last: they replace the older card handlers of the same name.
 const handlers = {
@@ -30,6 +31,7 @@ const handlers = {
   ...events,
   ...giveaway,
   ...tickets,
+  ...assistant,
 };
 
 export const commands = new Map(
