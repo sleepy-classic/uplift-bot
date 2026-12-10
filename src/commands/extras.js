@@ -12,6 +12,7 @@ import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { BADGE_KEYS } from './profile.js';
+import { changelogSpec } from '../features/changelog.js';
 
 const SITE = config.siteUrl;
 const ROADMAP = ['1', '2', '3'];
@@ -39,20 +40,9 @@ async function about(interaction, { lang }) {
   });
 }
 
+// v1.10.0: the last five versions, read from the same file the bot posts from.
 async function changelog(interaction, { lang }) {
-  const versions = ['v150', 'v140', 'v130'];
-  return replyPanel(interaction, {
-    lang,
-    image: 'commands',
-    pages: versions.map((key) =>
-      page({
-        title: t(lang, `changelog.${key}.title`),
-        intro: t(lang, 'changelog.intro'),
-        sections: [section(t(lang, 'changelog.intro'), t(lang, `changelog.${key}.body`))],
-      }),
-    ),
-    buttons: [buttonRow(linkButton(t(lang, 'actions.openSite'), SITE))],
-  });
+  return replyPanel(interaction, changelogSpec(lang));
 }
 
 export function roadmapSpec(lang, store, guildId) {

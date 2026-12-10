@@ -7,6 +7,7 @@ import { levelInfo, rankOf, topLevels } from '../features/levels.js';
 import { checkRanks, memberChecks } from '../features/checks.js';
 import { S, bar, formatNumber, mono } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
+import { referralCode } from '../features/share.js';
 import { buttonRow, page, replyPanel, section } from '../ui/panel.js';
 
 // v1.9.0: four more badges, all from real checks on the wall.
@@ -32,7 +33,10 @@ export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder
   };
 }
 
-export function profileSpec(lang, { member, xp, place, total, topCommands = [], guildCreated, isStaff = false, targetId = null, checks = null }) {
+export function profileSpec(
+  lang,
+  { member, xp, place, total, topCommands = [], guildCreated, isStaff = false, targetId = null, checks = null, referral = null },
+) {
   const info = levelInfo(xp);
   const user = member.user;
   const owner = String(targetId ?? user.id);
@@ -73,6 +77,19 @@ export function profileSpec(lang, { member, xp, place, total, topCommands = [], 
         sections: [
           section(t(lang, 'profile.badges'), badges.length > 0 ? badges.join('\n') : t(lang, 'profile.noBadges')),
           // v1.9.0: the site checks the member ran.
+          // v1.10.0: the member's referral code and how many used it.
+          ...(referral
+            ? [
+                section(
+                  t(lang, 'profileExtra.referral'),
+                  `${mono(referral.code)} ${S.dot} ${
+                    referral.count > 0
+                      ? t(lang, 'profileExtra.referralCount', { count: referral.count })
+                      : t(lang, 'profileExtra.referralNone')
+                  }`,
+                ),
+              ]
+            : []),
           section(
             t(lang, 'profile.checksTitle'),
             checks
@@ -169,6 +186,10 @@ async function profile(interaction, { lang, store, stats }) {
       topCommands: stats?.topCommands?.(3) ?? [],
       guildCreated: interaction.guild.createdTimestamp,
       checks: memberChecks(store, interaction.guildId, user.id),
+      referral: {
+        code: referralCode(interaction.guildId, user.id),
+        count: store.referralCount?.(interaction.guildId, referralCode(interaction.guildId, user.id)) ?? 0,
+      },
       isStaff: Boolean(member.permissions?.has?.('ManageMessages') || member.roles?.cache?.some?.((role) => role.name === 'Admin')),
     }),
   );
