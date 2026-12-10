@@ -1,4 +1,9 @@
-// Root entry point.
-// Some hosts look for index.js in the project root, while the bot lives in src/index.js.
-// This file just loads the real entry so either way works.
-import './src/index.js';
+// Root entry point for hosts that run /index.js.
+// The bot itself lives in src/index.js and only auto-starts when that file is
+// the process entry point, so here we start it explicitly.
+import { main } from './src/index.js';
+
+main().catch((error) => {
+  console.error('startup failed:', error);
+  process.exit(1);
+});
