@@ -90,6 +90,11 @@ export async function handlePageButton(interaction) {
   }
 
   const page = Math.max(0, Math.min(entry.pages - 1, Number(rawPage) || 0));
+  if (entry.kind === 'panel') {
+    const payload = await entry.render(page);
+    await interaction.update(payload);
+    return true;
+  }
   const embed = entry.render(page);
   const payload = typeof embed?.toJSON === 'function' ? embed.toJSON() : embed;
   await interaction.update({
