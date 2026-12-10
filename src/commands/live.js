@@ -9,16 +9,7 @@ import { FACTS } from '../knowledge.js';
 import { findChannel } from '../setup.js';
 import { checkPlace, CHECK_BADGE_KEYS, flameStrip, memberChecks, weekStrip } from '../features/checks.js';
 import { chartRows, recordHistory, sevenDayChart, statsPanelSpec, visitsSpec } from '../features/live-stats.js';
-import {
-  freshWallPayload,
-  hallOfFame,
-  normalizeSites,
-  wallBadge,
-  wallPayload,
-  wallRandom,
-  wallTop,
-  wallVisits,
-} from '../features/wall.js';
+import { freshWallPayload, hallOfFame, normalizeSites, wallBadge, wallPayload, wallRandom, wallTop } from '../features/wall.js';
 import { GUESS_ROUNDS, guessPayload, startGuess } from '../features/guess.js';
 import { GUESS_MODAL } from '../features/guess.js';
 import { levelInfo } from '../features/levels.js';
@@ -89,14 +80,9 @@ function wallLines(lang, sites) {
     .map((site, index) => {
       const gain = site.scoreBefore !== null && site.scoreAfter !== null ? site.scoreAfter - site.scoreBefore : null;
       const scores = `${site.scoreBefore ?? '?'} → ${site.scoreAfter ?? '?'}`;
-      // v1.10.0: the visits after the upgrade, when the feed has them.
-      const visits =
-        typeof site.visits === 'number' && site.visits > 0
-          ? ` ${S.dot} ${t(lang, 'wallExtra.visits', { count: formatNumber(site.visits) })}`
-          : '';
       return `${S.mark} **${site.title}** ${S.dot} ${mono(sites.length > 9 ? String(index + 1).padStart(2, ' ') : '')} ${scores}${
         gain === null ? '' : ` ${mono(`+${gain}`)}`
-      }\n-# ${site.host} ${S.dot} ${t(lang, 'wall.styleLine', { style: site.style || t(lang, 'wall.styleMissing') })} ${S.dot} ${wallBadge(lang, site)}${visits}`;
+      }\n-# ${site.host} ${S.dot} ${t(lang, 'wall.styleLine', { style: site.style || t(lang, 'wall.styleMissing') })} ${S.dot} ${wallBadge(lang, site)}`;
     })
     .join('\n');
 }
@@ -120,28 +106,6 @@ async function wall(interaction, { lang, store, live }) {
           title: t(lang, 'wall.topTitle'),
           intro: t(lang, 'wall.topIntro'),
           sections: [section(t(lang, 'common.list'), wallLines(lang, best))],
-        }),
-      ],
-      buttons: [buttonRow(linkButton(t(lang, 'live.openSite'), SITE))],
-    });
-  }
-
-  if (view === 'visits') {
-    const best = wallVisits(sites, 10);
-    return replyPanel(interaction, {
-      lang,
-      image: 'sites',
-      picture: 'small',
-      pages: [
-        page({
-          title: t(lang, 'wallExtra.visitsTitle'),
-          intro: t(lang, 'wallExtra.visitsIntro'),
-          sections: [
-            section(
-              t(lang, 'common.list'),
-              best.length === 0 ? t(lang, 'wallExtra.visitsEmpty') : wallLines(lang, best),
-            ),
-          ],
         }),
       ],
       buttons: [buttonRow(linkButton(t(lang, 'live.openSite'), SITE))],
