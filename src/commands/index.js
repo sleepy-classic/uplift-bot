@@ -9,9 +9,28 @@ import { handlers as panels } from './panels.js';
 import { handlers as support } from './support.js';
 import { handlers as profile } from './profile.js';
 import { handlers as extras } from './extras.js';
+import { handlers as roles } from './roles.js';
+import { handlers as apply } from './apply.js';
+import { handlers as events } from './events.js';
+import { handlers as giveaway } from './giveaway.js';
+import { handlers as tickets } from './tickets.js';
 
 // The panel handlers come last: they replace the older card handlers of the same name.
-const handlers = { ...general, ...studio, ...community, ...moderation, ...panels, ...support, ...profile, ...extras };
+const handlers = {
+  ...general,
+  ...studio,
+  ...community,
+  ...moderation,
+  ...panels,
+  ...support,
+  ...profile,
+  ...extras,
+  ...roles,
+  ...apply,
+  ...events,
+  ...giveaway,
+  ...tickets,
+};
 
 export const commands = new Map(
   builders.map((builder) => {
