@@ -24,6 +24,7 @@ import { resumeReminders } from './features/reminders.js';
 import { auditPermissions } from './commands/definitions.js';
 import { createAutomod } from './features/automod.js';
 import { createStats } from './features/stats.js';
+import { createLiveStats, startStatsLoop } from './features/live-stats.js';
 import { awardXp } from './features/levels.js';
 import { onMemberAdd } from './features/members.js';
 import { handleButton, handleReaction } from './features/interactions.js';
@@ -85,7 +86,7 @@ async function safeReply(interaction, payload) {
   }
 }
 
-function attachHandlers(client, store, stats, manifest = null) {
+function attachHandlers(client, store, stats, manifest = null, live = null) {
   const automod = createAutomod({ store });
 
   client.on(Events.ClientReady, async (readyClient) => {
@@ -132,6 +133,13 @@ function attachHandlers(client, store, stats, manifest = null) {
 
     logPermissionAudit();
 
+    // v1.9.0: the live panel in #stats, one message, edited every five minutes.
+    try {
+      startStatsLoop(readyClient, { store, live, log });
+    } catch (error) {
+      logError('live stats start', error);
+    }
+
     setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
   });
 
@@ -153,7 +161,7 @@ function attachHandlers(client, store, stats, manifest = null) {
           });
         }
         stats.command(interaction.commandName);
-        const context = { store, client, lang, stats, manifest };
+        const context = { store, client, lang, stats, manifest, live };
         try {
           await command.execute(interaction, context);
         } catch (error) {
@@ -165,17 +173,17 @@ function attachHandlers(client, store, stats, manifest = null) {
 
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;
-        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
-        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isModalSubmit?.()) {
-        if (await handleUiInteraction(interaction, { store, client, manifest })) return undefined;
+        if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
         return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
     } catch (error) {
@@ -361,6 +369,7 @@ export async function main() {
   const store = createStore({ dir: config.dataDir });
   const manifest = createManifest({ dir: config.dataDir });
   const stats = createStats();
+  const live = createLiveStats();
   log(`Data file: ${store.file}`);
   log(`Manifest file: ${manifest.file}`);
   logPermissionAudit();
@@ -374,7 +383,7 @@ export async function main() {
     return runSetupOnly(store, manifest);
   }
 
-  const client = attachHandlers(createClient(), store, stats, manifest);
+  const client = attachHandlers(createClient(), store, stats, manifest, live);
   let shuttingDown = false;
 
   const shutdown = async (signal) => {
