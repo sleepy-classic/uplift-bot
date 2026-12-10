@@ -14,10 +14,11 @@ import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
   'about', 'announce', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'changelog',
-  'clear', 'close', 'colors', 'compare', 'demos', 'event', 'events', 'faq', 'giveaway', 'help', 'idea',
-  'ideas', 'invite',
-  'kick', 'language', 'leaderboard', 'links', 'lock', 'ping', 'poll', 'price', 'profile', 'rank',
-  'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'serverinfo', 'setup-check', 'site',
+  'clean', 'close', 'colors', 'compare', 'demos', 'docs', 'event', 'events', 'faq', 'feedback',
+  'giveaway', 'help', 'idea', 'ideas', 'invite',
+  'kick', 'language', 'leaderboard', 'links', 'lock', 'note', 'permissions', 'ping', 'poll', 'price',
+  'profile', 'rank', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
+  'server-reset-cancel', 'serverinfo', 'setup-check', 'site',
   'slowmode', 'stats', 'status', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
   'ticket-stats', 'timeout', 'unlock', 'userinfo', 'warn', 'welcome-preview',
 ].sort();
