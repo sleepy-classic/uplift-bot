@@ -1,6 +1,6 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the channels, roles and pinned posts on first start, scores websites out of 100, and keeps the place tidy. 38 slash commands, English and German, one card design in ink, cream and gold.
+A Discord bot that builds and runs the Uplift server: it creates the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, and answers with big panels (picture, sections, buttons, two or three pages). 47 slash commands, English and German, one card design in ink, cream and gold.
 
 ## What it does
 
@@ -11,14 +11,14 @@ A Discord bot that builds and runs the Uplift server: it creates the channels, r
 - **Community.** Polls, tickets, feature ideas, reminders, XP with `/rank` and `/leaderboard`, server numbers, and a setup check.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (38)
+## Commands (47)
 
 | Group | Commands |
 | --- | --- |
-| Start here | `/help` `/ping` `/status` `/rules` `/language` `/site` `/invite` |
-| Studio | `/score` `/audit` `/compare` `/theme` `/colors` `/demos` `/price` `/links` `/faq` |
-| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/stats` `/welcome-preview` |
-| Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clear` `/slowmode` `/lock` `/unlock` `/setup-check` |
+| Start here | `/support` `/profile` `/help` `/ping` `/status` `/rules` `/language` `/site` `/invite` `/about` `/badges` |
+| Studio | `/score` `/audit` `/compare` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
+| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/stats` `/welcome-preview` |
+| Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clear` `/slowmode` `/lock` `/unlock` `/setup-check` `/support-stats` |
 
 ## Run it
 
@@ -35,7 +35,7 @@ The bot needs **Server Members** and **Message Content** intents in the Discord 
 ## Test and preview
 
 ```bash
-npm test        # 18 tests: commands, setup, score, design, pagination, confirm, EN/DE
+npm test        # 38 tests: commands, setup, score, design, panels, pagination, EN/DE
 npm run dry     # no login: builds every command and prints the count
 npm run preview # writes docs/preview/uplift-bot-cards.{html,png} at 390 px
 ```
@@ -50,7 +50,7 @@ The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL` and `DATA_DIR` from 
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.4.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.5.0`. Content cards are gold, a pass is green, an error is red.
 
 ## Licence and token
 
