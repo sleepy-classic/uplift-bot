@@ -131,7 +131,7 @@ export function findRole(guild, name) {
 
 // Main entry. Returns a summary so the caller can log what happened.
 export async function setupGuild(guild, options = {}) {
-  const { store, botUserId = '', lang: forcedLang = null, log = () => {}, withIcon = true } = options;
+  const { store, manifest = null, botUserId = '', lang: forcedLang = null, log = () => {}, withIcon = true } = options;
   const lang = forcedLang ?? store?.language?.(guild.id) ?? 'en';
   const summary = {
     created: [],
@@ -160,6 +160,16 @@ export async function setupGuild(guild, options = {}) {
   const everyoneId = guild.roles?.everyone?.id ?? guild.id;
   const ctx = { everyoneId, botUserId, adminRoleId: null };
 
+  // v1.8.0: the graph of what the setup made lives in the manifest. On the first
+  // run with an empty manifest, objects that match the layout exactly are adopted,
+  // so a reset can remove them later. Nothing else is ever adopted.
+  const adoptExisting = Boolean(
+    manifest &&
+      store?.meta &&
+      !store.meta(guild.id)['manifest.adopted'] &&
+      Object.values(manifest.summary(guild.id)).every((count) => count === 0),
+  );
+
   await safe('fetch roles', () => guild.roles?.fetch?.());
   await safe('fetch channels', () => guild.channels?.fetch?.());
 
@@ -170,6 +180,7 @@ export async function setupGuild(guild, options = {}) {
       summary.skipped.push(`role ${def.name}`);
       summary.roles[def.key] = existing;
       if (def.key === 'admin') ctx.adminRoleId = existing.id;
+      if (adoptExisting) manifest.record(guild.id, 'roles', { name: def.name, id: existing.id });
       continue;
     }
     const created = await safe(`create role ${def.name}`, () =>
@@ -186,6 +197,7 @@ export async function setupGuild(guild, options = {}) {
       summary.created.push(`role ${def.name}`);
       summary.roles[def.key] = created;
       if (def.key === 'admin') ctx.adminRoleId = created.id;
+      manifest?.record?.(guild.id, 'roles', { name: def.name, id: created.id });
     }
   }
 
@@ -196,6 +208,7 @@ export async function setupGuild(guild, options = {}) {
     if (existing && existing.type === ChannelType.GuildCategory) {
       categories.set(def.key, existing);
       summary.skipped.push(`category ${def.name}`);
+      if (adoptExisting) manifest.record(guild.id, 'categories', { name: def.name, id: existing.id });
       continue;
     }
     const created = await safe(`create category ${def.name}`, () =>
@@ -209,6 +222,7 @@ export async function setupGuild(guild, options = {}) {
     if (created) {
       categories.set(def.key, created);
       summary.created.push(`category ${def.name}`);
+      manifest?.record?.(guild.id, 'categories', { name: def.name, id: created.id });
     }
   }
 
@@ -226,9 +240,17 @@ export async function setupGuild(guild, options = {}) {
           reason: 'Uplift setup',
         }),
       );
-      if (channel) summary.created.push(`#${def.name}`);
+      if (channel) {
+        summary.created.push(`#${def.name}`);
+        manifest?.record?.(guild.id, 'channels', { name: def.name, id: channel.id });
+      }
     } else {
       summary.skipped.push(`#${def.name}`);
+      // Adoption needs the exact topic line too: a member channel with the same
+      // name but another topic stays out of the manifest and is never removed.
+      if (adoptExisting && (!def.topicKey || channel.topic === topicFor(lang, def))) {
+        manifest.record(guild.id, 'channels', { name: def.name, id: channel.id });
+      }
     }
     if (!channel) continue;
     summary.channels[def.name] = channel;
@@ -297,6 +319,11 @@ export async function setupGuild(guild, options = {}) {
         logWarn('Setup could not set the server icon. The owner can set it by hand.');
       }
     }
+  }
+
+  if (adoptExisting) {
+    store.setMeta(guild.id, 'manifest.adopted', Date.now());
+    summary.adopted = manifest.summary(guild.id);
   }
 
   log(
