@@ -1,17 +1,18 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 74 slash commands, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
+A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 74 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
 
 ## What it does
 
-- **First start builds the server.** Categories, channels, Member/Admin roles, and the pinned welcome and announcement posts. It is idempotent: a second start adds nothing and posts nothing twice.
+- **First start builds the server.** Four categories, 25 channels (24 rooms and the voice room **Lounge**), Member/Admin roles, and one pinned card per room. It is idempotent: a second start adds nothing and posts nothing twice. The layout is in `LAYOUT` in `src/setup.js`: **Support** (`#start-here`, `#rules`, `#announcements`, `#changelog`, `#support`, `#ask-the-assistant`, `#open-a-ticket`, `#faq`), **Uplift** (`#uplift`, `#wall`, `#stats`, `#demos`, `#styles`), **Community** (`#general`, `#introduce-yourself`, `#design-talk`, `#show-your-site`, `#off-topic`, voice `Lounge`), **Staff** (`#mod-log`, `#applications`, `#reports`, `#bugs`, `#staff-notes`, `#team-chat`). `#bugs` stays open to members.
+- **A changelog the bot writes.** On every start the bot compares `VERSION` with the last version in `DATA_DIR/changelog.json`. A new version posts one card in `#changelog` with the version, the changes from `CHANGELOG.md` (or a generated list of the new commands) and the build date. A restart posts nothing twice. `/changelog` shows the last five entries in a panel.
 - **Website audit.** `/score` gives a score out of 100 with a bar and a fix list. `/audit` shows all ten checks, ticked or crossed. `/compare` shows what Uplift would change.
 - **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It knows Uplift from `src/knowledge.js`, runs the ten checks on a pasted link, and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
 - **Moderation.** Kick, ban, timeout, warn, clear, slowmode, lock and unlock. Each destructive action asks for a confirm first. Every action lands in `#mod-log`.
 - **Automod.** Invite links from non-members and spam (5 messages in 5 seconds) are removed and logged.
 - **Community.** Polls, tickets, feature ideas, reminders, XP with `/rank` and `/leaderboard`, self roles, events, giveaways, server numbers, and a setup check.
 - **Live numbers.** `/stats` is a small dashboard: visitors, checks, upgrades, the average score before and after, the waitlist and a seven-day chart. The pinned panel in `#stats` edits the same message every five minutes, and survives a restart. The numbers come from one public function; when it does not answer, the panel says the numbers are warming up instead of showing zeros. `/visits` shows the chart alone.
-- **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the style, and a badge: took the upgrade, or still deciding. `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
+- **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
 ## Commands (74)
@@ -23,12 +24,26 @@ A Discord bot that builds and runs the Uplift server: it creates the channels, r
 | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` |
 | Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` |
 
+## Score by DM
+
+There is no `/dm-score` command: the DM is the command. Send the bot a link in a private message and it answers with the score out of 100, the three best fixes and a button to the site. The same limit as `/ask` applies: ten scores per person per hour, three hundred per day. Anything that is not a link gets one polite line, and the bot does nothing else in a DM: no commands, no staff tools, no files. The path in `src/features/dm-score.js` never touches a guild, so it works with no server at all.
+
+## Share tools
+
+`/links` carries the three share tools as options, so the command count stays at 74:
+
+- `/links tool:badge url:<site>` gives a small inline SVG badge that links to the site with a UTM, the exact HTML to paste, and one line that it is optional.
+- `/links tool:sharecard url:<site>` gives a 1080×1080 before-and-after card drawn in code (`src/ui/font.js`, `src/features/share.js`) with the site name, both scores and the gold rule, plus a short post text to copy.
+- `/links tool:referral` gives the member's code (`UP-` and five hex characters, stable per member) and how many people used it. `/profile` shows the same line. A referral is recorded once per member.
+
+`/links` with no options is still the old link panel.
+
 ## The support assistant
 
 The knowledge lives in one file: `src/knowledge.js`. What Uplift does, the price words, the three demos, the styles, what the score means, the waitlist and the server. Edit that file, not the prompt.
 
 - **Key.** The bot reads `GEMINI_API_KEY` from the environment only, sends it in a header, never logs it and never puts it in an error. Without a key it still answers: every written answer comes from the same knowledge file.
-- **Limits.** Ten questions per member per hour, three hundred per day for the server, twelve seconds per call, five hundred tokens per answer, nine hundred characters per reply.
+- **Limits.** Ten questions per member per hour, three hundred per day for the server, twelve seconds per call, five hundred tokens per answer, nine hundred characters per reply. The DM score uses the same counter, under the bucket `direct-message`.
 - **Handover.** After three answers, or as soon as a member asks for a person, the answer carries "Talk to a human": a ticket like `/support`, with the conversation pasted in as a text file.
 
 ## Server reset and permissions
@@ -52,7 +67,7 @@ The bot needs **Server Members** and **Message Content** intents in the Discord 
 ## Test and preview
 
 ```bash
-npm test        # commands, setup, score, design, panels, part 5, assistant, tickets, EN/DE
+npm test        # commands, setup, score, design, panels, assistant, tickets, part 9, EN/DE
 npm run dry     # no login: builds every command and prints the count
 npm run preview # writes docs/preview/uplift-bot-cards.{html,png} at 390 px
 ```
@@ -67,7 +82,7 @@ The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.9.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.10.0`. Content cards are gold, a pass is green, an error is red.
 
 ## Licence and token
 
