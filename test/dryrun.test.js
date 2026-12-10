@@ -189,7 +189,7 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
   const cardIn = (name) =>
     [...first.channels[name].store.values()].find((message) => (message.embeds ?? []).length > 0);
 
-  const welcome = cardIn('welcome');
+  const welcome = cardIn('start-here');
   assert.ok(welcome, 'there is no welcome card');
   assert.equal(welcome.embeds[0].description, WELCOME_TEXT, 'the welcome words must stay as written');
   assert.equal(welcome.embeds[0].image.url, 'attachment://banner.png');
@@ -201,7 +201,7 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
   assert.equal(announcement.embeds[0].image.url, 'attachment://banner.png');
   assert.equal(announcement.pinned, true);
 
-  const helpMessage = cardIn('help');
+  const helpMessage = cardIn('support');
   assert.match(JSON.stringify(helpMessage.components), /help:open/);
   assert.match(JSON.stringify(helpMessage.components), /help:pick/);
   assert.equal(helpMessage.pinned, true);
@@ -210,7 +210,29 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
   assert.match(JSON.stringify(generalMessage.components), /pingrole:toggle/);
   assert.ok(generalMessage.reactions.includes('🔔'), 'the ping role message needs a bell reaction');
 
-  for (const name of ['welcome', 'rules', 'announcements', 'show-your-site', 'design-talk', 'help', 'bugs', 'general']) {
+  // v1.10.0: every room of the new layout has a topic line.
+  for (const name of [
+    'start-here',
+    'rules',
+    'announcements',
+    'changelog',
+    'support',
+    'ask-the-assistant',
+    'open-a-ticket',
+    'faq',
+    'uplift',
+    'demos',
+    'styles',
+    'introduce-yourself',
+    'design-talk',
+    'show-your-site',
+    'off-topic',
+    'general',
+    'reports',
+    'staff-notes',
+    'team-chat',
+    'bugs',
+  ]) {
     const { topic } = first.channels[name];
     assert.ok(topic && topic.length > 10, `#${name} has no topic line`);
   }
@@ -239,7 +261,7 @@ test('welcome and announcement texts are exactly as specified', () => {
       'Welcome to Uplift.',
       'We make websites look better and work better.',
       'Post your site in #show-your-site. We will check it and tell you the score.',
-      'Ask anything in #help. We answer fast.',
+      'Ask anything in #support. We answer fast.',
       'Talk design in #design-talk.',
       'Report problems in #bugs.',
       'Be kind. No spam. Enjoy.',
