@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 10;
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 
 function base(name, description, descriptionDe, permissions = null) {
   const builder = new SlashCommandBuilder()
@@ -376,6 +376,21 @@ export const builders = [
     'Offen, heute geschlossen, diese Woche geschlossen und die erste Antwortzeit. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
+  // ------------------------------------------------------- v1.7.0 the assistant
+  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.').addStringOption((option) =>
+    option
+      .setName('question')
+      .setDescription('Your question about Uplift or your site.')
+      .setDescriptionLocalizations({ de: 'Deine Frage zu Uplift oder deiner Seite.' })
+      .setRequired(true)
+      .setMaxLength(500),
+  ),
+  base(
+    'assistant-stats',
+    'Questions, answers and handovers from today. Staff only.',
+    'Fragen, Antworten und Übergaben von heute. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
@@ -388,7 +403,7 @@ export function describe(name, lang = 'en') {
 
 // The groups behind /help. The order is the order in the menu.
 export const SECTIONS = [
-  { key: 'start', commands: ['support', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'about', 'badges'] },
+  { key: 'start', commands: ['support', 'ask', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'about', 'badges'] },
   { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
   {
     key: 'community',
@@ -429,6 +444,7 @@ export const SECTIONS = [
       'setup-check',
       'support-stats',
       'ticket-stats',
+      'assistant-stats',
     ],
   },
 ];
