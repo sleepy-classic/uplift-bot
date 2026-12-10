@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 10;
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 
 function base(name, description, descriptionDe, permissions = null) {
   const builder = new SlashCommandBuilder()
@@ -243,6 +243,41 @@ export const builders = [
     'Prüft das Server-Setup und repariert es. Nur Admins.',
     PermissionFlagsBits.ManageGuild,
   ),
+  // ------------------------------------------------------------- v1.5.0 panels
+  base('support', 'The big help panel: categories, questions and a human.', 'Das große Hilfe-Panel: Kategorien, Fragen und ein Mensch.'),
+  base('profile', 'Your profile: level, badges, top commands and rank.', 'Dein Profil: Level, Abzeichen, Top-Befehle und Platz.').addUserOption((option) =>
+    option
+      .setName('user')
+      .setDescription('The member. Default: you.')
+      .setDescriptionLocalizations({ de: 'Das Mitglied. Standard: du.' })
+      .setRequired(false),
+  ),
+  base('about', 'What Uplift is, in three short pages.', 'Was Uplift ist, in drei kurzen Seiten.'),
+  base('changelog', 'What changed in the bot, newest first.', 'Was sich am Bot geändert hat, das Neueste zuerst.'),
+  base('roadmap', 'What comes next. Vote for the one you want.', 'Was als Nächstes kommt. Stimme ab.'),
+  base('suggest', 'Posts your suggestion with a vote card and a thread.', 'Postet deinen Vorschlag mit Abstimmung und Thread.').addStringOption((option) =>
+    option
+      .setName('text')
+      .setDescription('Your suggestion, in one or two sentences.')
+      .setDescriptionLocalizations({ de: 'Dein Vorschlag, in ein oder zwei Sätzen.' })
+      .setRequired(true)
+      .setMaxLength(400),
+  ),
+  base('report', 'Sends a private report to the staff.', 'Schickt eine private Meldung an das Team.').addStringOption((option) =>
+    option
+      .setName('text')
+      .setDescription('What happened.')
+      .setDescriptionLocalizations({ de: 'Was passiert ist.' })
+      .setRequired(true)
+      .setMaxLength(900),
+  ),
+  base('badges', 'What each badge means and how to get it.', 'Was jedes Abzeichen bedeutet und wie du es bekommst.'),
+  base(
+    'support-stats',
+    'Open tickets, closed today and the average time. Staff only.',
+    'Offene Tickets, heute geschlossen und die Durchschnittszeit. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
@@ -255,14 +290,14 @@ export function describe(name, lang = 'en') {
 
 // The groups behind /help. The order is the order in the menu.
 export const SECTIONS = [
-  { key: 'start', commands: ['help', 'ping', 'status', 'rules', 'language', 'site', 'invite'] },
-  { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq'] },
+  { key: 'start', commands: ['support', 'profile', 'help', 'ping', 'status', 'rules', 'language', 'site', 'invite', 'about', 'badges'] },
+  { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
   {
     key: 'community',
-    commands: ['poll', 'serverinfo', 'userinfo', 'idea', 'ideas', 'rank', 'leaderboard', 'remind', 'ticket', 'close', 'stats', 'welcome-preview'],
+    commands: ['poll', 'serverinfo', 'userinfo', 'idea', 'ideas', 'suggest', 'report', 'rank', 'leaderboard', 'remind', 'ticket', 'close', 'stats', 'welcome-preview'],
   },
   {
     key: 'staff',
-    commands: ['announce', 'kick', 'ban', 'timeout', 'warn', 'clear', 'slowmode', 'lock', 'unlock', 'setup-check'],
+    commands: ['announce', 'kick', 'ban', 'timeout', 'warn', 'clear', 'slowmode', 'lock', 'unlock', 'setup-check', 'support-stats'],
   },
 ];
