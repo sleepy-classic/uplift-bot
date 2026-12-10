@@ -1,4 +1,5 @@
 // German texts. Split into parts so no single file gets huge.
+// Part 7 is merged key by key, so a later part can add words to an older card.
 import part1 from './de.part1.js';
 import part2 from './de.part2.js';
 import part3 from './de.part3.js';
@@ -7,4 +8,16 @@ import part5 from './de.part5.js';
 import part6 from './de.part6.js';
 import part7 from './de.part7.js';
 
-export default { ...part1, ...part2, ...part3, ...part4, ...part5, ...part6, ...part7 };
+function merge(base, extra) {
+  const out = { ...base };
+  for (const [key, value] of Object.entries(extra ?? {})) {
+    const current = out[key];
+    out[key] =
+      current && typeof current === 'object' && value && typeof value === 'object' ? merge(current, value) : value;
+  }
+  return out;
+}
+
+export { merge };
+
+export default [part1, part2, part3, part4, part5, part6, part7].reduce((all, part) => merge(all, part), {});
