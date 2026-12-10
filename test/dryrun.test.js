@@ -142,7 +142,6 @@ test('all commands are registered with valid payloads and German text', () => {
     (sum, payload) =>
       sum +
       payload.name.length +
-      (payload.name.length ?? 0) +
       (payload.description?.length ?? 0) +
       Object.values(payload.description_localizations ?? {}).reduce((total, text) => total + String(text).length, 0),
     0,
