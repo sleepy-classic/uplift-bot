@@ -17,6 +17,7 @@ import {
   closeReasonModal,
   closeTicket,
   closeWithReason,
+  openTicket,
   TICKET_CLOSE_ID,
   TICKET_REASON_MODAL,
 } from './tickets.js';
