@@ -20,6 +20,8 @@ import {
   wallVisits,
 } from '../features/wall.js';
 import { GUESS_ROUNDS, guessPayload, startGuess } from '../features/guess.js';
+// v1.16.0: the daily card.
+import { digestNow } from '../features/daily-digest.js';
 import { GUESS_MODAL } from '../features/guess.js';
 import { levelInfo } from '../features/levels.js';
 import {
@@ -202,6 +204,23 @@ async function digest(interaction, { lang, store, live }) {
   if (denied) return denied;
   const view = await readStats(live, store, interaction.guildId);
   const data = view.data;
+
+  // v1.16.0: the staff can post the daily card at once, without waiting for 08:00.
+  if (interaction.options?.getBoolean?.('post')) {
+    const result = await digestNow(interaction.guild, {
+      store,
+      lang,
+      data: view.status === 'ok' ? data : null,
+    });
+    const intro = result.ok
+      ? t(lang, 'daily.posted', { day: result.day })
+      : t(lang, result.reason === 'posted' ? 'daily.already' : 'daily.noChannel', { day: result.day ?? '' });
+    return replyPanel(interaction, {
+      lang,
+      ephemeral: true,
+      pages: [page({ title: t(lang, 'daily.title'), intro, sections: [] })],
+    });
+  }
   const sites = normalizeSites(store.meta?.(interaction.guildId)?.['wall.sites']);
   const feedback = store.feedbackCount(interaction.guildId);
   const tickets = store.tickets(interaction.guildId);
