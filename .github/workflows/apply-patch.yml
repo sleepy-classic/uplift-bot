@@ -53,5 +53,6 @@ jobs:
             echo "nothing to commit"
             exit 0
           fi
-          git commit -m "Apply the patch in patches/ (v1.17.0)"
+          version=$(node -p "require('./package.json').version")
+          git commit -m "Apply the patches in patches/ (v$version)"
           git push
