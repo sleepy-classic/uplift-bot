@@ -1,0 +1,400 @@
+diff --git a/test/assistant.test.js b/test/assistant.test.js
+index f37d411..250529f 100644
+--- a/test/assistant.test.js
++++ b/test/assistant.test.js
+@@ -160,7 +160,7 @@ test('a pasted link gets the ten checks, the score and the top three fixes', asy
+   assert.equal(result.url, 'https://example.com/');
+   assert.ok(Number.isInteger(result.score) && result.score >= 0 && result.score <= 100);
+   assert.match(result.text, /100/);
+-  const fixes = (result.text.match(/✕/g) ?? []).length;
++  const fixes = (result.text.match(/○/g) ?? []).length;
+   assert.ok(fixes >= 1 && fixes <= 3, `the answer must show at most three fixes, not ${fixes}`);
+ 
+   const spec = answerSpec('en', result, { humanTarget: 'chan-1' });
+diff --git a/test/dryrun.test.js b/test/dryrun.test.js
+index 26485b9..ba8072f 100644
+--- a/test/dryrun.test.js
++++ b/test/dryrun.test.js
+@@ -15,7 +15,7 @@ import { readConfig } from '../src/config.js';
+ const EXPECTED = [
+   'about', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
+   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
+-  'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'help', 'idea', 'ideas', 'invite',
++  'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'idea', 'ideas', 'invite',
+   'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
+   'profile', 'random', 'rank', 'recap', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
+   'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
+diff --git a/test/glass.test.js b/test/glass.test.js
+index e9a13a7..8f7c810 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -165,13 +165,16 @@ test('/support is the door: categories, an answer with back and close, a ticket'
+   }
+ });
+ 
+-test('/help stays registered as a hidden alias', () => {
+-  assert.ok(COMMAND_NAMES.includes('help'), '/help must keep working');
+-  assert.ok(COMMAND_NAMES.includes('support'));
++test('/support is the one door, and /help is gone', () => {
++  assert.ok(COMMAND_NAMES.includes('support'), '/support must exist');
++  assert.ok(!COMMAND_NAMES.includes('help'), '/help must not be a command any more');
+   const listed = SECTIONS.flatMap((entry) => entry.commands);
+   assert.ok(listed.includes('support'), '/support is in a list');
+-  assert.ok(!listed.includes('help'), '/help is hidden from the lists');
+-  assert.equal(COMMAND_NAMES.length, 87);
++  assert.ok(!listed.includes('help'), '/help is in no list');
++  // Piece 41: the command list lives behind a button of the support panel.
++  const text = JSON.stringify(json(buildPanelPayload(supportSpec('en'), 0, null)).components);
++  assert.match(text, /support:cmds/, 'the support panel has no command list button');
++  assert.equal(COMMAND_NAMES.length, 86);
+ });
+ 
+ // --------------------------------------------------------------- the badges
+diff --git a/test/panels.test.js b/test/panels.test.js
+index 1c93111..3609c29 100644
+--- a/test/panels.test.js
++++ b/test/panels.test.js
+@@ -221,13 +221,13 @@ test('the panel commands are all registered and the count is printed', () => {
+   const expected = [
+     'support', 'profile', 'about', 'changelog', 'roadmap', 'suggest', 'report', 'badges', 'support-stats',
+     'score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'rules', 'serverinfo', 'userinfo',
+-    'stats', 'faq', 'links', 'invite', 'status', 'setup-check', 'welcome-preview', 'ideas', 'help',
++    'stats', 'faq', 'links', 'invite', 'status', 'setup-check', 'welcome-preview', 'ideas',
+     'roles', 'apply', 'event', 'events', 'giveaway', 'ticket-stats', 'ask', 'assistant-stats',
+     'feedback', 'docs', 'note', 'permissions', 'server-reset', 'server-reset-cancel',
+   ];
+   for (const name of expected) assert.ok(COMMAND_NAMES.includes(name), `/${name} is not registered`);
+   console.log(`final command count: ${COMMAND_NAMES.length}`);
+-  assert.equal(COMMAND_NAMES.length, 87);
++  assert.equal(COMMAND_NAMES.length, 86);
+ });
+ 
+ test('the German panel is not the English one', () => {
+diff --git a/test/piece10.test.js b/test/piece10.test.js
+index 47dccbc..06ee40e 100644
+--- a/test/piece10.test.js
++++ b/test/piece10.test.js
+@@ -370,7 +370,7 @@ test('the health page shows names and ticks, never a value', () => {
+ 
+   const text = JSON.stringify(spec);
+   assert.match(text, /UPL_BOT_KEY/);
+-  assert.ok(text.includes('✕ `UPL_BOT_KEY`'), 'a missing name must show a cross');
++  assert.ok(text.includes('○ `UPL_BOT_KEY`'), 'a missing name must show a cross');
+   assert.ok(text.includes('✓ `DISCORD_TOKEN`'), 'a set name must show a tick');
+   assert.match(text, /\/link/);
+   assert.match(text, /never/);
+diff --git a/test/piece12.test.js b/test/piece12.test.js
+index b838a4a..9cea78a 100644
+--- a/test/piece12.test.js
++++ b/test/piece12.test.js
+@@ -430,10 +430,12 @@ test('closing asks for one of three reasons, then DMs the person', async () => {
+   assert.equal(log.get(entry.id).reason, 'duplicate');
+   assert.ok(log.get(entry.id).closedAt);
+   assert.equal(guild.thread.locked, true, 'the room is locked, not deleted');
+-  assert.equal(client.dms.length, 1, 'no DM to the person');
++  // Piece 41: two DMs. The reason first, then the one-tap rating.
++  assert.equal(client.dms.length, 2, 'no DM to the person');
+   const dm = JSON.stringify(client.dms[0]);
+   assert.match(dm, /#1|\b1\b/);
+   assert.match(dm, /Duplicate/);
++  assert.match(JSON.stringify(client.dms[1]), /rate:/, 'the rating card is missing');
+   fs.rmSync(dir, { recursive: true, force: true });
+ });
+ 
+diff --git a/test/piece13.test.js b/test/piece13.test.js
+index 0ee3722..f1bdd75 100644
+--- a/test/piece13.test.js
++++ b/test/piece13.test.js
+@@ -248,7 +248,7 @@ test('a cancel clears the state and says nothing changed', async () => {
+ });
+ 
+ test('the commands keep their names and the flow set is real', () => {
+-  assert.equal(COMMAND_NAMES.length, 87);
++  assert.equal(COMMAND_NAMES.length, 86);
+   for (const name of FLOW_COMMANDS) {
+     assert.ok(COMMAND_NAMES.includes(name), `/${name} is missing`);
+   }
+diff --git a/test/piece14.test.js b/test/piece14.test.js
+index aa2ab80..7ec911a 100644
+--- a/test/piece14.test.js
++++ b/test/piece14.test.js
+@@ -359,8 +359,8 @@ test('both cards are the gold panel, and the buttons do what they say', () => {
+   assert.equal(ButtonStyle.Primary, 1);
+ });
+ 
+-test('the two commands keep their names, and the count is 87', () => {
+-  assert.equal(COMMAND_NAMES.length, 87);
++test('the two commands keep their names, and the count is 86', () => {
++  assert.equal(COMMAND_NAMES.length, 86);
+   assert.ok(COMMAND_NAMES.includes('build'));
+   assert.ok(COMMAND_NAMES.includes('upgrade'));
+   for (const name of ['link', 'unlink', 'my-sites', 'my-builds', 'build', 'upgrade']) {
+diff --git a/test/piece15.test.js b/test/piece15.test.js
+index 3cad040..4349420 100644
+--- a/test/piece15.test.js
++++ b/test/piece15.test.js
+@@ -103,9 +103,11 @@ test('the welcome panel has the server name, the line, three buttons and the tou
+     assert.ok(body.includes(t(lang, 'welcomePanel.title', { server: 'Uplift' })), `${lang}: no server name`);
+     assert.ok(body.includes(t(lang, 'welcomePanel.intro')), `${lang}: no line about Uplift`);
+     assert.ok(body.includes('https://x/build'), `${lang}: no build page`);
+-    assert.ok(body.includes(t(lang, 'welcomePanel.start')), `${lang}: no Start a site`);
+-    assert.ok(body.includes(t(lang, 'welcomePanel.ask')), `${lang}: no Ask the bot`);
+-    assert.ok(body.includes(t(lang, 'welcomePanel.help')), `${lang}: no I need help`);
++    // Piece 41: three paths, one message.
++    assert.ok(body.includes(t(lang, 'join.help')), `${lang}: no I need help`);
++    assert.ok(body.includes(t(lang, 'join.site')), `${lang}: no I want to try the site`);
++    assert.ok(body.includes(t(lang, 'join.staff')), `${lang}: no I am staff`);
++    assert.ok(body.includes('join:staff'), `${lang}: the staff path is missing`);
+     assert.ok(body.includes(TICKET_ID), `${lang}: the help button does not open the ticket form`);
+     for (const key of ['tour1', 'tour2', 'tour3']) {
+       assert.ok(body.includes(t(lang, `welcomePanel.${key}`)), `${lang}: ${key} is missing`);
+@@ -334,7 +336,7 @@ test('the card shows the numbers it knows, and the newest site with a link', ()
+ });
+ 
+ test('the command count stays 87', () => {
+-  assert.equal(COMMAND_NAMES.length, 87);
++  assert.equal(COMMAND_NAMES.length, 86);
+   assert.ok(COMMAND_NAMES.includes('roles'));
+   for (const lang of LANGS) {
+     assert.notEqual(t(lang, 'welcomePanel.help'), 'welcomePanel.help');
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 7ff3a6e..65f7a3f 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -37,10 +37,10 @@ function lines(payload) {
+     .split('\n');
+ }
+ 
+-test('v1.28.0, 87 commands and a check option on /health', () => {
++test('v1.28.0, 86 commands and a check option on /health', () => {
+   assert.equal(VERSION, '1.28.0');
+   assert.equal(THEME, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+   const options = (payloads.get('health').options ?? []).map((option) => option.name);
+   assert.ok(options.includes('check'), '/health has no check option');
+ });
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index b0c7950..fe5b63e 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -32,9 +32,9 @@ function fakeStore() {
+ 
+ const GUILD = 'g1';
+ 
+-test('v1.19.0 and 87 commands', () => {
++test('v1.19.0 and 86 commands', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+ });
+ 
+ test('the row has two quiet buttons under an answer', () => {
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index fd8c6b4..8e580be 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -46,9 +46,9 @@ const goodScore = (url) => ({
+   data: { h1Count: 0, imagesWithoutAlt: 2 },
+ });
+ 
+-test('v1.28.0 and 87 commands', () => {
++test('v1.28.0 and 86 commands', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+ });
+ 
+ test('only an http link counts', () => {
+diff --git a/test/piece22.test.js b/test/piece22.test.js
+index 642cd35..0ad50d8 100644
+--- a/test/piece22.test.js
++++ b/test/piece22.test.js
+@@ -27,9 +27,9 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
+   };
+ }
+ 
+-test('v1.28.0, 87 commands and one more option on /digest', () => {
++test('v1.28.0, 86 commands and one more option on /digest', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+   const options = (payloads.get('digest').options ?? []).map((option) => option.name);
+   assert.ok(options.includes('weekly'), '/digest has no weekly option');
+   assert.ok(options.includes('post'), '/digest lost its post option');
+diff --git a/test/piece23.test.js b/test/piece23.test.js
+index ec15990..ea4ab8e 100644
+--- a/test/piece23.test.js
++++ b/test/piece23.test.js
+@@ -27,9 +27,9 @@ function text(payload) {
+   return JSON.stringify(payload);
+ }
+ 
+-test('v1.28.0 and 87 commands', () => {
++test('v1.28.0 and 86 commands', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+ });
+ 
+ test('the four groups keep their order, and so does the card', () => {
+diff --git a/test/piece24.test.js b/test/piece24.test.js
+index 57ab393..bfc9782 100644
+--- a/test/piece24.test.js
++++ b/test/piece24.test.js
+@@ -31,7 +31,7 @@ function cache(pulls) {
+ }
+ 
+ test('/announce has the roadmap option, and the count stays 87', () => {
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+   const options = (payloads.get('announce').options ?? []).map((option) => option.name);
+   assert.ok(options.includes('roadmap'), '/announce has no roadmap option');
+   assert.ok(options.includes('text'), '/announce lost its text option');
+diff --git a/test/piece25.test.js b/test/piece25.test.js
+index b43ee79..986cb68 100644
+--- a/test/piece25.test.js
++++ b/test/piece25.test.js
+@@ -11,9 +11,9 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+ const shot = (name = 'shot.png', contentType = 'image/png', size = 2000) => ({ name, contentType, size, url: 'https://cdn.example/p' });
+ const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(0) });
+ 
+-test('v1.28.0, 87 commands and the picture option on /ask', () => {
++test('v1.28.0, 86 commands and the picture option on /ask', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(payloads.size, 87);
++  assert.equal(payloads.size, 86);
+   const options = payloads.get('ask').options ?? [];
+   assert.deepEqual(options.map((option) => option.name), ['question', 'picture']);
+   assert.ok(!options[0].required, 'a picture with no words must be allowed');
+diff --git a/test/piece27.test.js b/test/piece27.test.js
+index 9cdada0..0c2d390 100644
+--- a/test/piece27.test.js
++++ b/test/piece27.test.js
+@@ -12,9 +12,9 @@ const STAFF = { permissions: { has: (flag) => flag === 8192n || String(flag) ===
+ const names = [...payloads.keys()];
+ const text = (payload) => JSON.stringify(payload);
+ 
+-test('87 commands, and the count is part of the check', () => {
+-  assert.equal(COMMAND_COUNT, 87);
+-  assert.equal(payloads.size, 87);
++test('86 commands, and the count is part of the check', () => {
++  assert.equal(COMMAND_COUNT, 86);
++  assert.equal(payloads.size, 86);
+   assert.equal(names.length, payloads.size);
+ });
+ 
+diff --git a/test/piece36.test.js b/test/piece36.test.js
+index b394e27..89ce16a 100644
+--- a/test/piece36.test.js
++++ b/test/piece36.test.js
+@@ -73,7 +73,7 @@ test('no network at all: the built-in file answers, and nothing throws', async (
+   const summary = await loadKnowledge({ site: SITE, dir: tempDir(), fetchImpl: network({ fails: true }), now: 7_000 });
+   assert.equal(summary.live, 0);
+   assert.equal(summary.at, 0);
+-  assert.equal(summary.builtin, PAGES.length);
++  assert.equal(summary.builtin + summary.docs, PAGES.length);
+   assert.equal(summary.failed.length, 9);
+   assert.ok(searchKnowledge('what does it cost').length > 0, 'the built-in copy answers the price');
+ });
+@@ -102,5 +102,5 @@ test('a broken copy on disk is ignored, not fatal', async () => {
+   fs.writeFileSync(cachePath(dir), '{not json');
+   const summary = await loadKnowledge({ site: SITE, dir, fetchImpl: network({ fails: true }) });
+   assert.equal(summary.cached, 0);
+-  assert.equal(summary.builtin, PAGES.length);
++  assert.equal(summary.builtin + summary.docs, PAGES.length);
+ });
+diff --git a/test/piece40.test.js b/test/piece40.test.js
+index 64688d9..3d8d6a1 100644
+--- a/test/piece40.test.js
++++ b/test/piece40.test.js
+@@ -1,4 +1,4 @@
+-// Piece 40 (v1.28.0): the Monday card, the 87 commands, the FAQ list and
++// Piece 40 (v1.28.0): the Monday card, the 86 commands, the FAQ list and
+ // both languages for every new key.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+@@ -15,10 +15,10 @@ import path from 'node:path';
+ 
+ const staffNames = SECTIONS.find((section) => section.key === 'staff').commands;
+ 
+-test('v1.28.0 has 87 commands and both new ones are in the staff group', () => {
++test('v1.28.0 has 86 commands and both new ones are in the staff group', () => {
+   assert.equal(VERSION, '1.28.0');
+-  assert.equal(COMMAND_COUNT, 87);
+-  assert.equal(payloads.size, 87);
++  assert.equal(COMMAND_COUNT, 86);
++  assert.equal(payloads.size, 86);
+   assert.ok(payloads.has('answers'));
+   assert.ok(payloads.has('recap'));
+   assert.ok(staffNames.includes('answers'));
+diff --git a/test/piece9.test.js b/test/piece9.test.js
+index 3c38a80..f8bb497 100644
+--- a/test/piece9.test.js
++++ b/test/piece9.test.js
+@@ -148,19 +148,20 @@ async function readyGuild() {
+ 
+ // ------------------------------------------------------------------- layout
+ 
+-test('the layout has four categories and the 25 rooms of 1.10.0', () => {
++test('the layout has four categories and the 26 rooms of 1.10.0 and piece 41', () => {
+   assert.deepEqual(
+     LAYOUT.categories.map((entry) => entry.name),
+     ['Support', 'Uplift', 'Community', 'Staff'],
+   );
+-  assert.equal(LAYOUT.channels.length, 25);
++  assert.equal(LAYOUT.channels.length, 26);
+   const text = LAYOUT.channels.filter((entry) => entry.type !== 'voice');
+   const voice = LAYOUT.channels.filter((entry) => entry.type === 'voice');
+-  assert.equal(text.length, 24);
++  assert.equal(text.length, 25);
+   assert.deepEqual(voice.map((entry) => entry.name), ['Lounge']);
+ 
+   const inCategory = (key) => text.filter((entry) => entry.category === key).map((entry) => entry.name);
+   assert.deepEqual(inCategory('support'), [
++    'panel',
+     'start-here',
+     'rules',
+     'announcements',
+diff --git a/test/posts.test.js b/test/posts.test.js
+index 07cd393..3a43ed4 100644
+--- a/test/posts.test.js
++++ b/test/posts.test.js
+@@ -135,15 +135,17 @@ test('the welcome panel has three buttons, no menu, and each menu answer keeps i
+     assert.equal(rows.length, 1, `${lang}: one button row`);
+     const buttons = rows[0].components;
+     assert.equal(buttons.length, 3, `${lang}: three buttons`);
++    // Piece 41: the three paths of a new member, in this order.
+     assert.deepEqual(
+       buttons.map((button) => button.label),
+-      [t(lang, 'welcomePanel.start'), t(lang, 'welcomePanel.ask'), t(lang, 'welcomePanel.help')],
++      [t(lang, 'join.help'), t(lang, 'join.site'), t(lang, 'join.staff')],
+     );
+-    assert.equal(buttons[0].style, 5, `${lang}: Start a site is a link`);
+-    assert.match(buttons[0].url, /\/build$/);
+-    assert.equal(buttons[1].style, 5, `${lang}: Ask the bot is a link`);
+-    assert.equal(buttons[2].style, 1, `${lang}: I need help is the primary button`);
+-    assert.equal(buttons[2].custom_id, 'support:human');
++    assert.equal(buttons[0].style, 1, `${lang}: I need help is the primary button`);
++    assert.equal(buttons[0].custom_id, 'support:human');
++    assert.equal(buttons[1].style, 5, `${lang}: the site path is a link`);
++    assert.match(buttons[1].url, /\/build$/);
++    assert.equal(buttons[2].style, 2, `${lang}: the staff path is a quiet button`);
++    assert.equal(buttons[2].custom_id, 'join:staff');
+     assert.ok(!JSON.stringify(container).includes('welcome:pick'), `${lang}: the old menu is gone`);
+ 
+     for (const value of MENU_VALUES) {
+diff --git a/test/ui.test.js b/test/ui.test.js
+index 916b827..bee00f6 100644
+--- a/test/ui.test.js
++++ b/test/ui.test.js
+@@ -244,9 +244,9 @@ test('the audit card shows all ten checks, ticked or crossed', () => {
+   const json = auditCard('en', good).toJSON();
+   const checks = json.fields.find((field) => field.name.includes('Every check'));
+   assert.ok(checks, 'no check field');
+-  const lines = checks.value.split('\n').filter((line) => line.startsWith('✓') || line.startsWith('✕'));
++  const lines = checks.value.split('\n').filter((line) => line.startsWith('✓') || line.startsWith('○'));
+   assert.equal(lines.length, 10, `found ${lines.length} checks`);
+-  assert.ok(lines.some((line) => line.startsWith('✕')), 'a broken page must show crosses');
++  assert.ok(lines.some((line) => line.startsWith('○')), 'a broken page must show hollow circles');
+ });
