@@ -4,7 +4,9 @@
 // Palette is taken from the Uplift site: ink, cream, gold, warm grey.
 // Marks are plain unicode shapes, never emoji, so every phone draws the same thing.
 
-export const VERSION = '1.11.0';
+import { t } from '../i18n.js';
+
+export const VERSION = '1.12.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -40,6 +42,44 @@ export const S = {
 
 // A reply may hold more than this in theory. The bot keeps each card below it.
 export const MAX_REPLY = 4000;
+
+// v1.12.0: the glass look, in one place. Gold on ink, a soft gold rule and the
+// footer with the version. A panel, a card and a fallback embed all read this.
+export const GLASS = Object.freeze({
+  ink: C.ink,
+  gold: C.gold,
+  soft: 0xd8b16a,
+  accent: C.gold,
+  text: C.cream,
+  muted: C.warm,
+  spacing: 1,
+});
+
+// The accent of a container block and of every embed.
+export const ACCENT = GLASS.gold;
+
+// Soft gold rule as text, for the cards that cannot carry a separator.
+export function softRule(width = 14) {
+  return divider(width);
+}
+
+// The heading of a container block: ## ◆ Profile
+export function header(text) {
+  return `## ${S.mark} ${String(text ?? '').trim()}`.slice(0, 100);
+}
+
+// The one footer line of every panel, always with the version:
+// · Uplift · v1.12.0 · Page 1 of 2 ·
+// `extra` is a short line of the panel's own, like its answer time.
+export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
+  const parts = [];
+  if (extra) parts.push(String(extra));
+  parts.push(FOOTER);
+  if (Number.isFinite(page) && Number.isFinite(pages) && pages > 0) {
+    parts.push(t(lang, 'panel.page', { page: page + 1, pages }));
+  }
+  return `-# ${S.dot} ${parts.join(` ${S.dot} `)} ${S.dot}`;
+}
 
 export function title(text) {
   return `${S.mark} ${String(text ?? '').trim()}`.slice(0, 256);
