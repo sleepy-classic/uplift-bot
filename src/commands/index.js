@@ -19,6 +19,8 @@ import { handlers as reset } from './reset.js';
 import { handlers as staff } from './staff.js';
 import { handlers as live } from './live.js';
 import { handlers as account } from './account.js';
+// v1.15.0: /build and /upgrade, started by the shared flow.
+import { handlers as build } from './build.js';
 
 // The panel handlers come last: they replace the older card handlers of the same name.
 const handlers = {
@@ -42,6 +44,8 @@ const handlers = {
   ...live,
   // v1.11.0: /link, /my-sites, /my-builds, /unlink and /health.
   ...account,
+  // v1.15.0: /build and /upgrade.
+  ...build,
 };
 
 export const commands = new Map(
