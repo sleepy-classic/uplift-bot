@@ -1,0 +1,45 @@
+name: apply-patch
+
+on:
+  push:
+    paths:
+      - 'patches/**.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply every patch in patches/
+        run: |
+          set -e
+          for patch in patches/*.patch; do
+            echo "applying $patch"
+            git apply --verbose "$patch"
+          done
+
+      - name: Install and test
+        run: |
+          npm ci
+          npm test
+          npm run dry
+
+      - name: Commit the result
+        run: |
+          set -e
+          git config user.name "uplift-bot"
+          git config user.email "bot@uplift.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "Apply the patch in patches/ (v1.17.0)"
+          git push
