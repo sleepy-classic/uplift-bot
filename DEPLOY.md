@@ -1,8 +1,8 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.10.0). It logs in to Discord, registers 74 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
+Uplift is one Node.js process (v1.11.0). It logs in to Discord, registers 79 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: ink, cream and gold, unicode marks, a score bar. Everything here is free.
 
-You need: the code in this folder, 15 minutes, and a Discord account that owns the server. For the live numbers, add `SUPABASE_ANON_KEY` (the anon key of the Uplift project, never a service key) to the environment. Without it the bot still runs; the stats panel says the numbers are warming up.
+You need: the code in this folder, 15 minutes, and a Discord account that owns the server. For the live numbers, add `SUPABASE_ANON_KEY` (the anon key of the Uplift project, never a service key) to the environment. Without it the bot still runs and `/stats` shows one quiet line. For `/link`, `/my-sites` and `/my-builds`, add `UPL_BOT_KEY` from the Uplift site. Without it the bot says that linking is not set up, and every other command keeps working.
 
 ---
 

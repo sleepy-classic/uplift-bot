@@ -78,11 +78,11 @@ The tests use a fake guild and a fake model. They never contact Discord and neve
 
 [`DEPLOY.md`](DEPLOY.md) has the exact Developer Portal steps, the invite link with the needed permissions, and two free hosts: Railway, and an Oracle Cloud Always Free VM with Docker.
 
-The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY` and `SUPABASE_ANON_KEY` from the environment. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
+The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY`, `SUPABASE_ANON_KEY` and `UPL_BOT_KEY` from the environment. `UPL_BOT_KEY` is the bot-only key of the account link function; without it `/link` says that linking is not set up and every other command keeps working. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.10.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.11.0`. Content cards are gold, a pass is green, an error is red.
 
 ## Licence and token
 
