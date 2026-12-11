@@ -1,0 +1,112 @@
+diff --git a/src/features/tickets.js b/src/features/tickets.js
+index 75f7a22..2ec2720 100644
+--- a/src/features/tickets.js
++++ b/src/features/tickets.js
+@@ -16,2 +16,4 @@ import { page, replyPanel } from '../ui/panel.js';
+ import { pictureFile } from './ask-picture.js';
++// v1.28.0: the four short close reasons.
++import { CLOSE_REASONS } from './ticket-log.js';
+ 
+@@ -263,4 +265,36 @@ export function saveTranscript(name, text) {
+ // Modal submit: transcript, log, DM, read-only for ten minutes, then delete.
++// v1.28.0: one short reason from a select list, not a typed text.
++export const TICKET_REASON_SELECT = 'ticket:reasonPick';
++
++export function reasonSelect(lang, channelId) {
++  return {
++    type: 1,
++    components: [
++      {
++        type: 3,
++        custom_id: `${TICKET_REASON_SELECT}:${channelId}`,
++        placeholder: t(lang, 'ticketClose.pick'),
++        min_values: 1,
++        max_values: 1,
++        options: CLOSE_REASONS.map((key) => ({ label: t(lang, `ticketClose.reason.${key}`).slice(0, 100), value: key })),
++      },
++    ],
++  };
++}
++
++export async function closeWithReasonKey(interaction, { lang, store }) {
++  const key = String(interaction.values?.[0] ?? '');
++  if (!CLOSE_REASONS.includes(key)) {
++    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
++  }
++  return finishClose(interaction, { lang, store, reason: t(lang, `ticketClose.reason.${key}`), key });
++}
++
+ export async function closeWithReason(interaction, { lang, store }) {
+   const reason = String(interaction.fields?.getTextInputValue?.('reason') ?? '').trim();
++  return finishClose(interaction, { lang, store, reason });
++}
++
++// The close itself: transcript, log, a word to the member, read only, then gone.
++export async function finishClose(interaction, { lang, store, reason = '', key = '' }) {
+   const channel = interaction.channel;
+@@ -288,3 +322,3 @@ export async function closeWithReason(interaction, { lang, store }) {
+             fields: [
+-              { name: t(lang, 'ticket.reasonLabel'), value: reason.slice(0, 900) || t(lang, 'common.noReason') },
++              { name: t(lang, 'ticket.reasonLabel'), value: `${reason.slice(0, 800) || t(lang, 'common.noReason')}${key ? ` (${key})` : ''}` },
+               { name: t(lang, 'log.moderator'), value: `${interaction.user} (${interaction.user.id})` },
+diff --git a/src/features/ui-router.js b/src/features/ui-router.js
+index e150dcf..8bd7929 100644
+--- a/src/features/ui-router.js
++++ b/src/features/ui-router.js
+@@ -16,3 +16,2 @@ import {
+   buildTranscript,
+-  closeReasonModal,
+   closeTicket,
+@@ -20,5 +19,11 @@ import {
+   openTicket,
++  closeWithReasonKey,
++  reasonSelect,
+   TICKET_CLOSE_ID,
+   TICKET_REASON_MODAL,
++  TICKET_REASON_SELECT,
+ } from './tickets.js';
++// v1.28.0: the three buttons under a staff reply, and /answers.
++import { handleLearnPress } from './learn-offer.js';
++import { handleAnswersPress } from '../commands/answers.js';
+ import { openAssistantThread } from './assistant.js';
+@@ -214,4 +219,16 @@ export async function handleUiInteraction(interaction, { store, client = null, m
+     if (id === TICKET_CLOSE_ID) {
+-      // v1.6.0: the reason goes into a modal and the transcript.
+-      await interaction.showModal(closeReasonModal(lang, interaction.channelId));
++      // v1.28.0: one short reason from a select list, then the close.
++      await interaction
++        .reply({ content: t(lang, 'ticketClose.pick'), components: [reasonSelect(lang, interaction.channelId)], flags: E })
++        .catch(() => {});
++      return true;
++    }
++    // v1.28.0: save a staff reply as an answer, as an FAQ, or drop it.
++    if (id.startsWith('learn:')) {
++      await handleLearnPress(interaction, { lang });
++      return true;
++    }
++    // v1.28.0: the list, the page arrows and the remove confirm of /answers.
++    if (id.startsWith('ans:')) {
++      await handleAnswersPress(interaction, { lang });
+       return true;
+@@ -309,2 +326,8 @@ export async function handleUiInteraction(interaction, { store, client = null, m
+ 
++  // v1.28.0: the close reason of a ticket, chosen from the list.
++  if (interaction.isStringSelectMenu?.() && id.startsWith(`${TICKET_REASON_SELECT}:`)) {
++    await closeWithReasonKey(interaction, { lang, store });
++    return true;
++  }
++
+   if (interaction.isModalSubmit?.()) {
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index a3c3a4f..9eb8f2f 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -30,2 +30,3 @@ import part27 from './de.part27.js';
+ import part28 from './de.part28.js';
++import part29 from './de.part29.js';
+ 
+@@ -43,3 +44,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28, part29].reduce(
+   (all, part) => merge(all, part),

@@ -1,0 +1,108 @@
+diff --git a/src/i18n/de.part29.js b/src/i18n/de.part29.js
+new file mode 100644
+index 0000000..4dad1d6
+--- /dev/null
++++ b/src/i18n/de.part29.js
+@@ -0,0 +1,89 @@
++// German texts, part 29 (v1.28.0): was das Team dem Bot beibringt.
++export default {
++  help: {
++    commands: {
++      answers: { example: '/answers', note: 'Nur Team. Die gespeicherten Antworten, neueste zuerst, jede mit Entfernen-Button.' },
++      recap: { example: '/recap', note: 'Nur Team. Die Woche: Tickets, Fragen, gespeicherte Antworten, fehlende Seiten.' },
++    },
++  },
++  learn: {
++    offer: 'Diese Antwort für die nächste Frage speichern?',
++    save: 'Als Antwort speichern',
++    saveFaq: 'Als FAQ speichern',
++    never: 'Nicht jetzt',
++    saved: 'Gespeichert. Die nächste Frage zu „{question}“ bekommt diese Antwort vom Team.',
++    savedFaq: 'In die FAQ gespeichert. Die nächste Frage zu „{question}“ bekommt diese Antwort vom Team.',
++    neverDone: 'Nichts gespeichert.',
++    rule: 'Gespeicherte Antworten kommen nur vom Team. Ein Mitglied kann dem Bot nie etwas beibringen.',
++    stale: 'Dieses Angebot ist alt. Schreib die Antwort neu, um sie zu speichern.',
++    staffOnly: 'Nur das Team darf eine Antwort speichern.',
++    noQuestion: 'Die Frage darüber wurde nicht gefunden.',
++    staff: 'das Team',
++    answerFrom: 'Vom Team:',
++    answerBy: 'Gespeichert von {staff} am {date}.',
++    faqList: 'Vom Team',
++  },
++  answers: {
++    title: 'Gespeicherte Antworten',
++    intro: '{count} vom Team gespeichert. Seite {page} von {pages}.',
++    introZero: 'Noch keine Antwort gespeichert. Eine Team-Antwort im Ticket trägt den Button.',
++    empty: 'Noch nichts.',
++    emptyLine: 'Speichere zuerst eine Team-Antwort in einem Ticket.',
++    by: 'Gespeichert von {staff} am {date}.',
++    remove: 'Entfernen',
++    prev: 'Zurück',
++    next: 'Weiter',
++    confirmTitle: 'Diese Antwort entfernen',
++    confirm: 'Diese Antwort entfernen?',
++    yes: 'Ja, entfernen',
++    no: 'Nein',
++    notStaff: 'Nur das Team darf die gespeicherten Antworten lesen.',
++  },
++  recap: {
++    title: 'Die Woche',
++    intro: 'Echte Zahlen aus den letzten sieben Tagen.',
++    notStaff: 'Nur das Team darf die Woche lesen.',
++    tickets: 'Tickets',
++    opened: 'Geöffnet',
++    closed: 'Geschlossen',
++    open: 'Noch offen',
++    questions: 'Meistgefragt',
++    saved: 'Gespeicherte Antworten',
++    failed: 'Seiten ohne Antwort',
++    times: '{count} Mal',
++    zero: {
++      opened: 'Kein Ticket diese Woche geöffnet.',
++      closed: 'Kein Ticket diese Woche geschlossen.',
++      open: 'Kein Ticket ist offen.',
++      questions: 'Keine Frage diese Woche.',
++      saved: 'Noch keine Antwort gespeichert.',
++      failed: 'Jede Seite hat geantwortet.',
++    },
++  },
++  ticketCare: {
++    stillOpen: 'Dieses Ticket ist noch offen. Schreib hier, wenn du Hilfe brauchst.',
++    closedSelf: 'Hat sich nach 14 Tagen Ruhe selbst geschlossen.',
++    reason: '14 Tage Ruhe',
++  },
++  ticketClose: {
++    pick: 'Warum schließt dieses Ticket?',
++    reason: {
++      solved: 'Gelöst',
++      noReply: 'Keine Antwort',
++      byHand: 'Von Hand erledigt',
++      wrongPlace: 'Falscher Ort',
++    },
++  },
++  release: {
++    items: {
++      v1280: {
++        l1: 'Im Ticket bekommt jede Team-Antwort drei Buttons: als Antwort speichern, als FAQ speichern, nicht jetzt.',
++        l2: 'Ein gespeicherter Fakt liegt in `DATA_DIR/answers.json` und antwortet beim nächsten Start zuerst, wenn die Worte gut passen.',
++        l3: 'Die Hürde ist hoch: eine schwache Übereinstimmung nutzt keinen gespeicherten Fakt.',
++        l4: '`/answers` zeigt die Fakten mit Entfernen-Button und einer klaren Rückfrage. `/recap` zeigt die Woche.',
++        l5: 'Ein Ticket ohne Nachricht bekommt nach 7 Tagen eine Zeile und schließt nach 14 Tagen Ruhe selbst. Ein Team-Abschluss behält einen von vier Gründen.',
++        l6: 'Zwei Befehle sind neu, die Zahl ist also 87.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index ef67f1e..bb1263f 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -30,2 +30,3 @@ import part27 from './en.part27.js';
+ import part28 from './en.part28.js';
++import part29 from './en.part29.js';
+ 
+@@ -43,3 +44,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28, part29].reduce(
+   (all, part) => merge(all, part),
