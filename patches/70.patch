@@ -1,0 +1,88 @@
+diff --git a/src/i18n/en.part24.js b/src/i18n/en.part24.js
+new file mode 100644
+index 0000000..d084ea0
+--- /dev/null
++++ b/src/i18n/en.part24.js
+@@ -0,0 +1,46 @@
++// English texts, part 24 (v1.24.0): the examples of the community and staff commands.
++export default {
++  help: {
++    commands: {
++      wall: { example: '/wall show: visits' },
++      goal: { example: '/goal' },
++      'hall-of-fame': { example: '/hall-of-fame' },
++      guess: { example: '/guess' },
++      streak: { example: '/streak member: @ada' },
++      'style-vote': { example: '/style-vote' },
++      random: { example: '/random' },
++      'my-stats': { example: '/my-stats member: @ada' },
++      subscribe: { example: '/subscribe' },
++      digest: { example: '/digest weekly: true' },
++      'welcome-preview': { example: '/welcome-preview' },
++      roles: { example: '/roles' },
++      apply: { example: '/apply' },
++      event: { example: '/event title: Launch night start: 2026-12-20 19:00 place: #general' },
++      events: { example: '/events' },
++      giveaway: { example: '/giveaway start: 24h' },
++      feedback: { example: '/feedback' },
++      suggest: { example: '/suggest text: Weekly design tips' },
++      report: { example: '/report text: A member keeps posting invite links' },
++      announce: { example: '/announce text: The new wall is live' },
++      kick: { example: '/kick member: @ada reason: spam' },
++      ban: { example: '/ban member: @ada reason: spam' },
++      timeout: { example: '/timeout member: @ada minutes: 10 reason: spam' },
++      warn: { example: '/warn member: @ada reason: spam' },
++      clean: { example: '/clean count: 20' },
++      slowmode: { example: '/slowmode seconds: 10' },
++      lock: { example: '/lock' },
++      unlock: { example: '/unlock' },
++      'setup-check': { example: '/setup-check' },
++      'support-stats': { example: '/support-stats' },
++      'ticket-stats': { example: '/ticket-stats' },
++      'assistant-stats': { example: '/assistant-stats' },
++      milestone: { example: '/milestone' },
++      'site-of-the-week': { example: '/site-of-the-week' },
++      note: { example: '/note member: @ada text: asked for a refund' },
++      permissions: { example: '/permissions' },
++      health: { example: '/health check: true' },
++      'server-reset': { example: '/server-reset' },
++      'server-reset-cancel': { example: '/server-reset-cancel' },
++    },
++  },
++};
+diff --git a/src/i18n/en.part25.js b/src/i18n/en.part25.js
+new file mode 100644
+index 0000000..e32d959
+--- /dev/null
++++ b/src/i18n/en.part25.js
+@@ -0,0 +1,30 @@
++// English texts, part 25 (v1.24.0): the notes where a command hides something.
++export default {
++  help: {
++    commands: {
++      ask: { note: 'Ten questions per member per hour. One picture, 8 MB at most, png, jpg or webp.' },
++      score: { note: 'In #show-your-site a link gets one score per 24 hours. A link in a DM has its own limit.' },
++      build: { note: 'One build uses one job of your account.' },
++      upgrade: { note: 'Asks once before a job is spent.' },
++      ticket: { note: 'One ticket at a time. Close it with /close.' },
++      close: { note: 'Asks for a reason. The conversation goes to #mod-log.' },
++      announce: { note: 'The roadmap option posts only when the "Being built now" list changed.' },
++      changelog: { note: 'The card posts by itself on the first start of a new version.' },
++      digest: { note: 'The team card. The daily card also goes out in #stats at 08:00 Berlin, without a command.' },
++      permissions: { note: 'Staff only. Members never see the permission words.' },
++      'server-reset': { note: 'Needs the word RESET, and runs once per ten minutes.' },
++    },
++  },
++  release: {
++    items: {
++      v1240: {
++        l1: 'Every one of the 81 commands has a line, an example and the permission word, in English and in German.',
++        l2: '`/help` keeps the category picker and shows an "Example" line under every command, plus a short note where a command hides something.',
++        l3: 'A member never sees the permission word. Staff see who may use each command.',
++        l4: 'A new test fails when a command has no line, no example, no permission line, or when English and German disagree.',
++        l5: '`README.md` and `DEPLOY.md` now describe the 81 commands, the rooms, the keys, the daily and weekly cards and the patch route.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
