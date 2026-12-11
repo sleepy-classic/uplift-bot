@@ -1,0 +1,62 @@
+diff --git a/src/features/assistant.js b/src/features/assistant.js
+index 73caec1..da9211f 100644
+--- a/src/features/assistant.js
++++ b/src/features/assistant.js
+@@ -14,2 +14,3 @@ import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/p
+ import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
++import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
+ 
+@@ -99,3 +100,3 @@ export function upliftUrlFor(url) {
+ // -------------------------------------------------------------- the prompt
+-export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText()) {
++export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { picture = false } = {}) {
+   const language =
+@@ -111,2 +112,3 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText()) {
+     ...GUARDRAILS.map((rule, index) => `${index + 1}. ${rule}`),
++    ...(picture ? ['', ...picturePrompt()] : []),
+     '',
+@@ -190,2 +192,3 @@ export async function callGemini({
+   model = MODEL,
++  picture = null,
+ } = {}) {
+@@ -200,3 +203,3 @@ export async function callGemini({
+       body: JSON.stringify({
+-        system_instruction: { parts: [{ text: buildSystemPrompt(lang) }] },
++        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledgeText(), { picture: Boolean(picture) }) }] },
+         contents: [
+@@ -209,3 +212,4 @@ export async function callGemini({
+             })),
+-          { role: 'user', parts: [{ text: String(question ?? '').slice(0, 1000) }] },
++          // v1.23.0: the words and the picture travel in one turn. The bytes are not kept.
++          { role: 'user', parts: [{ text: String(question ?? '').slice(0, 1000) }, picturePart(picture)].filter(Boolean) },
+         ],
+@@ -256,7 +260,13 @@ export async function askAssistant(options = {}) {
+   const text = String(question ?? '').trim().slice(0, 1000);
++  const picture = options.picture ?? null;
+   const lang = detectLang(text, options.lang ?? config.defaultLanguage);
+-  if (!text) return { ok: false, reason: 'empty', lang, text: t(lang, 'assistant.empty'), source: 'written', handover: false };
++  if (!text && !picture) return { ok: false, reason: 'empty', lang, text: t(lang, 'assistant.empty'), source: 'written', handover: false };
++
++  // v1.23.0: a picture with no words still gets a short answer and one question.
++  if (picture && !text) {
++    return { ok: true, lang, source: 'written', text: clamp(pictureOnlyText(lang), MAX_ANSWER), elapsedMs: 0, picture: true, handover: false };
++  }
+ 
+   // A link runs the same ten checks as /score. No model needed for that.
+-  const url = firstUrl(text);
++  const url = picture ? null : firstUrl(text);
+   if (url) {
+@@ -290,3 +300,3 @@ export async function askAssistant(options = {}) {
+     try {
+-      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs });
++      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs, picture });
+       answer = result.text;
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index ad93b6c..600e673 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -29,3 +29,3 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
