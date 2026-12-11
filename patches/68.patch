@@ -1,0 +1,116 @@
+diff --git a/src/i18n/de.part23.js b/src/i18n/de.part23.js
+new file mode 100644
+index 0000000..92fa02d
+--- /dev/null
++++ b/src/i18n/de.part23.js
+@@ -0,0 +1,58 @@
++// German texts, part 23 (v1.24.0): die Beispiele der Start- und Studio-Befehle.
++export default {
++  help: {
++    exampleLabel: 'Beispiel',
++    noteLabel: 'Hinweis',
++    permLabel: 'Zugang',
++    perm: {
++      everyone: 'Jeder',
++      staff: 'Team',
++      admin: 'Administratoren',
++      owner: 'Inhaber',
++    },
++    commands: {
++      support: { example: '/support category:Score' },
++      ask: { example: '/ask question: Was ist falsch an dieser Seite? picture: bild.png' },
++      profile: { example: '/profile member: @ada' },
++      ping: { example: '/ping' },
++      status: { example: '/status' },
++      stats: { example: '/stats' },
++      visits: { example: '/visits' },
++      link: { example: '/link' },
++      'my-sites': { example: '/my-sites' },
++      'my-builds': { example: '/my-builds' },
++      unlink: { example: '/unlink' },
++      rules: { example: '/rules' },
++      language: { example: '/language language: de' },
++      site: { example: '/site' },
++      invite: { example: '/invite' },
++      docs: { example: '/docs' },
++      about: { example: '/about' },
++      badges: { example: '/badges' },
++      score: { example: '/score url: https://ada.example' },
++      audit: { example: '/audit url: https://ada.example' },
++      compare: { example: '/compare url: https://ada.example' },
++      build: { example: '/build' },
++      upgrade: { example: '/upgrade' },
++      theme: { example: '/theme' },
++      colors: { example: '/colors' },
++      demos: { example: '/demos' },
++      price: { example: '/price' },
++      links: { example: '/links tool: badge url: https://ada.example' },
++      faq: { example: '/faq' },
++      changelog: { example: '/changelog' },
++      roadmap: { example: '/roadmap' },
++      poll: { example: '/poll question: Swiss oder Quiet? option1: Swiss option2: Quiet' },
++      serverinfo: { example: '/serverinfo' },
++      userinfo: { example: '/userinfo member: @ada' },
++      idea: { example: '/idea text: Dunkler Modus für die Wand' },
++      ideas: { example: '/ideas' },
++      rank: { example: '/rank member: @ada' },
++      leaderboard: { example: '/leaderboard' },
++      remind: { example: '/remind when: 2h what: meine Punkte prüfen' },
++      ticket: { example: '/ticket' },
++      close: { example: '/close' },
++      help: { example: '/help' },
++    },
++  },
++};
+diff --git a/src/i18n/de.part24.js b/src/i18n/de.part24.js
+new file mode 100644
+index 0000000..3fde6da
+--- /dev/null
++++ b/src/i18n/de.part24.js
+@@ -0,0 +1,46 @@
++// German texts, part 24 (v1.24.0): die Beispiele der Community- und Team-Befehle.
++export default {
++  help: {
++    commands: {
++      wall: { example: '/wall show: visits' },
++      goal: { example: '/goal' },
++      'hall-of-fame': { example: '/hall-of-fame' },
++      guess: { example: '/guess' },
++      streak: { example: '/streak member: @ada' },
++      'style-vote': { example: '/style-vote' },
++      random: { example: '/random' },
++      'my-stats': { example: '/my-stats member: @ada' },
++      subscribe: { example: '/subscribe' },
++      digest: { example: '/digest weekly: true' },
++      'welcome-preview': { example: '/welcome-preview' },
++      roles: { example: '/roles' },
++      apply: { example: '/apply' },
++      event: { example: '/event title: Launch-Abend start: 2026-12-20 19:00 place: #general' },
++      events: { example: '/events' },
++      giveaway: { example: '/giveaway start: 24h' },
++      feedback: { example: '/feedback' },
++      suggest: { example: '/suggest text: Wöchentliche Design-Tipps' },
++      report: { example: '/report text: Ein Mitglied postet immer wieder Einladungslinks' },
++      announce: { example: '/announce text: Die neue Wand ist live' },
++      kick: { example: '/kick member: @ada reason: spam' },
++      ban: { example: '/ban member: @ada reason: spam' },
++      timeout: { example: '/timeout member: @ada minutes: 10 reason: spam' },
++      warn: { example: '/warn member: @ada reason: spam' },
++      clean: { example: '/clean count: 20' },
++      slowmode: { example: '/slowmode seconds: 10' },
++      lock: { example: '/lock' },
++      unlock: { example: '/unlock' },
++      'setup-check': { example: '/setup-check' },
++      'support-stats': { example: '/support-stats' },
++      'ticket-stats': { example: '/ticket-stats' },
++      'assistant-stats': { example: '/assistant-stats' },
++      milestone: { example: '/milestone' },
++      'site-of-the-week': { example: '/site-of-the-week' },
++      note: { example: '/note member: @ada text: fragte nach einer Rückzahlung' },
++      permissions: { example: '/permissions' },
++      health: { example: '/health check: true' },
++      'server-reset': { example: '/server-reset' },
++      'server-reset-cancel': { example: '/server-reset-cancel' },
++    },
++  },
++};
