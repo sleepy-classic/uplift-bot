@@ -1,12 +1,13 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 79 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
+A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 79 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold, and a build and an upgrade straight from Discord. 81 slash commands.
 
 ## What it does
 
 - **First start builds the server.** Four categories, 25 channels (24 rooms and the voice room **Lounge**), Member/Admin roles, and one pinned card per room. It is idempotent: a second start adds nothing and posts nothing twice. The layout is in `LAYOUT` in `src/setup.js`: **Support** (`#start-here`, `#rules`, `#announcements`, `#changelog`, `#support`, `#ask-the-assistant`, `#open-a-ticket`, `#faq`), **Uplift** (`#uplift`, `#wall`, `#stats`, `#demos`, `#styles`), **Community** (`#general`, `#introduce-yourself`, `#design-talk`, `#show-your-site`, `#off-topic`, voice `Lounge`), **Staff** (`#mod-log`, `#applications`, `#reports`, `#bugs`, `#staff-notes`, `#team-chat`). `#bugs` stays open to members.
 - **A changelog the bot writes.** On every start the bot compares `VERSION` with the last version in `DATA_DIR/changelog.json`. A new version posts one card in `#changelog` with the version, the changes from `CHANGELOG.md` (or a generated list of the new commands) and the build date. A restart posts nothing twice. `/changelog` shows the last five entries in a panel.
 - **Website audit.** `/score` gives a score out of 100 with a bar and a fix list. `/audit` shows all ten checks, ticked or crossed. `/compare` shows what Uplift would change.
+- **Build and upgrade from Discord.** `/build` takes one of the 11 styles, one line about the business and the language, then builds the site and returns the name, the style, the pages, a preview link and the zip. `/upgrade` takes a link, or sends you to the site for a file, then the strength, asks once because a job is spent, and returns the score before and after, the facts and pictures kept, the result page and the code.
 - **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It knows Uplift from `src/knowledge.js`, runs the ten checks on a pasted link, and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
 - **Moderation.** Kick, ban, timeout, warn, clear, slowmode, lock and unlock. Each destructive action asks for a confirm first. Every action lands in `#mod-log`.
 - **Automod.** Invite links from non-members and spam (5 messages in 5 seconds) are removed and logged.
@@ -15,12 +16,12 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (79)
+## Commands (81)
 
 | Group | Commands |
 | --- | --- |
 | Start here | `/support` `/ask` `/profile` `/help` `/ping` `/status` `/stats` `/visits` `/rules` `/language` `/site` `/invite` `/docs` `/feedback` `/about` `/badges` |
-| Studio | `/score` `/audit` `/compare` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
+| Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
 | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` |
 | Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` |
 
@@ -30,7 +31,7 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
 
 ## Share tools
 
-`/links` carries the three share tools as options, so the command count stays at 79:
+`/links` carries the three share tools as options, so the command count stays at 81:
 
 - `/links tool:badge url:<site>` gives a small inline SVG badge that links to the site with a UTM, the exact HTML to paste, and one line that it is optional.
 - `/links tool:sharecard url:<site>` gives a 1080×1080 before-and-after card drawn in code (`src/ui/font.js`, `src/features/share.js`) with the site name, both scores and the gold rule, plus a short post text to copy.
@@ -77,6 +78,8 @@ The tests use a fake guild and a fake model. They never contact Discord and neve
 ## Deploy
 
 [`DEPLOY.md`](DEPLOY.md) has the exact Developer Portal steps, the invite link with the needed permissions, and two free hosts: Railway, and an Oracle Cloud Always Free VM with Docker.
+
+`/build` and `/upgrade` call the site's own public functions (`upl-build`, `upl-upgrade`) with the anon key in `UPLIFT_STATS_KEY`; `UPLIFT_SITE_URL` overrides the base URL. Without the key both commands answer one line that the site connection is not set up yet, and every other command keeps working.
 
 The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY`, `SUPABASE_ANON_KEY` and `UPL_BOT_KEY` from the environment. `UPL_BOT_KEY` is the bot-only key of the account link function; without it `/link` says that linking is not set up and every other command keeps working. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
 
