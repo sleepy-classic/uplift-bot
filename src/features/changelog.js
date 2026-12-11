@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
-export const VERSION_ITEMS = { '1.26.0': 'v1260', '1.25.0': 'v1250', '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+export const VERSION_ITEMS = { '1.27.0': 'v1270', '1.26.0': 'v1260', '1.25.0': 'v1250', '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
 
 // ------------------------------------------------------------------ the file
 
@@ -128,7 +128,8 @@ export function releaseCard(lang, { version = VERSION, at = Date.now(), lines = 
     fields: [
       { name: t(lang, 'release.version'), value: version },
       { name: t(lang, 'release.date'), value: buildDate(at) },
-      { name: t(lang, 'release.changes'), value: body },
+      // A field holds 1024 characters. A long file never breaks the post.
+      { name: t(lang, 'release.changes'), value: body.slice(0, 1024) },
     ],
   });
   return {

@@ -9,7 +9,7 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **Every command explains itself.** `/help` shows a group at a time with the same menu. Under each command: one line, an `Example`, and a `Note` where it hides something, like the 24-hour rule in `#show-your-site`. Staff see the permission word; members do not. The words live in the i18n parts 23 to 25, and `test/piece27.test.js` fails on a gap, on English and German drift, or on a count other than 81.
 - **Website audit.** `/score` gives a score out of 100 with a bar and a fix list. `/audit` shows all ten checks, ticked or crossed. `/compare` shows what Uplift would change.
 - **Build and upgrade from Discord.** `/build` takes one of the 11 styles, one line about the business and the language, then builds the site and returns the name, the style, the pages, a preview link and the zip. `/upgrade` takes a link, or sends you to the site for a file, then the strength, asks once because a job is spent, and returns the score before and after, the facts and pictures kept, the result page and the code.
-- **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It knows Uplift from `src/knowledge.js`, runs the ten checks on a pasted link, and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
+- **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It answers from `src/knowledge/`: the words of the site pages, read at boot, and the commands here. It runs the ten checks on a pasted link and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
 - **Moderation.** Kick, ban, timeout, warn, clear, slowmode, lock and unlock. Each destructive action asks for a confirm first. Every action lands in `#mod-log`.
 - **Automod.** Invite links from non-members and spam (5 messages in 5 seconds) are removed and logged.
 - **Community.** Polls, tickets, feature ideas, reminders, XP with `/rank` and `/leaderboard`, self roles, events, giveaways, server numbers, and a setup check.
@@ -17,14 +17,14 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (83)
+## Commands (85)
 
 | Group | Commands |
 | --- | --- |
-| Start here | `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
+| Start here | `/start` `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
 | Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
 | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
-| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/health` |
+| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/knowledge` `/health` |
 
 `/help` is still a hidden alias: it is registered and works, but no list shows it.
 
@@ -36,7 +36,7 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
 
 `/answer` quotes the knowledge file your answers come from, and `/unanswered` shows staff the answers that did not help. Both are in the lists above.
 
-`/links` carries the three share tools as options, so the command count stays at 81:
+`/links` carries the three share tools as options, so no more commands are needed:
 
 - `/links tool:badge url:<site>` gives a small inline SVG badge that links to the site with a UTM, the exact HTML to paste, and one line that it is optional.
 - `/links tool:sharecard url:<site>` gives a 1080×1080 before-and-after card drawn in code (`src/ui/font.js`, `src/features/share.js`) with the site name, both scores and the gold rule, plus a short post text to copy.
@@ -46,7 +46,9 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
 
 ## The support assistant
 
-The knowledge lives in one file: `src/knowledge.js`. What Uplift does, the price words, the three demos, the styles, what the score means, the waitlist and the server. Edit that file, not the prompt.
+The words live in `src/knowledge/`: `site.en.js` and `site.de.js` hold the built-in copy of every page, and `search.js` finds the pages a question is about. Edit those files, not the prompt.
+
+At boot the bot reads the real site pages once: `/`, `/ai/`, `/build/`, `/best`, `/wall`, `/for/`, `/numbers`, `/status` and `/support`. A page that answers replaces its built-in copy and is marked `live`. A 404, a page that takes longer than 2 s (3 s for the whole read) or no network at all keeps the built-in copy and leaves a note, so the bot always starts. `/knowledge` (staff) reads the site again without a restart and shows the source, the size and the time of the last good read. The last good copy waits in `DATA_DIR/knowledge.json` and is used first at the next boot.
 
 - **Key.** The bot reads `GEMINI_API_KEY` from the environment only, sends it in a header, never logs it and never puts it in an error. Without a key it still answers: every written answer comes from the same knowledge file.
 - **Limits.** Ten questions per member per hour, three hundred per day for the server, twelve seconds per call, five hundred tokens per answer, nine hundred characters per reply. The DM score uses the same counter, under the bucket `direct-message`.
@@ -111,6 +113,7 @@ The anon key reads public functions only. Put a volume on `DATA_DIR` to keep war
 | Daily digest | `#stats` | Every day at 08:00 Berlin, window 08:00–08:04:59 |
 | Weekly report for the team | `#staff-notes` | Every Sunday from 18:00 Berlin, once that day |
 | Roadmap copy | `DATA_DIR/roadmap.json` | At most once every ten minutes |
+| Site words | `DATA_DIR/knowledge.json` | At boot and on `/knowledge`, only after a good read |
 | Moderation and ticket log | `#mod-log` | On the action |
 
 The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.

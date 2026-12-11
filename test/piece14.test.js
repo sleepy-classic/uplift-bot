@@ -359,8 +359,8 @@ test('both cards are the gold panel, and the buttons do what they say', () => {
   assert.equal(ButtonStyle.Primary, 1);
 });
 
-test('the two commands keep their names, and the count is 81', () => {
-  assert.equal(COMMAND_NAMES.length, 83);
+test('the two commands keep their names, and the count is 85', () => {
+  assert.equal(COMMAND_NAMES.length, 85);
   assert.ok(COMMAND_NAMES.includes('build'));
   assert.ok(COMMAND_NAMES.includes('upgrade'));
   for (const name of ['link', 'unlink', 'my-sites', 'my-builds', 'build', 'upgrade']) {

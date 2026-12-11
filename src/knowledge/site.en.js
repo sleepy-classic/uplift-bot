@@ -64,7 +64,7 @@ export default [
     id: 'price',
     url: '/#price',
     title: 'The price',
-    tags: 'price cost euro free pay buy subscription preis kostet kosten teuer guenstig gratis bezahlen kaufen monatlich',
+    tags: 'price cost euro free pay buy subscription first check trial preis kostet kosten teuer guenstig gratis erste pruefung bezahlen kaufen monatlich',
     quote: 'Free to look. 29 € to keep the code.',
     lines: [
       'The audit, the fix list and the three examples are free: no account, no card.',

@@ -37,6 +37,8 @@ import { isTicketChannel } from './features/tickets.js';
 import { handleTicketFlow } from './features/ticket-flow.js';
 import { handleFlow, startFlow } from './features/flow.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
+// v1.27.0: one short read of the site at boot, and the copy on disk.
+import { loadKnowledge } from './knowledge/live.js';
 import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
@@ -444,6 +446,18 @@ export async function main() {
 
   if (process.argv.includes('--setup-only')) {
     return runSetupOnly(store, manifest);
+  }
+
+  // v1.27.0: the live pages of the site, with a short timeout. A slow site or
+  // no network keeps the built-in copy, and the bot still starts.
+  try {
+    const knowledge = await loadKnowledge({ site: config.siteUrl, dir: config.dataDir });
+    log(
+      `Knowledge: ${knowledge.live} pages read from the site, ${knowledge.cached} from the saved copy, ${knowledge.builtin} built-in.`,
+    );
+    if (knowledge.failed.length > 0) logWarn(`Knowledge: no answer from ${knowledge.failed.join(', ')}.`);
+  } catch (error) {
+    logError('knowledge', error);
   }
 
   const client = attachHandlers(createClient(), store, stats, manifest, live);

@@ -60,7 +60,7 @@ npm install
 npm start
 ```
 
-The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from `src/knowledge.js`, so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
+The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from the site words in `src/knowledge/` (`DATA_DIR/knowledge.json` holds the last good read), so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
 
 The console shows `Setup done: ...`. Look at the server: categories, channels, roles and pinned posts are there. Stop the bot with `Ctrl+C`.
 
@@ -136,7 +136,7 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 2. Give yourself the **Admin** role if you want the label. You already have every right as the owner.
 3. The bot speaks English by default. Switch it with `/language de`, or back with `/language en`.
 4. Try `/score https://uplift-nro00c.freebuff.site` and `/status`.
-5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the written notes in `src/knowledge.js`.
+5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the site words in `src/knowledge/`. Run `/knowledge` to see where each page came from.
 6. Send the bot a link in a private message (no `/dm-score` command exists: the DM is the command). It answers with the score and the three best fixes, ten times per person per hour. Nothing else happens in a DM.
 7. Check `#changelog`: the first start after an update posts one card for the new version. A restart posts nothing twice, so the state file in `DATA_DIR` (`changelog.json`) must survive restarts.
 

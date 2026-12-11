@@ -1,4 +1,4 @@
-// Piece 22 (v1.26.0): the top idea, the room average and both languages.
+// Piece 22 (v1.27.0): the top idea, the room average and both languages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -27,9 +27,9 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
   };
 }
 
-test('v1.26.0, 83 commands and one more option on /digest', () => {
-  assert.equal(VERSION, '1.26.0');
-  assert.equal(payloads.size, 83);
+test('v1.27.0, 85 commands and one more option on /digest', () => {
+  assert.equal(VERSION, '1.27.0');
+  assert.equal(payloads.size, 85);
   const options = (payloads.get('digest').options ?? []).map((option) => option.name);
   assert.ok(options.includes('weekly'), '/digest has no weekly option');
   assert.ok(options.includes('post'), '/digest lost its post option');
@@ -79,6 +79,6 @@ test('English and German carry the same keys, and both show the card', () => {
   for (const lang of ['en', 'de']) {
     const payload = weeklyPayload(lang, numbers);
     assert.ok(payload.components?.length > 0, `${lang}: no container`);
-    assert.match(JSON.stringify(payload), /v1\.26\.0/, `${lang}: no version`);
+    assert.match(JSON.stringify(payload), /v1\.27\.0/, `${lang}: no version`);
   }
 });

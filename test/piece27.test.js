@@ -1,4 +1,4 @@
-// Piece 27 (v1.26.0): every command explains itself, and this test holds it.
+// Piece 27 (v1.27.0): every command explains itself, and this test holds it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -12,10 +12,10 @@ const STAFF = { permissions: { has: (flag) => flag === 8192n || String(flag) ===
 const names = [...payloads.keys()];
 const text = (payload) => JSON.stringify(payload);
 
-test('83 commands, and the count is part of the check', () => {
-  assert.equal(COMMAND_COUNT, 83);
-  assert.equal(payloads.size, 83);
-  assert.equal(names.length, 83);
+test('85 commands, and the count is part of the check', () => {
+  assert.equal(COMMAND_COUNT, 85);
+  assert.equal(payloads.size, 85);
+  assert.equal(names.length, payloads.size);
 });
 
 test('every command has a line, an example and a permission word, in en and de', () => {

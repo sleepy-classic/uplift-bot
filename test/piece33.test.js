@@ -1,4 +1,4 @@
-// Piece 33 (v1.26.0): the staff view of the answers that did not help.
+// Piece 33 (v1.27.0): the staff view of the answers that did not help.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

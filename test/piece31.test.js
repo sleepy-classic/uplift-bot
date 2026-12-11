@@ -1,4 +1,4 @@
-// Piece 31 (v1.26.0): the answers come from the file we own, never from a guess.
+// Piece 31 (v1.27.0): the answers come from the file we own, never from a guess.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,11 +27,17 @@ function fakeInteraction(words, lang = 'en') {
 }
 
 test('the knowledge file is small, and every page speaks both languages', () => {
+  // v1.27.0: the words live in site.en.js and site.de.js. The reader and the
+  // fetch are code, and they stay small too.
   const bytes = fs
     .readdirSync('src/knowledge')
-    .filter((name) => name.endsWith('.js'))
+    .filter((name) => name.startsWith('site.') && name.endsWith('.js'))
     .reduce((sum, name) => sum + fs.statSync(`src/knowledge/${name}`).size, 0);
-  assert.ok(bytes < 24_000, `${bytes} bytes is not a small file`);
+  assert.ok(bytes < 20_000, `${bytes} bytes is not a small file`);
+  for (const name of ['read.js', 'live.js', 'search.js']) {
+    const size = fs.statSync(`src/knowledge/${name}`).size;
+    assert.ok(size < 8000, `${name} is ${size} bytes`);
+  }
   assert.ok(PAGES.length >= 8 && PAGES.length <= 14, `${PAGES.length} pages`);
 
   for (const entry of PAGES) {

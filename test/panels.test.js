@@ -227,7 +227,7 @@ test('the panel commands are all registered and the count is printed', () => {
   ];
   for (const name of expected) assert.ok(COMMAND_NAMES.includes(name), `/${name} is not registered`);
   console.log(`final command count: ${COMMAND_NAMES.length}`);
-  assert.equal(COMMAND_NAMES.length, 83);
+  assert.equal(COMMAND_NAMES.length, 85);
 });
 
 test('the German panel is not the English one', () => {

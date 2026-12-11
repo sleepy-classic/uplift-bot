@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.27.0 — 2026-12-11
+
+- At boot the bot reads the real site pages once, with a 2 s timeout per page and 3 s in total, and answers from those words.
+- A page that answers replaces the built-in copy and is marked `live`. A 404, a slow page or no network keeps the built-in copy and leaves a note.
+- `/knowledge` (staff) reads the site again without a restart and shows each page's source, size and the last good read.
+- The last good copy waits in `DATA_DIR/knowledge.json` and is used first at the next boot.
+- `/start` is the front door: one gold card, the name, one line and rows of two buttons to the site, the wall, help and tickets.
+- `/help` matches the code, group by group, one line per command. Two commands are new, so the count is 85.
+
 ## 1.26.0 — 2026-12-11
 
 - `/ask` answers only from a small local file of the site pages and the commands here, in `src/knowledge/`. No price, time, limit or promise from anywhere else.

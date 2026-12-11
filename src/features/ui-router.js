@@ -24,6 +24,16 @@ import {
 import { openAssistantThread } from './assistant.js';
 // v1.26.0: the ticket of an answer, with the question and the answer inside.
 import { openAnswerTicket } from '../commands/assistant.js';
+// v1.27.0: the three buttons of the front door.
+import {
+  START_HOME_ID,
+  START_TICKETS_ID,
+  START_WHAT_ID,
+  startSpec,
+  startTicketsSpec,
+  startWhatSpec,
+  ticketRoomOf,
+} from '../commands/front.js';
 import { isConfirmWord, performReset, resetPlanSpec, resetReportSpec, resetThrottle, resetWordModal, RESET_WORD_MODAL } from './server-reset.js';
 import { mayReset, resetNoticeSpec } from '../commands/reset.js';
 import { buildResetPlan } from './server-reset.js';
@@ -60,6 +70,15 @@ import { logError } from '../logger.js';
 const E = MessageFlags.Ephemeral;
 
 // Returns true when the interaction was handled here.
+// v1.27.0: "What can you do?", back, and "My tickets" of /start.
+async function handleStartButton(interaction, { lang, id }) {
+  if (id === START_TICKETS_ID) {
+    const room = ticketRoomOf(interaction.guild, interaction.user?.id);
+    return updatePanel(interaction, startTicketsSpec(lang, room), 0);
+  }
+  return updatePanel(interaction, id === START_HOME_ID ? startSpec(lang) : startWhatSpec(lang), 0);
+}
+
 export async function handleUiInteraction(interaction, { store, client = null, manifest = null, live = null }) {
   const lang = store.language(interaction.guildId);
   const id = String(interaction.customId ?? '');
@@ -107,6 +126,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'support:human') {
       await openHuman(interaction, { lang });
+      return true;
+    }
+    // v1.27.0: the two buttons of the front door that stay inside Discord.
+    if (id === START_WHAT_ID || id === START_HOME_ID || id === START_TICKETS_ID) {
+      await handleStartButton(interaction, { lang, id });
       return true;
     }
     // v1.20.0: the buttons of the room check card, in its private thread.

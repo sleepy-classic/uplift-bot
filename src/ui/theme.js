@@ -6,7 +6,7 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.26.0';
+export const VERSION = '1.27.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
