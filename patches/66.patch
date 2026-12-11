@@ -1,0 +1,83 @@
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 43e6882..189f065 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.23.0';
++export const VERSION = '1.24.0';
+ 
+diff --git a/src/commands/general.js b/src/commands/general.js
+index 588be11..fe90914 100644
+--- a/src/commands/general.js
++++ b/src/commands/general.js
+@@ -12,3 +12,3 @@ import { inviteUrl } from '../permissions.js';
+ import { logAction } from '../features/log.js';
+-import { card, errorCard, helpCard, okCard, scoreCard } from '../ui/embeds.js';
++import { card, errorCard, helpCards, okCard, scoreCard } from '../ui/embeds.js';
+ import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
+@@ -20,2 +20,3 @@ import { levelInfo } from '../features/levels.js';
+ import { currentRoadmap } from '../features/roadmap-live.js';
++import { helpLines } from '../features/command-docs.js';
+ import { postBuildingCard } from '../features/roadmap-post.js';
+@@ -24,6 +25,9 @@ const E = MessageFlags.Ephemeral;
+ 
+-function helpGroups(lang) {
+-  return SECTIONS.map((section) => ({
+-    key: section.key,
+-    lines: section.commands.map((name) => `**/${name}** — ${describe(name, lang)}`),
++// v1.24.0: every command carries a line, an example and a note. Staff also see
++// the permission word; a member never does.
++function helpGroups(lang, { staff = false } = {}) {
++  return SECTIONS.map((group) => ({
++    key: group.key,
++    lines: helpLines(group.key, lang, { staff }),
++    count: group.commands.length,
+   }));
+@@ -31,6 +35,6 @@ function helpGroups(lang) {
+ 
+-function helpPayload(lang, groupKey = 'start') {
+-  const groups = helpGroups(lang);
++function helpPayload(lang, groupKey = 'start', options = {}) {
++  const groups = helpGroups(lang, options);
+   return {
+-    embeds: [helpCard(lang, groupKey, groups)],
++    embeds: helpCards(lang, groupKey, groups),
+     components: [
+@@ -42,3 +46,3 @@ function helpPayload(lang, groupKey = 'start') {
+           value: group.key,
+-          description: `${group.lines.length} ${t(lang, 'common.entries')}`,
++          description: `${group.count} ${t(lang, 'common.entries')}`,
+         })),
+@@ -50,3 +54,3 @@ function helpPayload(lang, groupKey = 'start') {
+ async function help(interaction, { lang }) {
+-  return interaction.reply({ ...helpPayload(lang), flags: E });
++  return interaction.reply({ ...helpPayload(lang, 'start', { staff: isStaff(interaction.member) }), flags: E });
+ }
+diff --git a/src/commands/support.js b/src/commands/support.js
+index 066ed8f..9cf2f78 100644
+--- a/src/commands/support.js
++++ b/src/commands/support.js
+@@ -187,7 +187,2 @@ async function support(interaction, { lang }) {
+ 
+-// The old /help, kept as a hidden alias: the same door, so nothing breaks.
+-async function help(interaction, { lang }) {
+-  return replyPanel(interaction, supportSpec(lang));
+-}
+-
+ // v1.19.0: every support answer carries the small vote row.
+@@ -221,3 +216,4 @@ export async function openHuman(interaction, { lang }) {
+ 
+-export const handlers = { support, help };
++// v1.24.0: /help now shows the command list with examples (commands/general.js).
++export const handlers = { support };
+ 
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 600e673..e617885 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -29,3 +29,3 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
