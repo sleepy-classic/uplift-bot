@@ -1,8 +1,24 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.17.0). It logs in to Discord, registers 81 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
+Uplift is one Node.js process (v1.24.0). It logs in to Discord, registers 81 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
 
-You need: the code in this folder, 15 minutes, and a Discord account that owns the server. For the live numbers, add `SUPABASE_ANON_KEY` (the anon key of the Uplift project, never a service key) to the environment. Without it the bot still runs and `/stats` shows one quiet line. For `/link`, `/my-sites` and `/my-builds`, add `UPL_BOT_KEY` from the Uplift site. Without it the bot says that linking is not set up, and every other command keeps working. For `/build` and `/upgrade`, the same anon key is enough: it goes in `UPLIFT_SITE_URL` and `UPLIFT_STATS_KEY`.
+You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
+
+**The keys.** All of them are read in `src/config.js` and never logged.
+
+| Key | For | Without it |
+| --- | --- | --- |
+| `DISCORD_TOKEN` / `DISCORD_BOT_TOKEN` | The login | The bot does not start |
+| `GUILD_ID`, `DATA_DIR` | The server, the state files | The default server, `./data` |
+| `SITE_URL`, `DISCORD_INVITE_URL` | The links to the site | The Uplift site |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | The model behind `/ask` | Written answers only |
+| `SUPABASE_ANON_KEY` / `UPLIFT_STATS_KEY`, `UPLIFT_STATS_URL` | `/stats`, `/wall`, `/build`, `/upgrade` | Warming up |
+| `UPL_BOT_KEY`, `UPLIFT_LINK_URL` | `/link`, `/my-sites`, `/my-builds` | Linking is off |
+| `UPLIFT_SITE_URL` | The build and upgrade functions | The Uplift functions |
+| `ROADMAP_OWNER`, `ROADMAP_REPO`, `GITHUB_TOKEN` | `/roadmap` | The public shop repo |
+| `BOT_OWNER_ID` | One more member for `/server-reset` | Owner only |
+
+The anon key reads public functions only; it is never a service key.
 
 ---
 
@@ -140,4 +156,24 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
 | `/server-reset` says no | Only the server owner, an administrator or `BOT_OWNER_ID` may run it, and only once per ten minutes. |
 | A command is missing for members | It has a default permission. Staff commands need Manage Messages; `/permissions` lists every one. |
 
-Data lives in `data/store.json` (warnings, language, pinned message ids, reminders, notes) and `data/manifest.json` (what the setup made). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.
+Data lives in `data/store.json` (warnings, language, pinned message ids, reminders, notes, tickets, the day guards), `data/manifest.json` (what the setup made), `data/roadmap.json` (the last good copy of the shop repo) and `data/transcripts/` (closed tickets). Mount a volume to keep it. Without a volume it starts fresh after a redeploy, and the setup re-posts nothing twice because it also checks the channels.
+
+## 7. The cards that go out by themselves
+
+| Card | Room | When |
+| --- | --- | --- |
+| Changelog card | `#changelog` | First start of a new version, once |
+| Stats panel (edited, not reposted) | `#stats` | Every five minutes |
+| Daily digest | `#stats` | At 08:00 Berlin each day, window 08:00–08:04:59 |
+| Weekly report for the team | `#staff-notes` | Sunday from 18:00 Berlin, once |
+| Roadmap copy | `data/roadmap.json` | At most every ten minutes |
+| Moderation and ticket log | `#mod-log` | On the action |
+
+The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.
+
+## 8. Changes go through patches
+
+1. One part per file group, `patches/47.patch`, `48.patch` and so on, under 6000 bytes, split at a file boundary, in order, one context line per hunk.
+2. Check every part with `git apply --check` before the push and against a fresh clone after it.
+3. `.github/workflows/apply-patch.yml` runs on a push that touches `patches/[0-9]*.patch`: it applies every numbered patch that still fits, runs `npm ci`, `npm test` and `npm run dry`, then commits as `Apply the patches in patches/ (v<version>)`.
+4. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`. `CHANGELOG.md` gets one section, and the changelog card reads it.

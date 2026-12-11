@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.24.0 — 2026-12-11
+
+- Every one of the 81 commands has a line, an example and the permission word, in English and in German.
+- `/help` keeps the category picker and shows an "Example" line under every command, plus a short note where a command hides something.
+- A member never sees the permission word. Staff see who may use each command.
+- A new test fails when a command has no line, no example, no permission line, or when English and German disagree.
+- `README.md` and `DEPLOY.md` now describe the 81 commands, the rooms, the keys, the daily and weekly cards and the patch route.
+- The command count stays 81.
+
 ## 1.23.0 — 2026-12-11
 
 - `/ask` takes one picture: png, jpg or webp, 8 MB at most. The bot reads the size and the type first and says in one line what is allowed.

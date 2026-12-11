@@ -6,6 +6,7 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 
 - **First start builds the server.** Four categories, 25 channels (24 rooms and the voice room **Lounge**), Member/Admin roles, and one pinned card per room. It is idempotent: a second start adds nothing and posts nothing twice. The layout is in `LAYOUT` in `src/setup.js`: **Support** (`#start-here`, `#rules`, `#announcements`, `#changelog`, `#support`, `#ask-the-assistant`, `#open-a-ticket`, `#faq`), **Uplift** (`#uplift`, `#wall`, `#stats`, `#demos`, `#styles`), **Community** (`#general`, `#introduce-yourself`, `#design-talk`, `#show-your-site`, `#off-topic`, voice `Lounge`), **Staff** (`#mod-log`, `#applications`, `#reports`, `#bugs`, `#staff-notes`, `#team-chat`). `#bugs` stays open to members.
 - **A changelog the bot writes.** On every start the bot compares `VERSION` with the last version in `DATA_DIR/changelog.json`. A new version posts one card in `#changelog` with the version, the changes from `CHANGELOG.md` (or a generated list of the new commands) and the build date. A restart posts nothing twice. `/changelog` shows the last five entries in a panel.
+- **Every command explains itself.** `/help` shows a group at a time with the same menu. Under each command: one line, an `Example`, and a `Note` where it hides something, like the 24-hour rule in `#show-your-site`. Staff see the permission word; members do not. The words live in the i18n parts 23 to 25, and `test/piece27.test.js` fails on a gap, on English and German drift, or on a count other than 81.
 - **Website audit.** `/score` gives a score out of 100 with a bar and a fix list. `/audit` shows all ten checks, ticked or crossed. `/compare` shows what Uplift would change.
 - **Build and upgrade from Discord.** `/build` takes one of the 11 styles, one line about the business and the language, then builds the site and returns the name, the style, the pages, a preview link and the zip. `/upgrade` takes a link, or sends you to the site for a file, then the strength, asks once because a job is spent, and returns the score before and after, the facts and pictures kept, the result page and the code.
 - **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It knows Uplift from `src/knowledge.js`, runs the ten checks on a pasted link, and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
@@ -20,10 +21,10 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 
 | Group | Commands |
 | --- | --- |
-| Start here | `/support` `/ask` `/profile` `/help` `/ping` `/status` `/stats` `/visits` `/rules` `/language` `/site` `/invite` `/docs` `/feedback` `/about` `/badges` |
+| Start here | `/support` `/ask` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
 | Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
-| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` |
-| Moderation | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` |
+| Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
+| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
 
 ## Score by DM
 
