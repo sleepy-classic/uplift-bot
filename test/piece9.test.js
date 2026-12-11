@@ -240,7 +240,7 @@ function changelogClient() {
 test('the changelog card holds the version, the changes and the build date', () => {
   const card = releaseCard('en', { version: VERSION, at: Date.UTC(2026, 11, 10), lines: ['One thing', 'Another thing'] });
   const embed = card.embeds[0];
-  assert.match(embed.title, /1\.10\.0/);
+  assert.ok(embed.title.includes(VERSION), `the card must name ${VERSION}`);
   const values = embed.fields.map((field) => `${field.name} ${field.value}`).join('\n');
   assert.match(values, /2026-12-10/);
   assert.match(values, /One thing/);
@@ -307,11 +307,11 @@ test('/changelog shows the last five entries, or the current one on a fresh inst
   const { client } = changelogClient();
   await postRelease(client, { dir, say: () => {} });
   const spec = changelogSpec('en', { state: readState(dir) });
-  assert.match(JSON.stringify(spec), /1\.10\.0/);
+  assert.ok(JSON.stringify(spec).includes(VERSION), 'the state entry must name the current version');
 
   // An empty state still answers with the current version.
   const fresh = changelogSpec('en', { state: { version: null, at: 0, entries: [] } });
-  assert.match(JSON.stringify(fresh), /1\.10\.0/);
+  assert.ok(JSON.stringify(fresh).includes(VERSION), 'a fresh install must show the current version');
   assert.equal(fresh.pages[0].sections.length >= 1, true);
 });
 
