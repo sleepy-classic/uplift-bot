@@ -248,7 +248,7 @@ test('a cancel clears the state and says nothing changed', async () => {
 });
 
 test('the commands keep their names and the flow set is real', () => {
-  assert.equal(COMMAND_NAMES.length, 79);
+  assert.equal(COMMAND_NAMES.length, 81);
   for (const name of FLOW_COMMANDS) {
     assert.ok(COMMAND_NAMES.includes(name), `/${name} is missing`);
   }
