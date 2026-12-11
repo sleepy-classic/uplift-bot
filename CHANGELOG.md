@@ -4,6 +4,16 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.25.0 — 2026-12-11
+
+- One look everywhere: gold `#E6D6B8` on ink, a gold-trimmed title, one bold headline, a thin rule of box characters and the footer with the version.
+- Four real cards: the check card with the ten-block bar and the three biggest fixes, the before-and-after card, the wall and the leaderboard as ranked lists with bars, and the price and the free page.
+- Every card with an action carries the site buttons, two per row: check my site, see the demo, try it free, get the code. Never more than five.
+- One header picture, gold glass on ink, 1200 x 300 and under 120 KB, at `docs/assets/header.png`. It sits on `/support`, `/status` and the help panel.
+- Both languages keep the same shape, with no emoji and no wall of text. The panels stay readable on a phone.
+- New tests cover every card and every button set, and `/status` still says the version.
+- The command count stays 81.
+
 ## 1.24.0 — 2026-12-11
 
 - Every one of the 81 commands has a line, an example and the permission word, in English and in German.

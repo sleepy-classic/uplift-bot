@@ -310,7 +310,7 @@ test('the card reads line by line: icon, requester, what, details, link, Berlin 
     const spec = ticketCardSpec(lang, ticket);
     const payload = json(buildPanelPayload(spec, 0, null));
     const text = JSON.stringify(payload.components);
-    assert.equal(payload.components[0].accent_color, 0xc08a2e, `${lang}: no gold accent`);
+    assert.equal(payload.components[0].accent_color, 0xe6d6b8, `${lang}: no gold accent`);
     assert.ok(text.includes(ICONS.billing), `${lang}: no category icon`);
     assert.ok(text.includes('<@u1>'), `${lang}: no requester`);
     assert.ok(text.includes('A refund for the build'), `${lang}: no what line`);

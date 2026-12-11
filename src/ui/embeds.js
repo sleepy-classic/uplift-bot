@@ -3,6 +3,7 @@
 // Nothing is styled inside a command.
 
 import { EmbedBuilder } from 'discord.js';
+import fs from 'node:fs';
 import {
   C,
   DESIGNS,
@@ -16,11 +17,27 @@ import {
   clamp,
   colourStrip,
   divider,
+  headline,
   hex,
   meter,
   mono,
+  rankLine,
 } from './theme.js';
 import { t } from '../i18n.js';
+import { HEADER_FILE } from './assets.js';
+
+// v1.25.0: the one header picture of the bot, drawn once and kept in the repo.
+export const HEADER_NAME = 'header.png';
+export const HEADER_REF = `attachment://${HEADER_NAME}`;
+
+export function headerFile() {
+  try {
+    if (!HEADER_FILE || !fs.existsSync(HEADER_FILE)) return null;
+  } catch {
+    return null;
+  }
+  return { attachment: HEADER_FILE, name: HEADER_NAME };
+}
 
 const RULE = () => divider();
 
@@ -34,7 +51,7 @@ function field(name, value, inline = false) {
 
 // Base card. Trims fields when a card would pass 4000 characters.
 export function card(options = {}) {
-  const { lang = 'en', title = '', intro = '', fields = [], tone = 'calm', thumbnail, image } = options;
+  const { lang = 'en', title = '', intro = '', fields = [], tone = 'calm', thumbnail, image, header = false } = options;
 
   const embed = new EmbedBuilder()
     .setColor(TONE[tone] ?? TONE.calm)
@@ -42,14 +59,17 @@ export function card(options = {}) {
     .setFooter({ text: FOOTER })
     .setTimestamp();
 
-  if (intro) embed.setDescription(`${S.slash} *${String(intro).trim()}*`.slice(0, 4000));
+  // v1.25.0: one shape for every reply. The bold headline, a thin rule of box
+  // characters, then the content. The gold trim is the accent and the title mark.
+  const line = divider(18);
+  embed.setDescription(intro ? `${headline(intro)}\n${line}` : line);
 
   const clean = fields
     .filter((item) => item && item.value !== undefined && item.value !== null && String(item.value).trim() !== '')
     .slice(0, 25)
     .map((item) => ({
       name: `${S.arrow} ${String(item.name).slice(0, 250)}`,
-      value: item.inline ? String(item.value) : ruled(String(item.value)),
+      value: String(item.value),
       inline: Boolean(item.inline),
     }));
 
@@ -72,6 +92,7 @@ export function card(options = {}) {
 
   if (clean.length > 0) embed.addFields(clean);
   if (thumbnail) embed.setThumbnail(thumbnail);
+  if (header) embed.setImage(HEADER_REF);
   if (image) embed.setImage(image);
   return embed;
 }
@@ -145,25 +166,70 @@ export function scoreTone(score) {
   return score >= 90 ? 'ok' : 'calm';
 }
 
-// The short /score card: score bar, a short fix list, the page.
+// The check card: the bar with the number, the three biggest fixes, the page.
 export function scoreCard(lang, result, options = {}) {
   const { title = t(lang, 'score.title'), intro } = options;
   const failing = result.failing ?? [];
+  const fixes = failing.slice(0, 3).map((key, index) => `${index + 1}. ${t(lang, `check.${key}`)}`);
   return card({
     lang,
     title,
     intro: intro ?? t(lang, 'score.intro', { host: hostOf(result.finalUrl ?? result.url) }),
     tone: scoreTone(result.score),
     fields: [
-      field(t(lang, 'score.fieldScore'), `${meter(result.score)}\n${clamp(verdict(lang, result.score), 900)}`),
+      field(t(lang, 'card.score'), `**${result.score} / 100**\n${bar(result.score, 100, 10)}`),
       field(
-        t(lang, 'score.fieldFixes'),
-        failing.length === 0
-          ? `${S.tick} ${t(lang, 'score.allGood')}`
-          : bullets(failing.slice(0, 5).map((key) => t(lang, `check.${key}`))).slice(0, 1000),
+        t(lang, 'card.threeFixes'),
+        fixes.length === 0 ? `${S.tick} ${t(lang, 'score.allGood')}` : fixes.join('\n'),
       ),
       field(t(lang, 'score.fieldChecks'), `${mono(`${result.passed}/${result.total}`)} ${bar(result.passed, result.total)}  ${t(lang, 'score.checksLine')}`, true),
       field(t(lang, 'score.fieldUrl'), `[${hostOf(result.finalUrl ?? result.url)}](${result.finalUrl ?? result.url})`),
+    ],
+  });
+}
+
+// One name for the card of a checked page.
+export const checkCard = scoreCard;
+
+// The two-row comparison: the score now, and the score after the three fixes.
+export function beforeAfterCard(lang, { host, before, after, extra = [] }) {
+  const now = Number.isFinite(before) ? before : null;
+  const then = Number.isFinite(after) ? after : null;
+  return card({
+    lang,
+    title: t(lang, 'compare.title'),
+    intro: t(lang, 'compare.intro', { host }),
+    tone: scoreTone(then ?? now ?? 0),
+    fields: [
+      field(t(lang, 'card.before'), `**${now ?? '?'} / 100**\n${bar(now ?? 0, 100, 10)}`),
+      field(t(lang, 'card.after'), `**${then ?? '?'} / 100**\n${bar(then ?? 0, 100, 10)}`),
+      ...extra,
+    ],
+  });
+}
+
+// A ranked list, top ten: place, name, bar, number. The own row is highlighted.
+export function rankCard(lang, { title, intro, rows = [], mine = null, tone = 'calm', note = null }) {
+  const best = Math.max(1, ...rows.map((row) => Number(row.value ?? 0)));
+  const lines = rows.map((row, index) =>
+    rankLine(index + 1, String(row.name).slice(0, 28), row.value, best, { mine: mine !== null && row.id === mine }),
+  );
+  const fields = [field(t(lang, 'card.rankList'), lines.join('\n') || t(lang, 'common.none'))];
+  if (note) fields.push(field(t(lang, 'common.note'), note));
+  return card({ lang, title, intro, tone, fields });
+}
+
+// The price card and the free page: one big price line, the free promise.
+export function priceCard(lang, { free = false, title, intro, extra = [] } = {}) {
+  const big = free ? t(lang, 'card.priceFree') : t(lang, 'card.pricePaid');
+  return card({
+    lang,
+    title: title ?? t(lang, 'price.title'),
+    intro: intro ?? t(lang, 'price.intro'),
+    fields: [
+      field(t(lang, 'card.priceField'), `**${big}**\n${free ? t(lang, 'price.look') : t(lang, 'price.keep')}`),
+      field(t(lang, 'card.promise'), t(lang, 'card.freePromise')),
+      ...extra,
     ],
   });
 }

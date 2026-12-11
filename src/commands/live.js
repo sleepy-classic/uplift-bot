@@ -35,7 +35,8 @@ import {
   formatDuration,
   mono,
 } from '../ui/theme.js';
-import { linkButton, selectRow } from '../ui/components.js';
+import { linkButton, selectRow, siteRows } from '../ui/components.js';
+import { rankCard } from '../ui/embeds.js';
 import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 
 const E = MessageFlags.Ephemeral;
@@ -114,20 +115,18 @@ async function wall(interaction, { lang, store, live }) {
   }
 
   if (view === 'top') {
+    // v1.25.0: the wall as a ranked card: place, name, the score bar, the number.
     const best = wallTop(sites, 10);
-    return replyPanel(interaction, {
-      lang,
-      image: 'sites',
-      picture: 'small',
-      pages: [
-        page({
-          title: t(lang, 'wall.topTitle'),
-          intro: t(lang, 'wall.topIntro'),
-          sections: [section(t(lang, 'common.list'), wallLines(lang, best))],
-        }),
-      ],
-      buttons: [buttonRow(linkButton(t(lang, 'live.openSite'), SITE))],
+    const embed = rankCard(lang, {
+      title: t(lang, 'wall.topTitle'),
+      intro: t(lang, 'wall.topIntro'),
+      rows: best.map((site) => ({
+        id: site.host,
+        name: site.title || site.host,
+        value: site.scoreAfter ?? site.scoreBefore ?? 0,
+      })),
     });
+    return interaction.reply({ embeds: [embed], components: siteRows(lang, ['demo', 'check']) });
   }
 
   if (view === 'visits') {

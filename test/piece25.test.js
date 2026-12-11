@@ -1,4 +1,4 @@
-// Piece 25 (v1.24.0): the picture rules of /ask: size, type, and no words.
+// Piece 25 (v1.25.0): the picture rules of /ask: size, type, and no words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -11,8 +11,8 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const shot = (name = 'shot.png', contentType = 'image/png', size = 2000) => ({ name, contentType, size, url: 'https://cdn.example/p' });
 const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(0) });
 
-test('v1.24.0, 81 commands and the picture option on /ask', () => {
-  assert.equal(VERSION, '1.24.0');
+test('v1.25.0, 81 commands and the picture option on /ask', () => {
+  assert.equal(VERSION, '1.25.0');
   assert.equal(payloads.size, 81);
   const options = payloads.get('ask').options ?? [];
   assert.deepEqual(options.map((option) => option.name), ['question', 'picture']);

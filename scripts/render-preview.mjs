@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { analyzeSite } from '../src/score.js';
 import {
   auditCard,
+  beforeAfterCard,
   card,
   colorsCard,
   confirmCard,
@@ -16,13 +17,16 @@ import {
   helpCard,
   listCard,
   okCard,
+  priceCard,
+  rankCard,
   scoreCard,
   themeCard,
   ticketCard,
   welcomeCard,
 } from '../src/ui/embeds.js';
+import { siteRows } from '../src/ui/components.js';
 import { SECTIONS } from '../src/commands/definitions.js';
-import { DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
+import { C, DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
 
 const OUT_DIR = path.join(process.cwd(), 'docs', 'preview');
 const HTML_FILE = path.join(OUT_DIR, 'uplift-bot-cards.html');
@@ -59,6 +63,25 @@ const groups = SECTIONS.map((section) => ({
 const member = { displayName: 'Nora', toString: () => '@Nora', user: { username: 'nora' } };
 
 const cards = [
+  ['/score — the check card, with the site buttons', scoreCard('en', broken), siteRows('en', ['demo', 'code'])],
+  ['/compare — before and after', beforeAfterCard('en', { host: 'sommer.example', before: broken.score, after: 96 }), siteRows('en', ['check', 'demo'])],
+  [
+    '/wall top — the ranked list',
+    rankCard('en', {
+      title: 'The best upgrades',
+      intro: 'The ten pages that gained the most.',
+      rows: [
+        { id: 'a', name: 'Bäckerei Sommer', value: 96 },
+        { id: 'b', name: 'Elektro Meyer', value: 92 },
+        { id: 'c', name: 'Nora Feld', value: 88 },
+        { id: 'd', name: 'Kiosk West', value: 71 },
+        { id: 'e', name: 'Studio Ohm', value: 64 },
+      ],
+      mine: 'c',
+    }),
+    siteRows('en', ['demo', 'check']),
+  ],
+  ['/price — the price card', priceCard('en'), siteRows('en', ['free', 'code'])],
   ['/score — a page that needs work', scoreCard('en', broken)],
   ['/audit — every check', auditCard('en', broken)],
   ['/score — a clean page', scoreCard('en', clean)],
@@ -140,11 +163,24 @@ function cardHtml(json) {
   </article>`;
 }
 
+function buttonsHtml(rows = []) {
+  if (rows.length === 0) return '';
+  return `<div class="rows">${rows
+    .map(
+      (row) => `<div class="row">${row
+        .toJSON()
+        .components.map((button) => `<span class="button">${escapeHtml(button.label)}</span>`)
+        .join('')}</div>`,
+    )
+    .join('')}</div>`;
+}
+
 const body = cards
   .map(
-    ([label, embed]) => `<section class="shot">
+    ([label, embed, rows]) => `<section class="shot">
       <div class="label">${escapeHtml(label)}</div>
       ${cardHtml(embed.toJSON())}
+      ${buttonsHtml(rows)}
     </section>`,
   )
   .join('\n');
@@ -159,7 +195,7 @@ const html = `<!doctype html>
   :root {
     --ink: #0b0b0c;
     --cream: #f4f2ee;
-    --gold: ${hex(0xc08a2e)};
+    --gold: ${hex(C.gold)};
     --warm: ${hex(0x82622a)};
     --app: #313338;
   }
@@ -193,6 +229,18 @@ const html = `<!doctype html>
   .field { margin: 0 0 12px; }
   .field-name { font-size: 13px; font-weight: 700; color: #cbbfa8; margin-bottom: 4px; }
   .field-value { font-size: 14px; color: #e6e2da; white-space: normal; }
+  .rows { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0 4px; max-width: 358px; }
+  .row { display: flex; gap: 6px; }
+  .button {
+    flex: 1;
+    text-align: center;
+    background: #4e5058;
+    color: #f2f3f5;
+    border-radius: 4px;
+    padding: 7px 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
   code {
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-size: 13px;

@@ -6,13 +6,14 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.24.0';
+export const VERSION = '1.25.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
   ink: 0x0b0b0c,
   cream: 0xf4f2ee,
-  gold: 0xc08a2e,
+  // v1.25.0: the site's gold glass. The page ground is ink, so the gold is light.
+  gold: 0xe6d6b8,
   warm: 0x82622a,
   red: 0xb04a3f,
   green: 0x4f8a5b,
@@ -66,6 +67,23 @@ export function softRule(width = 14) {
 // The heading of a container block: ## ◆ Profile
 export function header(text) {
   return `## ${S.mark} ${String(text ?? '').trim()}`.slice(0, 100);
+}
+
+// v1.25.0: the one shape of every reply. A gold-trimmed title line, one bold
+// headline, a thin rule of box characters, the content, the footer.
+export function headline(text) {
+  return `**${String(text ?? '').trim()}**`.slice(0, 950);
+}
+
+export function rule(width = 18) {
+  return divider(width);
+}
+
+// A row of a ranked card: the place, the name, a bar and the number.
+export function rankLine(place, name, value, max = 100, { mine = false, width = 8 } = {}) {
+  const mark = mine ? S.arrow : place === 1 ? S.mark : S.dot;
+  const label = mine ? `**${String(name)}**` : String(name);
+  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${bar(value, max, width)} ${mono(String(Math.round(Number(value ?? 0))))}`;
 }
 
 // The one footer line of every panel, always with the version:

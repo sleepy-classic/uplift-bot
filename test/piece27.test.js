@@ -1,4 +1,4 @@
-// Piece 27 (v1.24.0): every command explains itself, and this test holds it.
+// Piece 27 (v1.25.0): every command explains itself, and this test holds it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

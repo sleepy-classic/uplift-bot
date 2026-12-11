@@ -4,8 +4,8 @@ import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { scoreSite } from '../score.js';
-import { auditCard, card, colorsCard, errorCard, fixText, themeCard } from '../ui/embeds.js';
-import { linkButton, row, selectRow } from '../ui/components.js';
+import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, priceCard, themeCard } from '../ui/embeds.js';
+import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { DESIGNS, S, bullets, formatNumber, meter, mono } from '../ui/theme.js';
 import { normalizeSites } from '../features/wall.js';
@@ -58,31 +58,28 @@ async function compare(interaction, { lang }) {
   const wouldFix =
     failing.length === 0
       ? `${S.tick} ${t(lang, 'compare.none')}`
-      : bullets(failing.slice(0, 5).map((key) => fixText(lang, key, result))).slice(0, 3000);
+      : bullets(failing.slice(0, 3).map((key) => fixText(lang, key, result))).slice(0, 3000);
 
-  const embed = card({
-    lang,
-    title: t(lang, 'compare.title'),
-    intro: t(lang, 'compare.intro', { host: new URL(result.finalUrl ?? result.url).host }),
-    tone: failing.length === 0 ? 'ok' : 'calm',
-    fields: [
-      {
-        name: t(lang, 'compare.fieldNow'),
-        value: `${meter(result.score)}\n${t(lang, 'score.checks', { passed: result.passed, total: result.total })}`,
-      },
+  // The score after the three biggest fixes: their own weights, nothing invented.
+  const gain = (result.results ?? [])
+    .filter((entry) => !entry.pass)
+    .slice(0, 3)
+    .reduce((sum, entry) => sum + Number(entry.weight ?? 0), 0);
+  const after = Math.min(100, result.score + gain);
+  const host = new URL(result.finalUrl ?? result.url).host;
+
+  const embed = beforeAfterCard(lang, {
+    host,
+    before: result.score,
+    after,
+    extra: [
       { name: t(lang, 'compare.fieldWouldFix'), value: wouldFix },
       { name: t(lang, 'compare.fieldKeep'), value: t(lang, 'compare.keep') },
-      {
-        name: t(lang, 'score.fieldUrl'),
-        value: `[${new URL(result.finalUrl ?? result.url).host}](${result.finalUrl ?? result.url})`,
-      },
+      { name: t(lang, 'score.fieldUrl'), value: `[${host}](${result.finalUrl ?? result.url})` },
     ],
   });
 
-  return interaction.editReply({
-    embeds: [embed],
-    components: [row(linkButton(t(lang, 'compare.button'), config.siteUrl))],
-  });
+  return interaction.editReply({ embeds: [embed], components: siteRows(lang, ['check', 'demo']) });
 }
 
 function themePayload(lang, design) {
@@ -132,26 +129,10 @@ async function demos(interaction, { lang }) {
   return interaction.reply({ embeds: [embed], components: [row(...buttons)] });
 }
 
+// v1.25.0: one big price line, the free promise, two buttons.
 async function price(interaction, { lang }) {
-  const embed = card({
-    lang,
-    title: t(lang, 'price.title'),
-    intro: t(lang, 'price.intro'),
-    fields: [
-      { name: t(lang, 'price.fieldLook'), value: t(lang, 'price.look') },
-      { name: t(lang, 'price.fieldKeep'), value: t(lang, 'price.keep') },
-      { name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') },
-    ],
-  });
-  return interaction.reply({
-    embeds: [embed],
-    components: [
-      row(
-        linkButton(t(lang, 'price.button'), `${config.siteUrl}/#check`),
-        linkButton(t(lang, 'links.price'), `${config.siteUrl}/#price`),
-      ),
-    ],
-  });
+  const embed = priceCard(lang, { extra: [{ name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') }] });
+  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
 }
 
 // v1.10.0: the share tools. /links stays the panel it was; the tool picks one.

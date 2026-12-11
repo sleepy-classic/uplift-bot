@@ -633,7 +633,7 @@ async function profileButton(interaction, { lang, store, id }) {
     const nameOf = (userId) => guild.members?.cache?.get?.(userId)?.displayName ?? `member ${String(userId).slice(-4)}`;
     await replyPanel(
       interaction,
-      leaderboardSpec(lang, { entries, nameOf, myPlace: place.place, myTotal: Math.max(place.total, 1) }),
+      leaderboardSpec(lang, { entries, nameOf, myPlace: place.place, myTotal: Math.max(place.total, 1), myId: interaction.user.id }),
     );
     return;
   }

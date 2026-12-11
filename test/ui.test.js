@@ -23,7 +23,7 @@ import {
 } from '../src/ui/embeds.js';
 import { askConfirm, dangerButton, navRow, primaryButton, quietButton } from '../src/ui/components.js';
 import { getPage, pageCount, paginate, registerPage } from '../src/ui/pages.js';
-import { DESIGNS, FOOTER, PALETTE, S, TONE, bar, hex, meter } from '../src/ui/theme.js';
+import { DESIGNS, FOOTER, PALETTE, S, TONE, bar, divider, hex, meter } from '../src/ui/theme.js';
 import { strings, flattenKeys, t } from '../src/i18n.js';
 import { HIDDEN_ALIASES, SECTIONS } from '../src/commands/definitions.js';
 import { COMMAND_NAMES } from '../src/commands/index.js';
@@ -114,10 +114,11 @@ test('no card is a wall of text and no reply passes 4000 characters', () => {
   assert.ok(size < 4000, `long list is ${size} characters`);
 });
 
-test('every intro line is italic and every title keeps its mark', () => {
+test('every card keeps the one shape: a marked title, a bold headline, a thin rule', () => {
   const json = card({ title: 'Title', intro: 'Short intro.' }).toJSON();
   assert.equal(json.title, '◆ Title');
-  assert.equal(json.description, '╱ *Short intro.*');
+  assert.equal(json.description, `**Short intro.**\n${divider(18)}`);
+  assert.match(divider(18), /^─+$/);
 });
 
 test('numbers read at a glance: monospace score and a bar', () => {

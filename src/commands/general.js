@@ -10,8 +10,8 @@ import { config } from '../config.js';
 import { isStaff, permissionError } from '../guards.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
-import { card, errorCard, helpCards, okCard, scoreCard } from '../ui/embeds.js';
-import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
+import { card, errorCard, headerFile, helpCards, okCard, priceCard, scoreCard } from '../ui/embeds.js';
+import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow, siteRows } from '../ui/components.js';
 import { dropPage, getPage, registerPage } from '../ui/pages.js';
 import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
@@ -35,7 +35,7 @@ function helpGroups(lang, { staff = false } = {}) {
 
 function helpPayload(lang, groupKey = 'start', options = {}) {
   const groups = helpGroups(lang, options);
-  return {
+  const payload = {
     embeds: helpCards(lang, groupKey, groups),
     components: [
       selectRow(
@@ -49,6 +49,13 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
       ),
     ],
   };
+  // v1.25.0: the header picture on top of the first help card.
+  const file = headerFile();
+  if (file) {
+    payload.embeds[0].setImage(`attachment://${file.name}`);
+    payload.files = [file];
+  }
+  return payload;
 }
 
 async function help(interaction, { lang }) {
@@ -92,8 +99,11 @@ async function status(interaction, { lang, client, stats }) {
       { name: t(lang, 'status.memory'), value: mono(`${Math.round(memory / 1024 / 1024)} MB`), inline: true },
       { name: t(lang, 'common.note'), value: t(lang, 'status.note') },
     ],
+    // v1.25.0: the header picture, and the version in the footer.
+    header: true,
   });
-  return interaction.reply({ embeds: [embed], flags: E });
+  const file = headerFile();
+  return interaction.reply({ embeds: [embed], ...(file ? { files: [file] } : {}), flags: E });
 }
 
 async function serverinfo(interaction, { lang }) {
@@ -415,29 +425,23 @@ async function score(interaction, { lang }) {
 
   return interaction.editReply({
     embeds: [scoreCard(lang, result)],
-    components: [
-      row(
-        primaryButton(`fix:${fixId}`, t(lang, 'score.fixButton')),
-        linkButton(t(lang, 'score.openSite'), config.siteUrl),
-      ),
-    ],
+    // The fix button first, then the site links, two per row.
+    components: siteRows(lang, ['demo', 'code'], { lead: primaryButton(`fix:${fixId}`, t(lang, 'score.fixButton')) }),
   });
 }
 
+// v1.25.0: the free page. One big price line, the free promise, two buttons.
 async function site(interaction, { lang }) {
-  const embed = card({
-    lang,
+  const embed = priceCard(lang, {
+    free: true,
     title: t(lang, 'site.title'),
     intro: t(lang, 'site.intro'),
-    fields: [
+    extra: [
       { name: t(lang, 'site.fieldOffer'), value: t(lang, 'site.description') },
       { name: t(lang, 'score.fieldUrl'), value: config.siteUrl },
     ],
   });
-  return interaction.reply({
-    embeds: [embed],
-    components: [row(linkButton(t(lang, 'site.button'), config.siteUrl))],
-  });
+  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
 }
 
 async function invite(interaction, { lang, client }) {

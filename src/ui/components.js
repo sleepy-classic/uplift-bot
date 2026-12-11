@@ -11,6 +11,7 @@ import {
 import { C, S } from './theme.js';
 import { confirmCard } from './embeds.js';
 import { t } from '../i18n.js';
+import { config } from '../config.js';
 
 export function row(...components) {
   return new ActionRowBuilder().addComponents(...components);
@@ -30,6 +31,23 @@ export function dangerButton(id, label, disabled = false) {
 
 export function linkButton(label, url) {
   return new ButtonBuilder().setLabel(String(label).slice(0, 80)).setStyle(ButtonStyle.Link).setURL(url);
+}
+
+// v1.25.0: the four site links of a card. Two per row, never more than five
+// buttons, and the site's own anchors carry the words.
+export const SITE_ANCHORS = { check: '/#check', demo: '/#examples', free: '/#check', code: '/#price' };
+
+export function siteRows(lang, keys = [], { site = config.siteUrl, lead = null } = {}) {
+  const links = keys
+    .filter((key) => SITE_ANCHORS[key])
+    .slice(0, 4)
+    .map((key) => linkButton(t(lang, `action.${key}`), `${site}${SITE_ANCHORS[key]}`));
+  const all = lead ? [lead, ...links] : links;
+  const rows = [];
+  for (let index = 0; index < all.length && rows.length < 3; index += 2) {
+    rows.push(row(...all.slice(index, index + 2)));
+  }
+  return rows;
 }
 
 export function selectRow(id, placeholder, options, disabled = false) {

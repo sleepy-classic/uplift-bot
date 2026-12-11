@@ -8,6 +8,7 @@ import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { t } from './i18n.js';
 import { logError, logWarn } from './logger.js';
 import { ensureAssets } from './ui/assets.js';
+import { ensureHeader } from './ui/header.js';
 import { postFile } from './features/post-sync.js';
 import { ensureStatsPanel } from './features/live-stats.js';
 import { ensureWallPanel } from './features/wall.js';
@@ -198,6 +199,8 @@ export async function setupGuild(guild, options = {}) {
 
   // The pictures are drawn here if the checkout does not carry them yet.
   await safe('draw the pictures', async () => ensureAssets());
+  // v1.25.0: the header picture ships with the repo; this fills a gap only.
+  await safe('draw the header picture', async () => ensureHeader());
 
   const everyoneId = guild.roles?.everyone?.id ?? guild.id;
   const ctx = { everyoneId, botUserId, adminRoleId: null };

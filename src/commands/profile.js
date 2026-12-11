@@ -5,7 +5,7 @@ import { ButtonStyle } from 'discord.js';
 import { t } from '../i18n.js';
 import { levelInfo, rankOf, topLevels } from '../features/levels.js';
 import { checkRanks, memberChecks } from '../features/checks.js';
-import { S, bar, formatNumber, mono } from '../ui/theme.js';
+import { S, bar, formatNumber, mono, rankLine } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
 import { referralCode } from '../features/share.js';
 import { refreshLink } from '../features/link.js';
@@ -160,15 +160,15 @@ export function profileSpec(
   };
 }
 
-export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10 }) {
+export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10, myId = null }) {
   const pages = [];
+  // v1.25.0: every place carries the score bar, and the own place is marked.
+  const best = Math.max(1, Number(entries[0]?.xp ?? 1));
   for (let index = 0; index < entries.length; index += perPage) {
     const chunk = entries.slice(index, index + perPage);
     const lines = chunk.map((entry, offset) => {
       const place = index + offset + 1;
-      const info = levelInfo(entry.xp);
-      const mark = place <= 3 ? `${S.mark}` : `${S.dot}`;
-      return `${mark} ${mono(`#${place}`.padStart(4, ' '))} ${nameOf(entry.id).slice(0, 24)} ${S.dot} L${info.level} ${S.dot} ${mono(formatNumber(entry.xp))}`;
+      return rankLine(place, nameOf(entry.id).slice(0, 24), entry.xp, best, { mine: entry.id === myId });
     });
     pages.push(
       page({
@@ -276,6 +276,7 @@ async function leaderboard(interaction, { lang, store }) {
       myPlace: place.place,
       myTotal: Math.max(place.total, 1),
       checkEntries: checkRanks(store, interaction.guildId),
+      myId: interaction.user.id,
     }),
   );
 }
