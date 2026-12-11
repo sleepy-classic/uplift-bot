@@ -1,104 +1,132 @@
+diff --git a/src/commands/assistant.js b/src/commands/assistant.js
+index dd5ea0b..a8e41bf 100644
+--- a/src/commands/assistant.js
++++ b/src/commands/assistant.js
+@@ -82,2 +130,68 @@ async function ask(interaction, { lang, store }) {
+ 
++// /answer <words>: the closest pages of the knowledge file, with short quotes.
++async function answerCommand(interaction, { lang }) {
++  const words = String(interaction.options.getString('words') ?? '').trim();
++  const matches = searchKnowledge(words, { limit: 3 });
++  if (matches.length === 0) {
++    return interaction.reply({
++      embeds: [
++        card({
++          lang,
++          title: t(lang, 'answer.title'),
++          intro: t(lang, 'ask.unknown'),
++          fields: [{ name: t(lang, 'answer.wordsLabel'), value: words.slice(0, 200) || t(lang, 'common.none') }],
++        }),
++      ],
++      components: [row(quietButton('support:human', t(lang, 'assistant.vote.human')))],
++      flags: E,
++    });
++  }
++  const fields = matches.map(({ entry }) => ({
++    name: `${titleOf(entry, lang)} ${S.dot} ${entry.url}`,
++    value: `${quoteOf(entry, lang)}`,
++  }));
++  return interaction.reply({
++    embeds: [
++      card({
++        lang,
++        title: t(lang, 'answer.title'),
++        intro: t(lang, 'answer.intro', { count: String(matches.length) }),
++        fields,
++      }),
++    ],
++    flags: E,
++  });
++}
++
++// /unanswered: the last questions where "Not quite" was pressed, newest first.
++async function unansweredCommand(interaction, { lang, store }) {
++  if (!isStaff(interaction.member)) return oneLine(interaction, lang, t(lang, 'unanswered.notStaff'));
++  const entries = store?.unanswered?.(interaction.guildId, { limit: UNANSWERED_LIMIT }) ?? [];
++  if (entries.length === 0) return oneLine(interaction, lang, t(lang, 'unanswered.empty'));
++
++  const nameOf = (userId) => interaction.guild?.members?.cache?.get?.(userId)?.displayName ?? `<@${userId}>`;
++  const fields = entries.map((entry, index) => ({
++    name: `#${index + 1} ${S.dot} ${nameOf(entry.userId)}`,
++    value: `"${String(entry.question).slice(0, 160)}"\n${t(lang, 'unanswered.when', { time: `<t:${Math.floor(Number(entry.notQuiteAt ?? entry.at) / 1000)}:R>` })}`,
++  }));
++  const buttons = entries.slice(0, UNANSWERED_LIMIT).map((entry, index) =>
++    quietButton(`unanswered:ticket:${entry.id}`, `#${index + 1}`),
++  );
++  const rows = [row(...buttons.slice(0, 5))];
++  if (buttons.length > 5) rows.push(row(...buttons.slice(5, 10)));
++
++  return interaction.reply({
++    embeds: [
++      card({
++        lang,
++        title: t(lang, 'unanswered.title'),
++        intro: t(lang, 'unanswered.intro', { count: String(entries.length) }),
++        fields,
++      }),
++    ],
++    components: rows,
++    flags: E,
++  });
++}
++
+ async function assistantStats(interaction, { lang, store }) {
+@@ -96,3 +210,3 @@ async function assistantStats(interaction, { lang, store }) {
+ 
+-export const handlers = { ask, 'assistant-stats': assistantStats };
++export const handlers = { ask, answer: answerCommand, unanswered: unansweredCommand, 'assistant-stats': assistantStats };
+ 
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 5271a9d..15f0471 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.25.0';
++export const VERSION = '1.26.0';
+ 
+@@ -474,2 +474,17 @@ export const builders = [
+     ),
++  // v1.26.0: the same knowledge file, quoted, with no model and no network.
++  base('answer', 'Searches the knowledge file and quotes the closest pages. No AI.', 'Durchsucht die Wissensdatei und zitiert die nächsten Seiten. Ohne KI.').addStringOption((option) =>
++    option
++      .setName('words')
++      .setDescription('A few words: price, wall, demo, AI chat, ticket.')
++      .setDescriptionLocalizations({ de: 'Ein paar Worte: Preis, Wand, Demo, KI-Chat, Ticket.' })
++      .setRequired(true)
++      .setMaxLength(200),
++  ),
++  base(
++    'unanswered',
++    'The last answers that did not help, newest first. Staff only.',
++    'Die letzten Antworten, die nicht halfen, neueste zuerst. Nur Team.',
++    PermissionFlagsBits.ManageMessages,
++  ),
+   base(
+@@ -686,2 +701,3 @@ export const SECTIONS = [
+       'ask',
++      'answer',
+       'profile',
+@@ -771,2 +787,3 @@ export const SECTIONS = [
+       'ticket-stats',
++      'unanswered',
+       'assistant-stats',
 diff --git a/src/commands/general.js b/src/commands/general.js
-index fe90914..348bde4 100644
+index 348bde4..73afbaf 100644
 --- a/src/commands/general.js
 +++ b/src/commands/general.js
-@@ -12,4 +12,4 @@ import { inviteUrl } from '../permissions.js';
- import { logAction } from '../features/log.js';
--import { card, errorCard, helpCards, okCard, scoreCard } from '../ui/embeds.js';
--import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
-+import { card, errorCard, headerFile, helpCards, okCard, priceCard, scoreCard } from '../ui/embeds.js';
-+import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow, siteRows } from '../ui/components.js';
- import { dropPage, getPage, registerPage } from '../ui/pages.js';
-@@ -37,3 +37,3 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
-   const groups = helpGroups(lang, options);
--  return {
-+  const payload = {
-     embeds: helpCards(lang, groupKey, groups),
-@@ -51,2 +51,9 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
+@@ -51,3 +51,3 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
    };
-+  // v1.25.0: the header picture on top of the first help card.
-+  const file = headerFile();
-+  if (file) {
-+    payload.embeds[0].setImage(`attachment://${file.name}`);
-+    payload.files = [file];
-+  }
-+  return payload;
- }
-@@ -94,4 +101,7 @@ async function status(interaction, { lang, client, stats }) {
+-  // v1.25.0: the header picture on top of the first help card.
++  // v1.26.0: the header picture on top of the first help card.
+   const file = headerFile();
+@@ -101,3 +101,3 @@ async function status(interaction, { lang, client, stats }) {
      ],
-+    // v1.25.0: the header picture, and the version in the footer.
-+    header: true,
-   });
--  return interaction.reply({ embeds: [embed], flags: E });
-+  const file = headerFile();
-+  return interaction.reply({ embeds: [embed], ...(file ? { files: [file] } : {}), flags: E });
- }
-@@ -417,8 +427,4 @@ async function score(interaction, { lang }) {
-     embeds: [scoreCard(lang, result)],
--    components: [
--      row(
--        primaryButton(`fix:${fixId}`, t(lang, 'score.fixButton')),
--        linkButton(t(lang, 'score.openSite'), config.siteUrl),
--      ),
--    ],
-+    // The fix button first, then the site links, two per row.
-+    components: siteRows(lang, ['demo', 'code'], { lead: primaryButton(`fix:${fixId}`, t(lang, 'score.fixButton')) }),
-   });
-@@ -426,8 +432,9 @@ async function score(interaction, { lang }) {
+-    // v1.25.0: the header picture, and the version in the footer.
++    // v1.26.0: the header picture, and the version in the footer.
+     header: true,
+@@ -432,3 +432,3 @@ async function score(interaction, { lang }) {
  
-+// v1.25.0: the free page. One big price line, the free promise, two buttons.
+-// v1.25.0: the free page. One big price line, the free promise, two buttons.
++// v1.26.0: the free page. One big price line, the free promise, two buttons.
  async function site(interaction, { lang }) {
--  const embed = card({
--    lang,
-+  const embed = priceCard(lang, {
-+    free: true,
-     title: t(lang, 'site.title'),
-     intro: t(lang, 'site.intro'),
--    fields: [
-+    extra: [
-       { name: t(lang, 'site.fieldOffer'), value: t(lang, 'site.description') },
-@@ -436,6 +443,3 @@ async function site(interaction, { lang }) {
-   });
--  return interaction.reply({
--    embeds: [embed],
--    components: [row(linkButton(t(lang, 'site.button'), config.siteUrl))],
--  });
-+  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
- }
-diff --git a/src/commands/live.js b/src/commands/live.js
-index 45bcc68..e059881 100644
---- a/src/commands/live.js
-+++ b/src/commands/live.js
-@@ -37,3 +37,4 @@ import {
- } from '../ui/theme.js';
--import { linkButton, selectRow } from '../ui/components.js';
-+import { linkButton, selectRow, siteRows } from '../ui/components.js';
-+import { rankCard } from '../ui/embeds.js';
- import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
-@@ -116,16 +117,14 @@ async function wall(interaction, { lang, store, live }) {
-   if (view === 'top') {
-+    // v1.25.0: the wall as a ranked card: place, name, the score bar, the number.
-     const best = wallTop(sites, 10);
--    return replyPanel(interaction, {
--      lang,
--      image: 'sites',
--      picture: 'small',
--      pages: [
--        page({
--          title: t(lang, 'wall.topTitle'),
--          intro: t(lang, 'wall.topIntro'),
--          sections: [section(t(lang, 'common.list'), wallLines(lang, best))],
--        }),
--      ],
--      buttons: [buttonRow(linkButton(t(lang, 'live.openSite'), SITE))],
-+    const embed = rankCard(lang, {
-+      title: t(lang, 'wall.topTitle'),
-+      intro: t(lang, 'wall.topIntro'),
-+      rows: best.map((site) => ({
-+        id: site.host,
-+        name: site.title || site.host,
-+        value: site.scoreAfter ?? site.scoreBefore ?? 0,
-+      })),
-     });
-+    return interaction.reply({ embeds: [embed], components: siteRows(lang, ['demo', 'check']) });
-   }
