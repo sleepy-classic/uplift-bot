@@ -1,0 +1,101 @@
+diff --git a/test/dryrun.test.js b/test/dryrun.test.js
+index 3eba005..26485b9 100644
+--- a/test/dryrun.test.js
++++ b/test/dryrun.test.js
+@@ -15,3 +15,3 @@ import { readConfig } from '../src/config.js';
+ const EXPECTED = [
+-  'about', 'announce', 'answer', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
++  'about', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
+   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
+@@ -19,3 +19,3 @@ const EXPECTED = [
+   'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
+-  'profile', 'random', 'rank', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
++  'profile', 'random', 'rank', 'recap', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
+   'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
+diff --git a/test/glass.test.js b/test/glass.test.js
+index 2bf6699..e9a13a7 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,2 +1,2 @@
+-// Piece 11 (v1.27.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.28.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+@@ -39,3 +39,3 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.27\.0/);
++  assert.match(FOOTER, /v1\.28\.0/);
+ 
+@@ -59,3 +59,3 @@ test('every container carries the gold accent, the header and one footer', () => {
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.27\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.28\.0/, `${lang}: the footer has no version`);
+   }
+@@ -103,3 +103,3 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.27\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.28\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+@@ -173,3 +173,3 @@ test('/help stays registered as a hidden alias', () => {
+   assert.ok(!listed.includes('help'), '/help is hidden from the lists');
+-  assert.equal(COMMAND_NAMES.length, 85);
++  assert.equal(COMMAND_NAMES.length, 87);
+ });
+diff --git a/test/panels.test.js b/test/panels.test.js
+index df02d7f..1c93111 100644
+--- a/test/panels.test.js
++++ b/test/panels.test.js
+@@ -229,3 +229,3 @@ test('the panel commands are all registered and the count is printed', () => {
+   console.log(`final command count: ${COMMAND_NAMES.length}`);
+-  assert.equal(COMMAND_NAMES.length, 85);
++  assert.equal(COMMAND_NAMES.length, 87);
+ });
+diff --git a/test/piece13.test.js b/test/piece13.test.js
+index 34c2058..0ee3722 100644
+--- a/test/piece13.test.js
++++ b/test/piece13.test.js
+@@ -250,3 +250,3 @@ test('a cancel clears the state and says nothing changed', async () => {
+ test('the commands keep their names and the flow set is real', () => {
+-  assert.equal(COMMAND_NAMES.length, 85);
++  assert.equal(COMMAND_NAMES.length, 87);
+   for (const name of FLOW_COMMANDS) {
+diff --git a/test/piece14.test.js b/test/piece14.test.js
+index a06436f..aa2ab80 100644
+--- a/test/piece14.test.js
++++ b/test/piece14.test.js
+@@ -361,4 +361,4 @@ test('both cards are the gold panel, and the buttons do what they say', () => {
+ 
+-test('the two commands keep their names, and the count is 85', () => {
+-  assert.equal(COMMAND_NAMES.length, 85);
++test('the two commands keep their names, and the count is 87', () => {
++  assert.equal(COMMAND_NAMES.length, 87);
+   assert.ok(COMMAND_NAMES.includes('build'));
+diff --git a/test/piece15.test.js b/test/piece15.test.js
+index 58d4d64..3cad040 100644
+--- a/test/piece15.test.js
++++ b/test/piece15.test.js
+@@ -335,4 +335,4 @@ test('the card shows the numbers it knows, and the newest site with a link', ()
+ 
+-test('the command count stays 85', () => {
+-  assert.equal(COMMAND_NAMES.length, 85);
++test('the command count stays 87', () => {
++  assert.equal(COMMAND_NAMES.length, 87);
+   assert.ok(COMMAND_NAMES.includes('roles'));
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 02a5146..7ff3a6e 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,2 +1,2 @@
+-// Piece 17 (v1.27.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.28.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+@@ -39,6 +39,6 @@ function lines(payload) {
+ 
+-test('v1.27.0, 85 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.27.0');
+-  assert.equal(THEME, '1.27.0');
+-  assert.equal(payloads.size, 85);
++test('v1.28.0, 87 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.28.0');
++  assert.equal(THEME, '1.28.0');
++  assert.equal(payloads.size, 87);
+   const options = (payloads.get('health').options ?? []).map((option) => option.name);
