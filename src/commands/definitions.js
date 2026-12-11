@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.17.0';
+export const VERSION = '1.18.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -603,8 +603,14 @@ export const builders = [
     'health',
     'Version, uptime, errors and the state of every key. Owner only.',
     'Version, Laufzeit, Fehler und der Zustand jedes Schlüssels. Nur Owner.',
-    PermissionFlagsBits.Administrator,
-    'owner',
+    PermissionFlagsBits.ManageMessages,
+    'staff',
+  ).addBooleanOption((option) =>
+    option
+      .setName('check')
+      .setDescription('What I cannot do, in private. For staff.')
+      .setDescriptionLocalizations({ de: 'Was ich nicht kann, privat. Für das Team.' })
+      .setRequired(false),
   ),
 ];
 

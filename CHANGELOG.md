@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.18.0 — 2026-12-11
+
+- On start the bot looks at the four keys and the two rooms it needs, and says plainly what it cannot do.
+- Each missing thing becomes one short line, like "No `UPLIFT_STATS_KEY`: `/stats` and `/vitals` show one quiet line." A key value never appears, only its name.
+- The lines go once, in one small card in `#staff-notes`, and only when something is missing. A clean start posts nothing at all.
+- Staff ask for the same card at any time with `/health check`, in private. With nothing missing it says all 4 keys and 2 channels are ready.
+- The command count stays 81.
+
 ## 1.17.0 — 2026-12-11
 
 - On the first start after an update the bot posts one gold card in `#changelog` by itself: the section of that version, the version in the title and a link to every version.

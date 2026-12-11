@@ -9,6 +9,8 @@ import { askConfirm } from '../ui/components.js';
 import { replyPanel } from '../ui/panel.js';
 import { uplink } from '../features/upl-api.js';
 import { envReport, healthSpec } from '../features/health.js';
+import { checkReadiness, readinessSpec } from '../features/preflight.js';
+import { isStaff } from '../guards.js';
 import {
   plainReply,
   showLinkHint,
@@ -49,6 +51,15 @@ async function unlink(interaction, { lang, store }) {
 }
 
 async function health(interaction, { lang, store, stats, live }) {
+  // v1.18.0: `check` is for staff. It shows what the bot cannot do, in private,
+  // at any time. With nothing missing it says that all is ready.
+  if (interaction.options?.getBoolean?.('check')) {
+    if (!isStaff(interaction.member)) return plainReply(interaction, t(lang, 'health.ownerOnly'));
+    return replyPanel(interaction, {
+      ...readinessSpec(lang, checkReadiness({ guild: interaction.guild ?? null })),
+      ephemeral: true,
+    });
+  }
   if (!isOwner(interaction)) return plainReply(interaction, t(lang, 'health.ownerOnly'));
 
   const snapshot = stats?.snapshot?.() ?? {};

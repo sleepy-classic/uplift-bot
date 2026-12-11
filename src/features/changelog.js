@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
-export const VERSION_ITEMS = { '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+export const VERSION_ITEMS = { '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
 
 // ------------------------------------------------------------------ the file
 

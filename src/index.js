@@ -26,6 +26,7 @@ import { createAutomod } from './features/automod.js';
 import { createStats } from './features/stats.js';
 import { createLiveStats, startStatsLoop } from './features/live-stats.js';
 import { postRelease } from './features/changelog.js';
+import { runPreflight } from './features/preflight.js';
 import { handleDirectMessage } from './features/dm-score.js';
 import { awardXp } from './features/levels.js';
 import { onMemberAdd } from './features/members.js';
@@ -145,6 +146,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       else if (release.reason === 'current') log(`Changelog: v${VERSION} is already in #changelog.`);
     } catch (error) {
       logError('changelog post', error);
+    }
+
+    // v1.18.0: one small card in #staff-notes, only when something is missing.
+    try {
+      await runPreflight(readyClient, { store, say: log });
+    } catch (error) {
+      logError('preflight', error);
     }
 
     // v1.9.0: the live panel in #stats, one message, edited every five minutes.
