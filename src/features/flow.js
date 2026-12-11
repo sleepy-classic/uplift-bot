@@ -9,6 +9,10 @@
 //
 // The result is always a panel from the shared builder. A problem is one clear
 // line that says what to change, never a crash and never a silent stop.
+//
+// v1.15.0: /build and /upgrade use the same shape. A style or a strength is a
+// select, the one line is a modal, and a job that costs something is confirmed
+// before it runs.
 
 import {
   ActionRowBuilder,
@@ -18,14 +22,16 @@ import {
   TextInputStyle,
 } from 'discord.js';
 import { t } from '../i18n.js';
-import { S } from '../ui/theme.js';
+import { S, SITE_STYLES } from '../ui/theme.js';
 import { linkButton } from '../ui/components.js';
 import {
   actionButton,
+  buildPanelPayload,
   buttonRow,
   choicePanel,
   page,
   replyPanel,
+  row,
   section,
   selectMenu,
   updatePanel,
@@ -33,6 +39,8 @@ import {
 import { config } from '../config.js';
 import { accountUrl, linkWithCode, showMyBuilds, showMySites, unlinkFlow } from './link.js';
 import { uplink } from './upl-api.js';
+// v1.15.0: the two public site functions, and the strength the site offers.
+import { STRENGTHS, siteApi } from './site-build.js';
 
 export const CANCEL_ID = 'flow:cancel';
 export const BACK_ID = 'flow:back';
@@ -41,7 +49,7 @@ export const MODAL_ID = 'flow:modal';
 export const CONFIRM_ID = 'flow:confirm';
 
 // The commands that start with a flow instead of a bare answer.
-export const FLOW_COMMANDS = ['link', 'unlink', 'my-sites', 'my-builds'];
+export const FLOW_COMMANDS = ['link', 'unlink', 'my-sites', 'my-builds', 'build', 'upgrade'];
 export const MORE_THAN = 5;
 
 // One state per member and guild: the command, the step and the answers.
@@ -94,7 +102,7 @@ export function errorSpec(lang, line, { title = null, back = false, cancel = tru
   };
 }
 
-// Step 1: a choice. A select for many entries, buttons for two or three.
+// Step 1: a choice. A select for many, buttons for two or three.
 export function choiceSpec({
   lang,
   title,
@@ -299,7 +307,321 @@ export async function startFlow(interaction, options = {}) {
     await startUnlink(interaction, { lang, store });
     return true;
   }
+  // v1.15.0: the two site commands, in the same shape.
+  if (name === 'build') {
+    await startBuild(interaction, { lang });
+    return true;
+  }
+  if (name === 'upgrade') {
+    await startUpgrade(interaction, { lang });
+    return true;
+  }
   await startList(interaction, { lang, store, api, name });
+  return true;
+}
+
+// ---------------------------------------------------------- /build (v1.15.0)
+
+export const BUILD_AGAIN_ID = 'flow:build:again';
+export const BUILD_RETRY_ID = 'flow:build:retry';
+export const UPGRADE_LINK_ID = 'flow:upgrade:link';
+export const UPGRADE_FILE_ID = 'flow:upgrade:file';
+export const UPGRADE_STRENGTH_ID = 'flow:upgrade:strength';
+export const UPGRADE_START_ID = 'flow:upgrade:start';
+export const UPGRADE_AGAIN_ID = 'flow:upgrade:again';
+export const UPGRADE_RETRY_ID = 'flow:upgrade:retry';
+
+// A modal has no footer, so the step goes in its title.
+export function modalTitle(lang, step, steps, text) {
+  return `${stepLine(lang, step, steps)} ${S.dot} ${text}`.slice(0, 45);
+}
+
+// One clear line for a failed call. The words of the function come first.
+export function reasonLine(lang, result) {
+  const reason = String(result?.reason ?? '');
+  if (reason === 'noKey') return t(lang, 'site.noKey');
+  if (reason === 'timeout') return t(lang, 'site.timeout');
+  // The words of the function come first: that is what the member must read.
+  if (result?.said) return t(lang, 'site.said', { reason: String(result.said).slice(0, 160) });
+  if (reason === 'busy') return t(lang, 'site.busy');
+  if (reason === 'fetch') return t(lang, 'site.fetch');
+  if (reason === 'body') return t(lang, 'site.body');
+  return t(lang, 'site.http');
+}
+
+// A problem with one way out: the retry, and a cancel.
+function failedSpec(lang, title, line, retryId, retryLabel) {
+  return {
+    lang,
+    image: 'support',
+    picture: 'small',
+    ephemeral: true,
+    pages: [page({ title, intro: line, sections: [] })],
+    buttons: [buttonRow(actionButton(retryId, retryLabel, ButtonStyle.Primary), cancelButton(lang))],
+  };
+}
+
+function workingSpec(lang, title, line) {
+  return {
+    lang,
+    image: 'sites',
+    picture: 'small',
+    ephemeral: true,
+    pages: [page({ title, intro: line, sections: [section(stepLine(lang, 1, 1), t(lang, 'flow.hint'))] })],
+    buttons: [],
+  };
+}
+
+// Step 1: the 11 styles, each with its one line.
+export async function startBuild(interaction, { lang }) {
+  setState(interaction, { flow: 'build', step: 1, answers: {} });
+  return replyPanel(
+    interaction,
+    choiceSpec({
+      lang,
+      title: t(lang, 'build.styleTitle'),
+      intro: t(lang, 'build.styleIntro'),
+      hint: t(lang, 'build.styleHint'),
+      step: 1,
+      steps: 3,
+      picture: 'sites',
+      options: SITE_STYLES.map((style) => ({
+        label: style.name,
+        value: style.key,
+        description: style.line,
+      })),
+    }),
+  );
+}
+
+// Step 3: the language. Back goes to the styles.
+function languageSpec(lang) {
+  return choicePanel({
+    lang,
+    title: t(lang, 'build.langTitle'),
+    intro: t(lang, 'build.langIntro'),
+    rows: [row(t(lang, 'flow.hint'), t(lang, 'build.langHint'))],
+    select: selectMenu(PICK_ID, t(lang, 'flow.pick'), [
+      { label: 'English (en)', value: 'en' },
+      { label: 'Deutsch (de)', value: 'de' },
+    ]),
+    buttons: [buttonRow(backBuildButton(lang), cancelButton(lang))],
+    picture: 'sites',
+    ephemeral: true,
+    footer: stepLine(lang, 3, 3),
+  });
+}
+
+function backBuildButton(lang) {
+  return actionButton(BUILD_AGAIN_ID, `${S.arrow} ${t(lang, 'flow.back')}`, ButtonStyle.Secondary);
+}
+
+// The card that comes back from the build function.
+export function buildCard(lang, answers = {}, result = {}) {
+  const style = String(result.style || answers.style || '');
+  const buttons = [];
+  if (result.previewUrl) buttons.push(linkButton(t(lang, 'build.open'), result.previewUrl));
+  buttons.push(actionButton(BUILD_AGAIN_ID, t(lang, 'build.again'), ButtonStyle.Primary));
+  return {
+    lang,
+    image: 'sites',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'build.doneTitle'),
+        intro: t(lang, 'build.doneIntro'),
+        sections: [
+          section(t(lang, 'build.doneName'), String(result.name || answers.about || t(lang, 'common.none')).slice(0, 120)),
+          section(t(lang, 'build.doneStyle'), `${style || t(lang, 'common.none')} ${S.dot} ${answers.language ?? 'en'}`),
+          section(t(lang, 'build.donePages'), String(Number(result.pages ?? 0))),
+          section(t(lang, 'build.donePreview'), result.previewUrl || t(lang, 'common.none')),
+          section(t(lang, 'build.doneZip'), result.zipUrl || t(lang, 'common.none')),
+        ],
+      }),
+    ],
+    buttons: [buttonRow(...buttons)],
+  };
+}
+
+// Runs the build with the answers the flow already has.
+export async function runBuild(interaction, { lang, site = siteApi } = {}) {
+  const state = getState(interaction);
+  const answers = state?.answers ?? {};
+  if (!answers.style || !answers.about) {
+    return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
+  }
+  setState(interaction, { ...state, flow: 'build', step: 4, answers });
+
+  // The building panel goes first, so the button is never a dead end.
+  const wait = workingSpec(lang, t(lang, 'build.buildingTitle'), t(lang, 'build.buildingIntro'));
+  if (interaction.deferred || interaction.replied) await interaction.editReply(buildPanelPayload(wait, 0, null));
+  else await replyPanel(interaction, wait);
+
+  const result = await site.build({
+    style: answers.style,
+    about: answers.about,
+    language: answers.language ?? 'en',
+    discordId: interaction.user?.id ?? '',
+    discordName: interaction.user?.username ?? '',
+  });
+
+  const spec = result.ok
+    ? buildCard(lang, answers, result)
+    : failedSpec(lang, t(lang, 'build.failed'), reasonLine(lang, result), BUILD_RETRY_ID, t(lang, 'build.retry'));
+  if (result.ok) dropState(interaction);
+  await interaction.editReply(buildPanelPayload(spec, 0, null));
+  return true;
+}
+
+// -------------------------------------------------------- /upgrade (v1.15.0)
+
+// Step 1: a link or a file.
+export async function startUpgrade(interaction, { lang }) {
+  setState(interaction, { flow: 'upgrade', step: 1, answers: {} });
+  return replyPanel(interaction, {
+    lang,
+    image: 'sites',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'upgrade.linkTitle'),
+        intro: t(lang, 'upgrade.linkIntro'),
+        sections: [section(t(lang, 'flow.hint'), t(lang, 'upgrade.linkHint'))],
+      }),
+    ],
+    buttons: [
+      buttonRow(
+        actionButton(UPGRADE_LINK_ID, t(lang, 'upgrade.byLink'), ButtonStyle.Primary),
+        actionButton(UPGRADE_FILE_ID, t(lang, 'upgrade.byFile'), ButtonStyle.Secondary),
+        cancelButton(lang),
+      ),
+    ],
+  });
+}
+
+// Step 2 for a file: the site has the form, so the bot points there.
+function fileSpec(lang) {
+  return {
+    lang,
+    image: 'sites',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'upgrade.fileTitle'),
+        intro: t(lang, 'upgrade.fileIntro'),
+        sections: [section(stepLine(lang, 2, 4), t(lang, 'upgrade.fileLine'))],
+      }),
+    ],
+    buttons: [
+      buttonRow(
+        linkButton(t(lang, 'upgrade.fileButton'), `${config.siteUrl}/upgrade`),
+        actionButton(UPGRADE_LINK_ID, `${S.arrow} ${t(lang, 'upgrade.byLink')}`, ButtonStyle.Primary),
+      ),
+      buttonRow(cancelButton(lang)),
+    ],
+  };
+}
+
+// Step 3: the strength the site offers.
+function strengthSpec(lang) {
+  return choicePanel({
+    lang,
+    title: t(lang, 'upgrade.strengthTitle'),
+    intro: t(lang, 'upgrade.strengthIntro'),
+    rows: [row(t(lang, 'flow.hint'), t(lang, 'upgrade.strengthHint'))],
+    select: selectMenu(
+      PICK_ID,
+      t(lang, 'flow.pick'),
+      STRENGTHS.map((key) => ({ label: t(lang, `upgrade.${key}`), value: key, description: t(lang, `upgrade.${key}Line`) })),
+    ),
+    buttons: [buttonRow(actionButton(UPGRADE_LINK_ID, `${S.arrow} ${t(lang, 'flow.back')}`, ButtonStyle.Secondary), cancelButton(lang))],
+    picture: 'sites',
+    ephemeral: true,
+    footer: stepLine(lang, 3, 4),
+  });
+}
+
+// Step 4: the confirm. It names the link, the strength and the job.
+export function upgradeConfirmSpec(lang, url, strength) {
+  const line = t(lang, 'upgrade.confirmLine', { url, strength: t(lang, `upgrade.${strength}`) });
+  return {
+    lang,
+    image: 'sites',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'upgrade.confirmTitle'),
+        intro: t(lang, 'upgrade.confirmName'),
+        sections: [section(t(lang, 'upgrade.result'), line), section(stepLine(lang, 4, 4), url)],
+      }),
+    ],
+    buttons: [
+      buttonRow(
+        actionButton(UPGRADE_START_ID, t(lang, 'upgrade.confirmButton'), ButtonStyle.Danger),
+        actionButton(UPGRADE_STRENGTH_ID, `${S.arrow} ${t(lang, 'flow.back')}`, ButtonStyle.Secondary),
+        cancelButton(lang),
+      ),
+    ],
+  };
+}
+
+// The card that comes back from the upgrade function.
+export function upgradeCard(lang, result = {}) {
+  const buttons = [];
+  if (result.resultUrl) buttons.push(linkButton(t(lang, 'upgrade.result'), result.resultUrl));
+  if (result.codeUrl) buttons.push(linkButton(t(lang, 'upgrade.code'), result.codeUrl));
+  buttons.push(actionButton(UPGRADE_AGAIN_ID, t(lang, 'upgrade.again'), ButtonStyle.Primary));
+  return {
+    lang,
+    image: 'profile',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(lang, 'upgrade.doneTitle'),
+        intro: t(lang, 'upgrade.doneIntro'),
+        sections: [
+          section(t(lang, 'upgrade.before'), String(Number(result.before ?? 0))),
+          section(t(lang, 'upgrade.after'), String(Number(result.after ?? 0))),
+          section(t(lang, 'upgrade.facts'), String(Number(result.facts ?? 0))),
+          section(t(lang, 'upgrade.pictures'), String(Number(result.pictures ?? 0))),
+          section(t(lang, 'upgrade.result'), result.resultUrl || t(lang, 'common.none')),
+        ],
+      }),
+    ],
+    buttons: [buttonRow(...buttons)],
+  };
+}
+
+// Runs the upgrade with the answers the flow already has.
+export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
+  const state = getState(interaction);
+  const answers = state?.answers ?? {};
+  if (!answers.url || !answers.strength) {
+    return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
+  }
+  setState(interaction, { ...state, flow: 'upgrade', step: 5, answers });
+
+  const wait = workingSpec(lang, t(lang, 'build.buildingTitle'), t(lang, 'build.buildingIntro'));
+  if (interaction.deferred || interaction.replied) await interaction.editReply(buildPanelPayload(wait, 0, null));
+  else await replyPanel(interaction, wait);
+
+  const result = await site.upgrade({
+    url: answers.url,
+    strength: answers.strength,
+    discordId: interaction.user?.id ?? '',
+    discordName: interaction.user?.username ?? '',
+  });
+
+  const spec = result.ok
+    ? upgradeCard(lang, result)
+    : failedSpec(lang, t(lang, 'upgrade.failed'), reasonLine(lang, result), UPGRADE_RETRY_ID, t(lang, 'upgrade.retry'));
+  if (result.ok) dropState(interaction);
+  await interaction.editReply(buildPanelPayload(spec, 0, null));
   return true;
 }
 
@@ -340,7 +662,7 @@ export function pickedSpec(lang, { name, value, view }) {
 
 // ------------------------------------------------------------------ routing
 
-export async function handleFlow(interaction, { store = null, client = null } = {}) {
+export async function handleFlow(interaction, { store = null, client = null, site = siteApi } = {}) {
   const id = String(interaction.customId ?? '');
   if (!id.startsWith('flow:')) return false;
   const lang = (interaction.guildId && store?.language?.(interaction.guildId)) || config.defaultLanguage || 'en';
@@ -392,6 +714,48 @@ export async function handleFlow(interaction, { store = null, client = null } = 
       );
       return true;
     }
+    // v1.15.0: /build and /upgrade answer their own buttons.
+    if (id === UPGRADE_LINK_ID) {
+      const { modal } = inputModal(lang, {
+        name: 'upgrade:url',
+        title: modalTitle(lang, 2, 4, t(lang, 'upgrade.urlTitle')),
+        label: t(lang, 'upgrade.urlLabel'),
+        hint: t(lang, 'upgrade.urlHint'),
+        placeholder: t(lang, 'upgrade.urlPlaceholder'),
+        max: 500,
+      });
+      await interaction.showModal(modal);
+      return true;
+    }
+    if (id === UPGRADE_FILE_ID) {
+      setState(interaction, { flow: 'upgrade', step: 2, answers: state?.answers ?? {} });
+      await replyPanel(interaction, fileSpec(lang));
+      return true;
+    }
+    if (id === UPGRADE_STRENGTH_ID) {
+      await replyPanel(interaction, strengthSpec(lang));
+      return true;
+    }
+    if (id === UPGRADE_START_ID) {
+      await runUpgrade(interaction, { lang, site });
+      return true;
+    }
+    if (id === UPGRADE_AGAIN_ID) {
+      await startUpgrade(interaction, { lang });
+      return true;
+    }
+    if (id === UPGRADE_RETRY_ID) {
+      await runUpgrade(interaction, { lang, site });
+      return true;
+    }
+    if (id === BUILD_AGAIN_ID) {
+      await startBuild(interaction, { lang });
+      return true;
+    }
+    if (id === BUILD_RETRY_ID) {
+      await runBuild(interaction, { lang, site });
+      return true;
+    }
     return false;
   }
 
@@ -401,9 +765,50 @@ export async function handleFlow(interaction, { store = null, client = null } = 
       return true;
     }
     const value = String(interaction.values?.[0] ?? '');
-    state.picked = value;
-    setState(interaction, state);
-    await updatePanel(interaction, pickedSpec(lang, { name: state.flow, value, view: state.view }));
+
+    // A site or a build from a long list.
+    if (state.flow === 'my-sites' || state.flow === 'my-builds') {
+      state.picked = value;
+      setState(interaction, state);
+      await updatePanel(interaction, pickedSpec(lang, { name: state.flow, value, view: state.view }));
+      return true;
+    }
+
+    // /build: the style, then one line about the business.
+    if (state.flow === 'build' && Number(state.step) === 1) {
+      state.answers = { ...(state.answers ?? {}), style: value };
+      state.step = 2;
+      setState(interaction, state);
+      const { modal } = inputModal(lang, {
+        name: 'build:about',
+        title: modalTitle(lang, 2, 3, t(lang, 'build.aboutTitle')),
+        label: t(lang, 'build.aboutLabel'),
+        hint: t(lang, 'build.aboutHint'),
+        placeholder: t(lang, 'build.aboutPlaceholder'),
+        max: 200,
+      });
+      await interaction.showModal(modal);
+      return true;
+    }
+
+    // /build: the language, then the build itself.
+    if (state.flow === 'build' && Number(state.step) === 3) {
+      state.answers = { ...(state.answers ?? {}), language: value };
+      state.step = 4;
+      setState(interaction, state);
+      return runBuild(interaction, { lang, site });
+    }
+
+    // /upgrade: the strength, then the confirm.
+    if (state.flow === 'upgrade' && Number(state.step) === 3) {
+      state.answers = { ...(state.answers ?? {}), strength: value };
+      state.step = 4;
+      setState(interaction, state);
+      await updatePanel(interaction, upgradeConfirmSpec(lang, state.answers.url, value));
+      return true;
+    }
+
+    await replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired'), { cancel: false }));
     return true;
   }
 
@@ -429,6 +834,33 @@ export async function handleFlow(interaction, { store = null, client = null } = 
       }
       dropState(interaction);
       await unlinkFlow(interaction, { lang, store });
+      return true;
+    }
+
+    // v1.15.0: the one line about the business, then the language.
+    if (id === `${MODAL_ID}:build:about`) {
+      if (!value) {
+        await replyPanel(interaction, errorSpec(lang, t(lang, 'build.aboutHint'), { back: true }));
+        return true;
+      }
+      const answers = { ...(state?.answers ?? {}), about: value.slice(0, 200) };
+      setState(interaction, { flow: 'build', step: 3, answers });
+      await replyPanel(interaction, languageSpec(lang));
+      return true;
+    }
+
+    // The link of an upgrade. It must start with http.
+    if (id === `${MODAL_ID}:upgrade:url`) {
+      if (!/^https?:\/\//i.test(value)) {
+        await replyPanel(
+          interaction,
+          failedSpec(lang, t(lang, 'upgrade.failed'), t(lang, 'upgrade.badUrl'), UPGRADE_LINK_ID, t(lang, 'upgrade.byLink')),
+        );
+        return true;
+      }
+      const answers = { ...(state?.answers ?? {}), url: value.slice(0, 500) };
+      setState(interaction, { flow: 'upgrade', step: 3, answers });
+      await replyPanel(interaction, strengthSpec(lang));
       return true;
     }
   }
