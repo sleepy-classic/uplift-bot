@@ -46,6 +46,7 @@ import { handleWallButton } from './wall.js';
 import { GUESS_MODAL, guessModal, guessPayload, nextRound, revealRound, submitGuess } from './guess.js';
 import { statsPanelSpec } from './live-stats.js';
 import { feedbackStatsPage, readStats, styleVoteSpec } from '../commands/live.js';
+import { LINK_MODAL, LINK_OPEN_MODAL, linkModal, linkWithCode, showLinkHint, showMyBuilds, showMySites } from './link.js';
 import { logError } from '../logger.js';
 
 const E = MessageFlags.Ephemeral;
@@ -119,6 +120,23 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id.startsWith('profile:')) {
       await profileButton(interaction, { lang, store, id });
+      return true;
+    }
+    // v1.11.0: the account of the member. The same flow as /link.
+    if (id === 'link:start') {
+      await showLinkHint(interaction, { lang });
+      return true;
+    }
+    if (id === LINK_OPEN_MODAL) {
+      await interaction.showModal(linkModal(lang));
+      return true;
+    }
+    if (id === 'link:sites') {
+      await showMySites(interaction, { lang, store });
+      return true;
+    }
+    if (id === 'link:builds') {
+      await showMyBuilds(interaction, { lang, store });
       return true;
     }
     if (id.startsWith('roadmap:vote:')) {
@@ -234,6 +252,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
   }
 
   if (interaction.isModalSubmit?.()) {
+    if (id === LINK_MODAL) {
+      // The code is read once, sent once, and never kept.
+      await linkWithCode(interaction, { lang, store, code: interaction.fields.getTextInputValue('code') });
+      return true;
+    }
     if (id.startsWith(`${TICKET_REASON_MODAL}:`)) {
       await closeWithReason(interaction, { lang, store });
       return true;
@@ -650,6 +673,7 @@ async function profileButton(interaction, { lang, store, id }) {
     topCommands: [],
     guildCreated: guild.createdTimestamp,
     targetId: member.id,
+    linked: store.isLinked(guild.id, member.id),
   });
   await interaction.update(buildPanelPayload(spec, 0, null));
 }
