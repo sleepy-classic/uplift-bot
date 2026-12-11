@@ -1,0 +1,90 @@
+diff --git a/test/piece22.test.js b/test/piece22.test.js
+index 1114db5..41da179 100644
+--- a/test/piece22.test.js
++++ b/test/piece22.test.js
+@@ -1,2 +1,2 @@
+-// Piece 22 (v1.24.0): the top idea, the room average and both languages.
++// Piece 22 (v1.25.0): the top idea, the room average and both languages.
+ import test from 'node:test';
+@@ -29,4 +29,4 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
+ 
+-test('v1.24.0, 81 commands and one more option on /digest', () => {
+-  assert.equal(VERSION, '1.24.0');
++test('v1.25.0, 81 commands and one more option on /digest', () => {
++  assert.equal(VERSION, '1.25.0');
+   assert.equal(payloads.size, 81);
+@@ -81,3 +81,3 @@ test('English and German carry the same keys, and both show the card', () => {
+     assert.ok(payload.components?.length > 0, `${lang}: no container`);
+-    assert.match(JSON.stringify(payload), /v1\.24\.0/, `${lang}: no version`);
++    assert.match(JSON.stringify(payload), /v1\.25\.0/, `${lang}: no version`);
+   }
+diff --git a/test/piece23.test.js b/test/piece23.test.js
+index f9f1750..65b6ab9 100644
+--- a/test/piece23.test.js
++++ b/test/piece23.test.js
+@@ -1,2 +1,2 @@
+-// Piece 23 (v1.24.0): the four groups in order, and a failed read.
++// Piece 23 (v1.25.0): the four groups in order, and a failed read.
+ import test from 'node:test';
+@@ -21,3 +21,3 @@ function cache() {
+     ],
+-    pulls: [{ number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' }],
++    pulls: [{ number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' }],
+   };
+@@ -29,4 +29,4 @@ function text(payload) {
+ 
+-test('v1.24.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.24.0');
++test('v1.25.0 and 81 commands', () => {
++  assert.equal(VERSION, '1.25.0');
+   assert.equal(payloads.size, 81);
+@@ -50,3 +50,3 @@ test('the four groups keep their order, and so does the card', () => {
+   const body = text(roadmapLivePayload('en', cache()));
+-  for (const line of ['#7 The next thing', '#12 v1.24.0', '#8 A question for the owner', '#9 A planned thing']) {
++  for (const line of ['#7 The next thing', '#12 v1.25.0', '#8 A question for the owner', '#9 A planned thing']) {
+     assert.ok(body.includes(line), `${line} is missing`);
+@@ -100,3 +100,3 @@ test('with no copy at all the card says so, and never shows an empty list', asyn
+ test('a version is read from the title, or nothing is', () => {
+-  assert.equal(versionOf('v1.24.0 part 4: the wall'), '1.24.0');
++  assert.equal(versionOf('v1.25.0 part 4: the wall'), '1.25.0');
+   assert.equal(versionOf('Fix the wall'), null);
+diff --git a/test/piece24.test.js b/test/piece24.test.js
+index e44067c..aca8476 100644
+--- a/test/piece24.test.js
++++ b/test/piece24.test.js
+@@ -1,2 +1,2 @@
+-// Piece 24 (v1.24.0): a PR with no version, and the quiet card for #roadmap.
++// Piece 24 (v1.25.0): a PR with no version, and the quiet card for #roadmap.
+ import test from 'node:test';
+@@ -42,3 +42,3 @@ test('a pull request with no version in its title shows its label, or nothing',
+   assert.match(roadmapLine({ number: 5, title: 'Fix the roof', labels: ['bug'], version: null }), /#5 Fix the roof.*bug/);
+-  assert.match(roadmapLine({ number: 6, title: 'v1.24.0: the wall', labels: [], version: '1.24.0' }), /v1\.24\.0/);
++  assert.match(roadmapLine({ number: 6, title: 'v1.25.0: the wall', labels: [], version: '1.25.0' }), /v1\.25\.0/);
+ });
+@@ -49,3 +49,3 @@ test('the quiet card posts nothing when the list has not changed', async () => {
+   const list = cache([
+-    { number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' },
++    { number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' },
+     { number: 13, title: 'Fix a small thing', labels: [], version: null },
+@@ -63,4 +63,4 @@ test('the quiet card posts nothing when the list has not changed', async () => {
+   const changed = cache([
+-    { number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' },
+-    { number: 14, title: 'v1.24.0: another thing', labels: [], version: '1.24.0' },
++    { number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' },
++    { number: 14, title: 'v1.25.0: another thing', labels: [], version: '1.25.0' },
+   ]);
+diff --git a/test/piece25.test.js b/test/piece25.test.js
+index e624ba8..6eb3886 100644
+--- a/test/piece25.test.js
++++ b/test/piece25.test.js
+@@ -1,2 +1,2 @@
+-// Piece 25 (v1.24.0): the picture rules of /ask: size, type, and no words.
++// Piece 25 (v1.25.0): the picture rules of /ask: size, type, and no words.
+ import test from 'node:test';
+@@ -13,4 +13,4 @@ const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array
+ 
+-test('v1.24.0, 81 commands and the picture option on /ask', () => {
+-  assert.equal(VERSION, '1.24.0');
++test('v1.25.0, 81 commands and the picture option on /ask', () => {
++  assert.equal(VERSION, '1.25.0');
+   assert.equal(payloads.size, 81);
