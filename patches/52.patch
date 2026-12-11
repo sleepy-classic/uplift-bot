@@ -1,0 +1,109 @@
+diff --git a/src/i18n/de.part21.js b/src/i18n/de.part21.js
+new file mode 100644
+index 0000000..56e320a
+--- /dev/null
++++ b/src/i18n/de.part21.js
+@@ -0,0 +1,35 @@
++// German texts, part 21 (v1.22.0): die Roadmap folgt dem Repo.
++export default {
++  roadmap: {
++    live: {
++      intro: 'Die Liste aus dem Repo.',
++      stale: 'Ich konnte die Liste gerade nicht lesen. Das ist die letzte gute Kopie, gelesen vor {when}.',
++      noCopy: 'Ich kann die Liste gerade nicht lesen. Nichts hier wäre echt, also zeige ich nichts.',
++      empty: '-',
++      more: 'Mehr zeigen',
++      next: 'In der nächsten Version',
++      building: 'Wird gerade gebaut',
++      owner: 'Wartet auf dich',
++      planned: 'Geplant',
++      plannedCount: 'Geplant ({shown} von {total})',
++      buildingIntro: 'Die offenen Pull Requests im Repo.',
++      posted: 'Die Liste "Wird gerade gebaut" ist in #roadmap.',
++      unchanged: 'Die Liste hat sich nicht geändert. Ich habe nichts gepostet.',
++      emptyList: 'Kein offener Pull Request. Ich habe nichts gepostet.',
++      noChannel: 'Kein Raum `#roadmap`: die Karte konnte nicht raus.',
++      noCopyPost: 'Ich habe noch keine Kopie der Liste. Ich habe nichts gepostet.',
++    },
++  },
++  release: {
++    items: {
++      v1220: {
++        l1: 'Der Bot liest alle zehn Minuten die offenen Issues und Pull Requests des Shop-Repos und behält eine kleine Kopie.',
++        l2: '`/roadmap` zeigt "In der nächsten Version", "Wird gerade gebaut", "Wartet auf dich" und "Geplant", direkt aus dieser Kopie.',
++        l3: 'Wenn das Lesen scheitert, behält die Karte die letzte gute Kopie und sagt, wann sie zuletzt gelesen wurde. Ohne Kopie sagt sie, dass die Liste gerade nicht lesbar ist.',
++        l4: 'Eine neue Option an `/announce` postet die Liste "Wird gerade gebaut" in #roadmap. Sie postet nichts, wenn die Liste sich nicht geändert hat.',
++        l5: 'Jede Zeile ist die Nummer, ein kurzer Titel und das Label oder die Version. "Geplant" zeigt zehn Zeilen und einen Knopf für mehr.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index c6c0d5c..e8b7aaf 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -22,2 +22,3 @@ import part19 from './en.part19.js';
+ import part20 from './en.part20.js';
++import part21 from './en.part21.js';
+ 
+@@ -35,3 +36,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/en.part21.js b/src/i18n/en.part21.js
+new file mode 100644
+index 0000000..5c50ce6
+--- /dev/null
++++ b/src/i18n/en.part21.js
+@@ -0,0 +1,35 @@
++// English texts, part 21 (v1.22.0): the roadmap follows the repo.
++export default {
++  roadmap: {
++    live: {
++      intro: 'The list from the repo.',
++      stale: 'I could not read the list just now. This is the last good copy, read {when} ago.',
++      noCopy: 'I cannot read the list right now. Nothing here would be real, so I show nothing.',
++      empty: '-',
++      more: 'Show more',
++      next: 'In the next version',
++      building: 'Being built now',
++      owner: 'Waiting for you',
++      planned: 'Planned',
++      plannedCount: 'Planned ({shown} of {total})',
++      buildingIntro: 'The open pull requests in the repo.',
++      posted: 'The "Being built now" list is in #roadmap.',
++      unchanged: 'The list has not changed. I posted nothing.',
++      emptyList: 'No open pull request. I posted nothing.',
++      noChannel: 'No `#roadmap` room: the card could not go out.',
++      noCopyPost: 'I have no copy of the list yet. I posted nothing.',
++    },
++  },
++  release: {
++    items: {
++      v1220: {
++        l1: 'The bot reads the open issues and the open pull requests of the shop repo every ten minutes and keeps a small copy.',
++        l2: '`/roadmap` shows "In the next version", "Being built now", "Waiting for you" and "Planned", straight from that copy.',
++        l3: 'When the read fails, the card keeps the last good copy and says when it was last read. With no copy it says the list cannot be read right now.',
++        l4: 'A new option on `/announce` posts the "Being built now" list in #roadmap. It posts nothing when the list has not changed.',
++        l5: 'Every line is the number, a short title, and the label or the version. "Planned" shows ten lines and a button for more.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index 89c9008..bdcee6f 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -8,3 +8,3 @@ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.21.0';
++export const VERSION = '1.22.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+@@ -71,3 +71,3 @@ export function header(text) {
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.21.0 · Page 1 of 2 ·
++// · Uplift · v1.22.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
