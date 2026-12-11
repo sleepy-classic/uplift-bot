@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.15.0 — 2026-12-11
+
+- `/build` makes a site here: one of the 11 styles, one line about the business, then the language. The card shows the name, the style, the pages, a preview link and the zip.
+- `/upgrade` takes a link, or sends you to the site for a file, then the strength, then a confirm that names the link and spends one job.
+- Both use the shared flow: a choice first, a modal with one line, Cancel on every step, and a gold card at the end.
+- A failure is one clear line with the reason the site gave, and a Retry button. Without a site key the commands say so and never crash.
+- The command count is 81.
+
 ## 1.14.0 — 2026-12-11
 
 - One shared flow for the commands that need input: a choice first, then one short line, then the card.
