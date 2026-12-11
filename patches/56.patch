@@ -1,0 +1,131 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index edc1dd1..eb545e6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,2 +6,11 @@ bot follows.
+ 
++## 1.23.0 — 2026-12-11
++
++- `/ask` takes one picture: png, jpg or webp, 8 MB at most. The bot reads the size and the type first and says in one line what is allowed.
++- With a picture, the answer is about the words and the picture together. A picture with no words gets a short answer and one question.
++- The picture is used for that one answer. Nothing writes it to disk.
++- The card in the ticket says "Picture attached" and carries a small copy, so staff see what the member saw.
++- The answer prompt calls the picture "a customer picture". The bot never repeats private text from a picture, and never a phone number or an email address.
++- The command count stays 81.
++
+ ## 1.22.0 — 2026-12-11
+diff --git a/package-lock.json b/package-lock.json
+index 2fda0a8..c7c897a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.22.0",
++  "version": "1.23.0",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "uplift-bot",
+-      "version": "1.22.0",
++      "version": "1.23.0",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index 7ead2f0..b81921d 100644
+--- a/package.json
++++ b/package.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.22.0",
++  "version": "1.23.0",
+   "private": true,
+diff --git a/src/commands/assistant.js b/src/commands/assistant.js
+index 0ea01c6..dd5ea0b 100644
+--- a/src/commands/assistant.js
++++ b/src/commands/assistant.js
+@@ -1,2 +1,2 @@
+-// /ask: one private question for the Uplift assistant.
++// /ask: one private question for the Uplift assistant, with one picture or not.
+ // /assistant-stats: what the assistant did today. Staff only.
+@@ -9,2 +9,3 @@ import { page, replyPanel } from '../ui/panel.js';
+ import { answerSpec, askAssistant, intentOf, statsSpec } from '../features/assistant.js';
++import { PICTURE_OPTION, checkPicture, failedText, readPicture, rejectText } from '../features/ask-picture.js';
+ import { rememberAnswer, recordAnswer, withVotes, voteStats } from '../features/answer-votes.js';
+@@ -13,2 +14,12 @@ const E = MessageFlags.Ephemeral;
+ 
++// One short line, no vote row and no further action.
++function oneLine(interaction, lang, intro) {
++  return replyPanel(interaction, {
++    lang,
++    image: 'support',
++    ephemeral: true,
++    pages: [page({ title: t(lang, 'assistant.title'), intro, sections: [] })],
++  });
++}
++
+ async function ask(interaction, { lang, store }) {
+@@ -17,5 +28,19 @@ async function ask(interaction, { lang, store }) {
+ 
+-  const question = interaction.options.getString('question', true);
++  const question = interaction.options.getString('question') ?? '';
++  const attachment = interaction.options.getAttachment?.(PICTURE_OPTION) ?? null;
++
++  // v1.23.0: the size and the type come first. A bad picture gets one line.
++  let picture = null;
++  if (attachment) {
++    const checked = checkPicture(attachment);
++    if (!checked.ok) return oneLine(interaction, lang, rejectText(lang));
++    const loaded = await readPicture(attachment);
++    if (!loaded.ok) return oneLine(interaction, lang, failedText(lang));
++    // Memory only: the model sees these bytes once, and nothing writes them to disk.
++    picture = { name: loaded.name, mime: loaded.mime, data: loaded.data };
++  }
++
+   const result = await askAssistant({
+     question,
++    picture,
+     lang,
+@@ -31,3 +56,7 @@ async function ask(interaction, { lang, store }) {
+     kind: 'assistant',
+-    data: { lang: result.lang, transcript: `You asked: ${question}\n\nUplift assistant: ${result.text}` },
++    data: {
++      lang: result.lang,
++      transcript: `You asked: ${question.trim() || t(result.lang, 'ask.picture.attached')}\n\nUplift assistant: ${result.text}`,
++      picture,
++    },
+     render: () => ({}),
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 3246ee4..43e6882 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.22.0';
++export const VERSION = '1.23.0';
+ 
+@@ -457,10 +457,19 @@ export const builders = [
+   // ------------------------------------------------------- v1.7.0 the assistant
+-  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.').addStringOption((option) =>
+-    option
+-      .setName('question')
+-      .setDescription('Your question about Uplift or your site.')
+-      .setDescriptionLocalizations({ de: 'Deine Frage zu Uplift oder deiner Seite.' })
+-      .setRequired(true)
+-      .setMaxLength(500),
+-  ),
++  // v1.23.0: one picture is allowed, so the question can be left out.
++  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.')
++    .addStringOption((option) =>
++      option
++        .setName('question')
++        .setDescription('Your question about Uplift or your site.')
++        .setDescriptionLocalizations({ de: 'Deine Frage zu Uplift oder deiner Seite.' })
++        .setRequired(false)
++        .setMaxLength(500),
++    )
++    .addAttachmentOption((option) =>
++      option
++        .setName('picture')
++        .setDescription('One picture: png, jpg or webp, 8 MB at most. Optional.')
++        .setDescriptionLocalizations({ de: 'Ein Bild: png, jpg oder webp, höchstens 8 MB. Optional.' })
++        .setRequired(false),
++    ),
+   base(
