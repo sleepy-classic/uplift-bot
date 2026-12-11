@@ -2,12 +2,6 @@ diff --git a/README.md b/README.md
 index 5376fe9..34297b6 100644
 --- a/README.md
 +++ b/README.md
-@@ -27,3 +27,5 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
- | Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
- 
-+`/help` is the 81st: it is registered and works, but no list shows it.
-+
- ## Score by DM
 @@ -83,3 +84,39 @@ The tests use a fake guild and a fake model. They never contact Discord and neve
  
 -The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY`, `SUPABASE_ANON_KEY` and `UPL_BOT_KEY` from the environment. `UPL_BOT_KEY` is the bot-only key of the account link function; without it `/link` says that linking is not set up and every other command keeps working. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
@@ -48,6 +42,7 @@ index 5376fe9..34297b6 100644
 +2. Every part is checked with `git apply --check` against a clean tree before the push, and against a fresh clone after it.
 +3. `.github/workflows/apply-patch.yml` runs on a push that touches `patches/[0-9]*.patch`: it applies every numbered patch that still fits, runs `npm ci`, `npm test` and `npm run dry`, then commits as `Apply the patches in patches/ (v<version>)`.
 +4. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`; `CHANGELOG.md` gets one section, and the changelog card reads it.
+ 
 @@ -87,3 +124,3 @@ The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI
  
 -Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.12.0`. Content cards are gold, a pass is green, an error is red.
@@ -58,6 +53,12 @@ index 5376fe9..34297b6 100644
 -`/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button. `/help` is still registered as a hidden alias. `/profile` shows the member's gold card: joined date, linked Uplift account, the counts of sites and builds and the badges. The six badges come from real data only (early member, first site, first build, linked account, server booster, ten sites) and are kept in `DATA_DIR`.
 +`/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button. `/help` is the command list: the same group menu, one card per group, two cards for a long group, and the example under every command. `/profile` shows the member's gold card: joined date, linked Uplift account, the counts of sites and builds and the badges. The six badges come from real data only (early member, first site, first build, linked account, server booster, ten sites) and are kept in `DATA_DIR`.
  
+@@ -27,3 +27,5 @@
+ | Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
+ 
++`/help` is the 81st: it is registered and works, but no list shows it.
++
+ ## Score by DM
 diff --git a/package-lock.json b/package-lock.json
 index c7c897a..14dc83a 100644
 --- a/package-lock.json
