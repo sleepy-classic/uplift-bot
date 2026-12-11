@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.13.0 — 2026-12-11
+
+- A ticket starts with a category: apply for something, need help, bug, billing, idea or other.
+- Three short steps in a row: what you want, the details, then an optional link. Every step says where it is and has a Cancel.
+- One gold card at the top of the room: category with its icon, requester, what, details, link and the time in Berlin.
+- The team claims a ticket, closes it with one of three reasons, and reopens it while the room is open.
+- Every ticket is logged in `DATA_DIR`, so the count per category can be read later. `/ticket-stats` shows the last ten.
+- The person who opened the ticket gets a thank-you panel with the number, and a DM with the reason when the team closes it.
+
 ## 1.12.0 — 2026-12-11
 
 - Every panel and every embed is gold on ink glass: one accent colour, a soft gold rule and `Uplift · v1.12.0` in the footer.
