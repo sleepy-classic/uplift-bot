@@ -525,6 +525,41 @@ export function createStore({ dir = './data', memory = false } = {}) {
       return { ok: true, count: table[key].length };
     },
 
+    // ------------------------------------------------------ v1.11.0 the link
+    // One line per linked member: the name on the site and the number of sites.
+    // The code is never written here; only the answer of a good exchange.
+    links(guildId) {
+      const entry = guild(guildId);
+      entry.meta.links ??= {};
+      return entry.meta.links;
+    },
+    linkOf(guildId, userId) {
+      return this.links(guildId)[String(userId)] ?? null;
+    },
+    isLinked(guildId, userId) {
+      return Boolean(this.linkOf(guildId, userId));
+    },
+    setLink(guildId, userId, { name = '', sites = 0 } = {}) {
+      const table = this.links(guildId);
+      table[String(userId)] = {
+        name: String(name ?? '').slice(0, 80),
+        sites: Math.max(0, Number(sites) || 0),
+        at: Date.now(),
+      };
+      save();
+      return table[String(userId)];
+    },
+    clearLink(guildId, userId) {
+      const table = this.links(guildId);
+      const had = Boolean(table[String(userId)]);
+      delete table[String(userId)];
+      save();
+      return had;
+    },
+    linkedCount(guildId) {
+      return Object.keys(this.links(guildId)).length;
+    },
+
     // ------------------------------------------------------------ server reset
     rateMark(guildId, key, now = Date.now()) {
       guild(guildId).rate[String(key)] = now;
