@@ -177,6 +177,8 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         try {
           await command.execute(interaction, context);
         } catch (error) {
+          // v1.11.0: one short line for /health, then the usual log line.
+          stats.error?.(interaction.commandName, error);
           logError(`/${interaction.commandName}`, error);
           await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
         }
@@ -445,6 +447,6 @@ const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(pro
 if (isMain) {
   main().catch((error) => {
     logError('startup', error);
-    process.exit(1);
+    process.exitCode = 1;
   });
 }
