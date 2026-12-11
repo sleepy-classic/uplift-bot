@@ -1,90 +1,78 @@
-diff --git a/test/piece22.test.js b/test/piece22.test.js
-index 1114db5..41da179 100644
---- a/test/piece22.test.js
-+++ b/test/piece22.test.js
-@@ -1,2 +1,2 @@
--// Piece 22 (v1.24.0): the top idea, the room average and both languages.
-+// Piece 22 (v1.25.0): the top idea, the room average and both languages.
- import test from 'node:test';
-@@ -29,4 +29,4 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
+diff --git a/src/i18n/de.part27.js b/src/i18n/de.part27.js
+new file mode 100644
+index 0000000..a98d643
+--- /dev/null
++++ b/src/i18n/de.part27.js
+@@ -0,0 +1,51 @@
++// Deutsche Texte, Teil 27 (v1.26.0): belegte Antworten, Stimmen, Tickets, /answer.
++export default {
++  help: {
++    commands: {
++      answer: { example: '/answer words: Preis Wand Demo' },
++      unanswered: { example: '/unanswered', note: 'Nur Team. Die zehn neuesten "Nicht ganz"-Antworten, jede mit einem Knopf.' },
++    },
++  },
++  ask: {
++    unknown: 'Das steht nicht in dem, was ich weiß, also rate ich nicht. Ich kenne die Seiten der Website, die Preiszeile und die Befehle hier. Drück "Ticket öffnen", dann liest es ein Mensch.',
++    next: 'Nächster Schritt: frag noch einmal, oder öffne ein Ticket. Alles, was ich sage, kommt von {site}.',
++  },
++  answer: {
++    title: 'Was in der Datei steht',
++    intro: 'Die {count} nächsten Seiten, Wort für Wort zitiert. Ohne KI.',
++    wordsLabel: 'Deine Worte',
++  },
++  unanswered: {
++    title: 'Antworten, die nicht halfen',
++    intro: 'Die letzten {count} Fragen mit "Nicht ganz", neueste zuerst.',
++    when: 'Gedrückt {time}',
++    empty: 'Noch kein "Nicht ganz". Jede Antwort hat geholfen.',
++    notStaff: 'Nur das Team sieht die Antworten, die nicht halfen.',
++  },
++  assistant: {
++    vote: {
++      yes: 'Das half',
++      no: 'Nicht ganz',
++      human: 'Ticket öffnen',
++    },
++  },
++  ticket: {
++    priorQuestion: 'Was vorher gefragt wurde',
++    priorAnswer: 'Die Antwort darauf',
++    priorMessages: 'Die drei letzten Nachrichten',
++    roleMember: 'Mitglied',
++    roleAssistant: 'Uplift-Assistent',
++  },
++  release: {
++    items: {
++      v1260: {
++        l1: '`/ask` antwortet jetzt aus einer kleinen lokalen Datei mit den Seiten der Website und den Befehlen. Aus nichts anderem. Kein Preis, keine Zeit und kein Versprechen von woanders.',
++        l2: 'Eine Frage, die die Datei nicht beantwortet, bekommt eine klare Zeile und einen Ticket-Knopf. Der Bot rät nicht.',
++        l3: 'Jede Antwort endet mit zwei Knöpfen: "Das half" und "Nicht ganz". Ein Tipp, auf dem Server gezählt. "Nicht ganz" bietet "Ticket öffnen" an.',
++        l4: 'Das Ticket trägt, was vorher gefragt wurde: die Frage, die Antwort und die drei letzten Nachrichten.',
++        l5: '`/unanswered` zeigt dem Team die zehn neuesten "Nicht ganz"-Fragen, jede mit einem Knopf. `/answer <Worte>` zitiert die nächsten Seiten und nutzt keine KI.',
++        l6: 'Zwei Befehle sind neu, also ist die Zahl 83.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index 2ee45a3..d2a034c 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -28,2 +28,3 @@ import part25 from './en.part25.js';
+ import part26 from './en.part26.js';
++import part27 from './en.part27.js';
  
--test('v1.24.0, 81 commands and one more option on /digest', () => {
--  assert.equal(VERSION, '1.24.0');
-+test('v1.25.0, 81 commands and one more option on /digest', () => {
-+  assert.equal(VERSION, '1.25.0');
-   assert.equal(payloads.size, 81);
-@@ -81,3 +81,3 @@ test('English and German carry the same keys, and both show the card', () => {
-     assert.ok(payload.components?.length > 0, `${lang}: no container`);
--    assert.match(JSON.stringify(payload), /v1\.24\.0/, `${lang}: no version`);
-+    assert.match(JSON.stringify(payload), /v1\.25\.0/, `${lang}: no version`);
-   }
-diff --git a/test/piece23.test.js b/test/piece23.test.js
-index f9f1750..65b6ab9 100644
---- a/test/piece23.test.js
-+++ b/test/piece23.test.js
-@@ -1,2 +1,2 @@
--// Piece 23 (v1.24.0): the four groups in order, and a failed read.
-+// Piece 23 (v1.25.0): the four groups in order, and a failed read.
- import test from 'node:test';
-@@ -21,3 +21,3 @@ function cache() {
-     ],
--    pulls: [{ number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' }],
-+    pulls: [{ number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' }],
-   };
-@@ -29,4 +29,4 @@ function text(payload) {
+@@ -41,3 +42,3 @@ export { merge };
  
--test('v1.24.0 and 81 commands', () => {
--  assert.equal(VERSION, '1.24.0');
-+test('v1.25.0 and 81 commands', () => {
-+  assert.equal(VERSION, '1.25.0');
-   assert.equal(payloads.size, 81);
-@@ -50,3 +50,3 @@ test('the four groups keep their order, and so does the card', () => {
-   const body = text(roadmapLivePayload('en', cache()));
--  for (const line of ['#7 The next thing', '#12 v1.24.0', '#8 A question for the owner', '#9 A planned thing']) {
-+  for (const line of ['#7 The next thing', '#12 v1.25.0', '#8 A question for the owner', '#9 A planned thing']) {
-     assert.ok(body.includes(line), `${line} is missing`);
-@@ -100,3 +100,3 @@ test('with no copy at all the card says so, and never shows an empty list', asyn
- test('a version is read from the title, or nothing is', () => {
--  assert.equal(versionOf('v1.24.0 part 4: the wall'), '1.24.0');
-+  assert.equal(versionOf('v1.25.0 part 4: the wall'), '1.25.0');
-   assert.equal(versionOf('Fix the wall'), null);
-diff --git a/test/piece24.test.js b/test/piece24.test.js
-index e44067c..aca8476 100644
---- a/test/piece24.test.js
-+++ b/test/piece24.test.js
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/en.part26.js b/src/i18n/en.part26.js
+index 0db3999..f8e29de 100644
+--- a/src/i18n/en.part26.js
++++ b/src/i18n/en.part26.js
 @@ -1,2 +1,2 @@
--// Piece 24 (v1.24.0): a PR with no version, and the quiet card for #roadmap.
-+// Piece 24 (v1.25.0): a PR with no version, and the quiet card for #roadmap.
- import test from 'node:test';
-@@ -42,3 +42,3 @@ test('a pull request with no version in its title shows its label, or nothing',
-   assert.match(roadmapLine({ number: 5, title: 'Fix the roof', labels: ['bug'], version: null }), /#5 Fix the roof.*bug/);
--  assert.match(roadmapLine({ number: 6, title: 'v1.24.0: the wall', labels: [], version: '1.24.0' }), /v1\.24\.0/);
-+  assert.match(roadmapLine({ number: 6, title: 'v1.25.0: the wall', labels: [], version: '1.25.0' }), /v1\.25\.0/);
- });
-@@ -49,3 +49,3 @@ test('the quiet card posts nothing when the list has not changed', async () => {
-   const list = cache([
--    { number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' },
-+    { number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' },
-     { number: 13, title: 'Fix a small thing', labels: [], version: null },
-@@ -63,4 +63,4 @@ test('the quiet card posts nothing when the list has not changed', async () => {
-   const changed = cache([
--    { number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' },
--    { number: 14, title: 'v1.24.0: another thing', labels: [], version: '1.24.0' },
-+    { number: 12, title: 'v1.25.0: the new wall', labels: [], version: '1.25.0' },
-+    { number: 14, title: 'v1.25.0: another thing', labels: [], version: '1.25.0' },
-   ]);
-diff --git a/test/piece25.test.js b/test/piece25.test.js
-index e624ba8..6eb3886 100644
---- a/test/piece25.test.js
-+++ b/test/piece25.test.js
-@@ -1,2 +1,2 @@
--// Piece 25 (v1.24.0): the picture rules of /ask: size, type, and no words.
-+// Piece 25 (v1.25.0): the picture rules of /ask: size, type, and no words.
- import test from 'node:test';
-@@ -13,4 +13,4 @@ const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array
- 
--test('v1.24.0, 81 commands and the picture option on /ask', () => {
--  assert.equal(VERSION, '1.24.0');
-+test('v1.25.0, 81 commands and the picture option on /ask', () => {
-+  assert.equal(VERSION, '1.25.0');
-   assert.equal(payloads.size, 81);
+-// English texts, part 26 (v1.25.0): the one look, the four cards and its buttons.
++// English texts, part 26 (v1.26.0): the one look, the four cards and its buttons.
+ export default {
