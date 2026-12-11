@@ -53,7 +53,8 @@ diff --git a/src/commands/definitions.js b/src/commands/definitions.js
 index 0b6ab50..858b4ca 100644
 --- a/src/commands/definitions.js
 +++ b/src/commands/definitions.js
-@@ -4,7 +4,7 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+@@ -4,7 +4,7 @@
+ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
  
  export const POLL_MAX_OPTIONS = 5;
 -export const VERSION = '1.20.0';
