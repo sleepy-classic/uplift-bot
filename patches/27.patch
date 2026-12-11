@@ -1,0 +1,90 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index df82e2a..0f9397c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
+ `#changelog` once, on the first start of that version. Edit the words here; the
+ bot follows.
+ 
++## 1.20.0 — 2026-12-11
++
++- A member drops a link in `#show-your-site` and the bot checks it by itself, in a private thread under the message.
++- The card shows the score out of 100, the failing checks with one short fix line each, and two buttons: "Upgrade it on the site" and "Full audit".
++- One check per link per 24 hours. A repeat answers with the last score and when the check can run again.
++- A message with no link, a link that is not http, a bot or a staff member: no thread, no answer. A failed check gets one honest line, never a score that was not measured.
++- A "Remove" button deletes the thread. Only the member who posted the link or staff can press it.
++- The stats card and `/stats` count the checks from the room this week. The command count stays 81.
++
+ ## 1.19.0 — 2026-12-11
+ 
+ - Every `/ask` answer and every `/support` answer carries three quiet buttons: "Yes, it helped", "Not quite" and "Get a human".
+diff --git a/package-lock.json b/package-lock.json
+index d731000..3aef5bb 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.19.0",
++  "version": "1.20.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "uplift-bot",
+-      "version": "1.19.0",
++      "version": "1.20.0",
+       "dependencies": {
+         "discord.js": "^14.28.1"
+       },
+diff --git a/package.json b/package.json
+index 1663670..174a5b7 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.19.0",
++  "version": "1.20.0",
+   "private": true,
+   "description": "Uplift — the friendly Discord bot that sets up and runs the Uplift server.",
+   "type": "module",
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 647da07..0b6ab50 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -4,7 +4,7 @@
+ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ 
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.19.0';
++export const VERSION = '1.20.0';
+ 
+ // v1.8.0: who may use which command. Every command is listed here, and the
+ // startup check logs a command that is not.
+diff --git a/src/commands/live.js b/src/commands/live.js
+index 7e2ca93..3f37c31 100644
+--- a/src/commands/live.js
++++ b/src/commands/live.js
+@@ -76,7 +76,7 @@ export async function wallSites(live, store, guildId) {
+ 
+ async function stats(interaction, { lang, store, live }) {
+   const view = await readStats(live, store, interaction.guildId);
+-  return replyPanel(interaction, statsPanelSpec(lang, view, { siteUrl: SITE }));
++  return replyPanel(interaction, statsPanelSpec(lang, view, { siteUrl: SITE, store, guildId: interaction.guildId }));
+ }
+ 
+ async function visits(interaction, { lang, store, live }) {
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 2e9af54..95e94e3 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
+ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ 
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
+ // ------------------------------------------------------------------ the file
+ 
