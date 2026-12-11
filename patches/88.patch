@@ -1,0 +1,124 @@
+diff --git a/test/panels.test.js b/test/panels.test.js
+index 96a8e72..06c7202 100644
+--- a/test/panels.test.js
++++ b/test/panels.test.js
+@@ -229,3 +229,3 @@ test('the panel commands are all registered and the count is printed', () => {
+   console.log(`final command count: ${COMMAND_NAMES.length}`);
+-  assert.equal(COMMAND_NAMES.length, 81);
++  assert.equal(COMMAND_NAMES.length, 83);
+ });
+diff --git a/test/piece13.test.js b/test/piece13.test.js
+index 6b39240..3c8da4d 100644
+--- a/test/piece13.test.js
++++ b/test/piece13.test.js
+@@ -250,3 +250,3 @@ test('a cancel clears the state and says nothing changed', async () => {
+ test('the commands keep their names and the flow set is real', () => {
+-  assert.equal(COMMAND_NAMES.length, 81);
++  assert.equal(COMMAND_NAMES.length, 83);
+   for (const name of FLOW_COMMANDS) {
+diff --git a/test/piece14.test.js b/test/piece14.test.js
+index b216340..531bbe6 100644
+--- a/test/piece14.test.js
++++ b/test/piece14.test.js
+@@ -362,3 +362,3 @@ test('both cards are the gold panel, and the buttons do what they say', () => {
+ test('the two commands keep their names, and the count is 81', () => {
+-  assert.equal(COMMAND_NAMES.length, 81);
++  assert.equal(COMMAND_NAMES.length, 83);
+   assert.ok(COMMAND_NAMES.includes('build'));
+diff --git a/test/piece15.test.js b/test/piece15.test.js
+index ba9220b..5a8960d 100644
+--- a/test/piece15.test.js
++++ b/test/piece15.test.js
+@@ -336,3 +336,3 @@ test('the card shows the numbers it knows, and the newest site with a link', ()
+ test('the command count stays 81', () => {
+-  assert.equal(COMMAND_NAMES.length, 81);
++  assert.equal(COMMAND_NAMES.length, 83);
+   assert.ok(COMMAND_NAMES.includes('roles'));
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 1bf2800..bb8656d 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,2 +1,2 @@
+-// Piece 17 (v1.25.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.26.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+@@ -39,6 +39,6 @@ function lines(payload) {
+ 
+-test('v1.25.0, 81 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.25.0');
+-  assert.equal(THEME, '1.25.0');
+-  assert.equal(payloads.size, 81);
++test('v1.26.0, 83 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.26.0');
++  assert.equal(THEME, '1.26.0');
++  assert.equal(payloads.size, 83);
+   const options = (payloads.get('health').options ?? []).map((option) => option.name);
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index a819ce5..acb11e5 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,2 +1,2 @@
+-// Piece 18 (v1.25.0): the small vote under an answer.
++// Piece 18 (v1.26.0): the small vote under an answer.
+ import test from 'node:test';
+@@ -12,2 +12,3 @@ import {
+   voteRow,
++  voteTicketRow,
+   voteStats,
+@@ -33,13 +34,17 @@ const GUILD = 'g1';
+ 
+-test('v1.19.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.25.0');
+-  assert.equal(payloads.size, 81);
++test('v1.19.0 and 83 commands', () => {
++  assert.equal(VERSION, '1.26.0');
++  assert.equal(payloads.size, 83);
+ });
+ 
+-test('the row has three quiet buttons under an answer', () => {
++test('the row has two quiet buttons under an answer', () => {
+   const row = voteRow('en', 'abc');
+   const ids = row.components.map((button) => button.data?.custom_id ?? button.custom_id);
+-  assert.deepEqual(ids, ['vote:yes:abc', 'vote:no:abc', 'vote:human:abc']);
++  assert.deepEqual(ids, ['vote:yes:abc', 'vote:no:abc']);
+   const styles = row.components.map((button) => button.data?.style ?? button.style);
+-  assert.deepEqual(styles, [2, 2, 2], 'the buttons must be quiet');
++  assert.deepEqual(styles, [2, 2], 'the buttons must be quiet');
++  // v1.26.0: the person comes after "Not quite", not before it.
++  assert.deepEqual(voteTicketRow('en', 'abc').components.map((button) => button.data?.custom_id ?? button.custom_id), [
++    'vote:human:abc',
++  ]);
+ });
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index d223a4c..cb93e4c 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -1,2 +1,2 @@
+-// Piece 19 (v1.25.0): a link in #show-your-site is checked by itself.
++// Piece 19 (v1.26.0): a link in #show-your-site is checked by itself.
+ import test from 'node:test';
+@@ -48,5 +48,5 @@ const goodScore = (url) => ({
+ 
+-test('v1.25.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.25.0');
+-  assert.equal(payloads.size, 81);
++test('v1.26.0 and 83 commands', () => {
++  assert.equal(VERSION, '1.26.0');
++  assert.equal(payloads.size, 83);
+ });
+diff --git a/test/piece20.test.js b/test/piece20.test.js
+index 3f8fe51..c1616a7 100644
+--- a/test/piece20.test.js
++++ b/test/piece20.test.js
+@@ -1,2 +1,2 @@
+-// Piece 20 (v1.25.0): the honest line, the Remove button and the week count.
++// Piece 20 (v1.26.0): the honest line, the Remove button and the week count.
+ import test from 'node:test';
+diff --git a/test/piece21.test.js b/test/piece21.test.js
+index 18fbcc4..652bbdc 100644
+--- a/test/piece21.test.js
++++ b/test/piece21.test.js
+@@ -1,2 +1,2 @@
+-// Piece 21 (v1.25.0): the Sunday guard and a quiet week that still posts.
++// Piece 21 (v1.26.0): the Sunday guard and a quiet week that still posts.
+ import test from 'node:test';
