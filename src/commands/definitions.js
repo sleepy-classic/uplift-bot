@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.11.0';
+export const VERSION = '1.12.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -613,7 +613,13 @@ export function describe(name, lang = 'en') {
   return payload.description_localizations?.[lang] ?? payload.description ?? '';
 }
 
+// v1.12.0: the commands that still work but no list shows. /help is the alias of
+// the /support door.
+export const HIDDEN_ALIASES = ['help'];
+
 // The groups behind /help. The order is the order in the menu.
+// v1.12.0: /support is the main door. /help stays registered as a hidden alias,
+// so an old message or a habit still works, but no list shows it.
 export const SECTIONS = [
   {
     key: 'start',
@@ -621,7 +627,6 @@ export const SECTIONS = [
       'support',
       'ask',
       'profile',
-      'help',
       'ping',
       'status',
       'stats',
