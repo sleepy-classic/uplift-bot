@@ -1,0 +1,62 @@
+diff --git a/README.md b/README.md
+index 7739596..92418d4 100644
+--- a/README.md
++++ b/README.md
+@@ -11,3 +11,3 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ - **Build and upgrade from Discord.** `/build` takes one of the 11 styles, one line about the business and the language, then builds the site and returns the name, the style, the pages, a preview link and the zip. `/upgrade` takes a link, or sends you to the site for a file, then the strength, asks once because a job is spent, and returns the score before and after, the facts and pictures kept, the result page and the code.
+-- **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It knows Uplift from `src/knowledge.js`, runs the ten checks on a pasted link, and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
++- **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It answers from `src/knowledge/`: the words of the site pages, read at boot, and the commands here. It runs the ten checks on a pasted link and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
+ - **Moderation.** Kick, ban, timeout, warn, clear, slowmode, lock and unlock. Each destructive action asks for a confirm first. Every action lands in `#mod-log`.
+@@ -19,3 +19,3 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ 
+-## Commands (83)
++## Commands (85)
+ 
+@@ -23,6 +23,6 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ | --- | --- |
+-| Start here | `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
++| Start here | `/start` `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
+ | Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
+ | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
+-| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/health` |
++| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/knowledge` `/health` |
+ 
+@@ -38,3 +38,3 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
+ 
+-`/links` carries the three share tools as options, so the command count stays at 81:
++`/links` carries the three share tools as options, so no more commands are needed:
+ 
+@@ -48,3 +48,5 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
+ 
+-The knowledge lives in one file: `src/knowledge.js`. What Uplift does, the price words, the three demos, the styles, what the score means, the waitlist and the server. Edit that file, not the prompt.
++The words live in `src/knowledge/`: `site.en.js` and `site.de.js` hold the built-in copy of every page, and `search.js` finds the pages a question is about. Edit those files, not the prompt.
++
++At boot the bot reads the real site pages once: `/`, `/ai/`, `/build/`, `/best`, `/wall`, `/for/`, `/numbers`, `/status` and `/support`. A page that answers replaces its built-in copy and is marked `live`. A 404, a page that takes longer than 2 s (3 s for the whole read) or no network at all keeps the built-in copy and leaves a note, so the bot always starts. `/knowledge` (staff) reads the site again without a restart and shows the source, the size and the time of the last good read. The last good copy waits in `DATA_DIR/knowledge.json` and is used first at the next boot.
+ 
+@@ -113,2 +115,3 @@ The anon key reads public functions only. Put a volume on `DATA_DIR` to keep war
+ | Roadmap copy | `DATA_DIR/roadmap.json` | At most once every ten minutes |
++| Site words | `DATA_DIR/knowledge.json` | At boot and on `/knowledge`, only after a good read |
+ | Moderation and ticket log | `#mod-log` | On the action |
+diff --git a/package-lock.json b/package-lock.json
+index a7e54c2..f3c624f 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.26.0",
++  "version": "1.27.0",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "uplift-bot",
+-      "version": "1.26.0",
++      "version": "1.27.0",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index cb57512..126a551 100644
+--- a/package.json
++++ b/package.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.26.0",
++  "version": "1.27.0",
+   "private": true,
