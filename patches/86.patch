@@ -1,93 +1,110 @@
-diff --git a/test/piece28.test.js b/test/piece28.test.js
-new file mode 100644
-index 0000000..465869d
---- /dev/null
-+++ b/test/piece28.test.js
-@@ -0,0 +1,87 @@
-+// Piece 28 (v1.25.0): the bot looks like the site. One accent, one shape, four
-+// cards, the site buttons and one header picture. No Discord connection.
-+import test from 'node:test';
-+import assert from 'node:assert/strict';
-+import fs from 'node:fs';
-+
-+import { analyzeSite } from '../src/score.js';
-+import {
-+  HEADER_NAME,
-+  beforeAfterCard,
-+  card,
-+  headerFile,
-+  helpCard,
-+  priceCard,
-+  rankCard,
-+  scoreCard,
-+} from '../src/ui/embeds.js';
-+import { SITE_ANCHORS, siteRows } from '../src/ui/components.js';
-+import { PICTURES, buildPanelPayload } from '../src/ui/panel.js';
-+import { HEADER_FILE } from '../src/ui/assets.js';
-+import { ensureHeader, renderHeader } from '../src/ui/header.js';
-+import { ACCENT, C, FOOTER, GLASS, S, TONE, bar, divider, headline } from '../src/ui/theme.js';
-+import { leaderboardSpec } from '../src/commands/profile.js';
-+import { supportSpec } from '../src/commands/support.js';
-+import { handlers, helpPayload } from '../src/commands/general.js';
-+import { SECTIONS } from '../src/commands/definitions.js';
+diff --git a/scripts/render-preview.mjs b/scripts/render-preview.mjs
+index 5c66e9e..e388388 100644
+--- a/scripts/render-preview.mjs
++++ b/scripts/render-preview.mjs
+@@ -27,4 +27,8 @@ import {
+ import { siteRows } from '../src/ui/components.js';
++// v1.26.0: an answer from the knowledge file, with its two buttons.
++import { voteRow, voteTicketRow } from '../src/features/answer-votes.js';
++import { groundedAnswer } from '../src/features/assistant.js';
 +import { t } from '../src/i18n.js';
+ import { SECTIONS } from '../src/commands/definitions.js';
+-import { C, DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
++import { C, DESIGNS, FOOTER, S, hex } from '../src/ui/theme.js';
+ 
+@@ -64,3 +68,28 @@ const member = { displayName: 'Nora', toString: () => '@Nora', user: { username:
+ 
++const answer = groundedAnswer('en', 'What does it cost?');
 +
-+const HTML = `<!doctype html><html><head><title>Shop</title></head><body>
-+  <h1>Shop</h1><h3>Skip</h3><img src="a.png"><form><input id="q"></form><p>text</p></body></html>`;
-+
-+const result = analyzeSite({ url: 'https://ada.example', html: HTML, bytes: 900_000, contentType: 'text/html' });
-+const text = (payload) => JSON.stringify(payload);
-+const emoji = /[\u{1F300}-\u{1FAFF}]/u;
-+
-+function buttonsOf(rows = []) {
-+  return rows.flatMap((row) => (row.toJSON ? row.toJSON().components : row.components ?? []));
++// The /ask card as the panel sends it: a marked title, one italic block, the footer.
++function panelCard(title, body) {
++  return {
++    toJSON: () => ({
++      color: C.gold,
++      title: `${S.mark} ${title}`,
++      description: `${S.slash} *${body}*`,
++      fields: [],
++      footer: { text: FOOTER },
++    }),
++  };
 +}
 +
-+test('one accent: the gold of the site, on ink, with gold on every card', () => {
-+  assert.equal(C.gold, 0xe6d6b8);
-+  assert.equal(ACCENT, C.gold);
-+  assert.equal(GLASS.gold, C.gold);
-+  assert.equal(TONE.calm, C.gold);
-+  assert.equal(card({ title: 'A', intro: 'B' }).toJSON().color, TONE.calm);
-+});
+ const cards = [
++  [
++    '/ask — an answer, and the two buttons under it',
++    panelCard(t('en', 'assistant.title'), answer.text),
++    [voteRow('en', 'a1')],
++  ],
++  [
++    '/ask — a question the file cannot answer',
++    panelCard(t('en', 'assistant.title'), groundedAnswer('en', 'Do you offer refunds?').text),
++    [voteRow('en', 'a2'), voteTicketRow('en', 'a2')],
++  ],
+   ['/score — the check card, with the site buttons', scoreCard('en', broken), siteRows('en', ['demo', 'code'])],
+diff --git a/package-lock.json b/package-lock.json
+index 459d57c..a7e54c2 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.25.0",
++  "version": "1.26.0",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "uplift-bot",
+-      "version": "1.25.0",
++      "version": "1.26.0",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index d2bdeaa..cb57512 100644
+--- a/package.json
++++ b/package.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.25.0",
++  "version": "1.26.0",
+   "private": true,
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e3157e5..972f95b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,2 +6,13 @@ bot follows.
+ 
++## 1.26.0 — 2026-12-11
 +
-+test('one shape: a marked title, a bold headline and a thin rule of box characters', () => {
-+  const json = card({ title: 'The wall', intro: 'The ten best upgrades.' }).toJSON();
-+  assert.equal(json.title, `${S.mark} The wall`);
-+  assert.equal(json.description, `${headline('The ten best upgrades.')}\n${divider(18)}`);
-+  assert.match(json.description, /─{18}/);
-+  assert.equal(json.footer.text, FOOTER);
-+  assert.match(FOOTER, /^Uplift · v1\.25\.0$/);
-+  for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
-+  assert.doesNotMatch(text(json), emoji);
-+});
++- `/ask` answers only from a small local file of the site pages and the commands here, in `src/knowledge/`. No price, time, limit or promise from anywhere else.
++- A question the file cannot answer gets one plain line and a ticket button. The bot does not guess.
++- Every answer ends with two buttons: "That helped" and "Not quite". One tap, counted on the server. "Not quite" offers "Open a ticket".
++- A ticket opened from an answer carries what they asked before: the question, the answer and the three last messages.
++- `/unanswered` shows staff the ten newest "Not quite" questions, newest first, each with one button for the ticket.
++- `/answer <words>` quotes the closest pages of the same file and uses no AI.
++- New tests cover the grounding, the buttons and their counts, the handover card, the order of `/unanswered`, the `/answer` matches and both languages.
++- Two commands are new, so the count is 83.
 +
-+test('the check card: ten blocks and the number, then the three biggest fixes', () => {
-+  const json = scoreCard('en', result).toJSON();
-+  const score = json.fields.find((field) => field.name.includes(t('en', 'card.score')));
-+  assert.ok(score, 'no score field');
-+  assert.match(score.value, new RegExp(`${result.score} / 100`));
-+  const blocks = score.value.match(/[█░]{10}/g) ?? [];
-+  assert.equal(blocks.length, 1, 'the bar must be ten blocks');
-+  assert.equal(blocks[0], bar(result.score, 100, 10));
-+  const fixes = json.fields.find((field) => field.name.includes(t('en', 'card.threeFixes')));
-+  const lines = fixes.value.split('\n').filter(Boolean);
-+  assert.ok(lines.length >= 1 && lines.length <= 3, `${lines.length} fixes`);
-+  for (const line of lines) assert.match(line, /^\d\. /, 'each fix sits on its own line');
-+  assert.doesNotMatch(text(json), /e\.g\./);
-+});
+ ## 1.25.0 — 2026-12-11
+diff --git a/README.md b/README.md
+index f1648d7..7739596 100644
+--- a/README.md
++++ b/README.md
+@@ -19,3 +19,3 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ 
+-## Commands (81)
++## Commands (83)
+ 
+@@ -23,8 +23,8 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ | --- | --- |
+-| Start here | `/support` `/ask` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
++| Start here | `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
+ | Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
+ | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
+-| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
++| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/health` |
+ 
+-`/help` is the 81st: it is registered and works, but no list shows it.
++`/help` is still a hidden alias: it is registered and works, but no list shows it.
+ 
+@@ -36,2 +36,4 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
+ 
++`/answer` quotes the knowledge file your answers come from, and `/unanswered` shows staff the answers that did not help. Both are in the lists above.
 +
-+test('the before-and-after card: two rows, each with its label and its score', () => {
-+  const json = beforeAfterCard('en', { host: 'ada.example', before: 62, after: 91 }).toJSON();
-+  assert.equal(json.title, `${S.mark} ${t('en', 'compare.title')}`);
-+  const before = json.fields.find((field) => field.name.includes(t('en', 'card.before')));
-+  const after = json.fields.find((field) => field.name.includes(t('en', 'card.after')));
-+  assert.ok(before && after, 'one row is missing');
-+  assert.match(before.value, /62 \/ 100/);
-+  assert.match(after.value, /91 \/ 100/);
-+  assert.equal(before.value.split('\n')[1], bar(62, 100, 10));
-+  assert.equal(after.value.split('\n')[1], bar(91, 100, 10));
-+  const de = beforeAfterCard('de', { host: 'ada.example', before: 62, after: 91 }).toJSON();
-+  assert.match(text(de), /Vorher/);
-+  assert.match(text(de), /Nach den drei Korrekturen/);
-+});
+ `/links` carries the three share tools as options, so the command count stays at 81:
