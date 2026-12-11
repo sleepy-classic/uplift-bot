@@ -189,11 +189,15 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
   const cardIn = (name) =>
     [...first.channels[name].store.values()].find((message) => (message.embeds ?? []).length > 0);
 
-  const welcome = cardIn('start-here');
-  assert.ok(welcome, 'there is no welcome card');
-  assert.equal(welcome.embeds[0].description, WELCOME_TEXT, 'the welcome words must stay as written');
-  assert.equal(welcome.embeds[0].image.url, 'attachment://banner.png');
-  assert.equal(welcome.files.length, 1, 'the banner must travel with the card');
+  // v1.16.0: the welcome card is a gold panel with three buttons, not an embed.
+  const panelIn = (name) =>
+    [...first.channels[name].store.values()].find((message) => (message.components ?? []).length > 0);
+  const welcome = panelIn('start-here');
+  assert.ok(welcome, 'there is no welcome panel');
+  const welcomeBody = JSON.stringify(welcome.components);
+  assert.ok(welcomeBody.includes('29 EUR'), 'the owner line must be on the panel');
+  assert.ok(welcomeBody.includes('support:human'), 'the help button must be on the panel');
+  assert.ok(!welcomeBody.includes('welcome:pick'), 'the old welcome menu must be gone');
   assert.equal(welcome.pinned, true, 'welcome must be pinned');
 
   const announcement = cardIn('announcements');
