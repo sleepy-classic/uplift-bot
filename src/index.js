@@ -32,6 +32,7 @@ import { onMemberAdd } from './features/members.js';
 import { handleButton, handleReaction } from './features/interactions.js';
 import { handleUiInteraction } from './features/ui-router.js';
 import { isTicketChannel } from './features/tickets.js';
+import { handleTicketFlow } from './features/ticket-flow.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
@@ -184,6 +185,10 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         }
         return undefined;
       }
+
+      // v1.13.0: the ticket picker, the three steps and the staff buttons.
+      // It runs first, so the ticket button opens the picker and never a bare room.
+      if (await handleTicketFlow(interaction, { store, client })) return undefined;
 
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;

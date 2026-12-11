@@ -1,10 +1,12 @@
 // /ticket-stats (staff): open rooms, closed today, closed this week and the
-// average time to the first staff answer.
+// average time to the first staff answer. v1.13.0: page two is the last ten
+// tickets and the count per category, read only.
 
 import { ChannelType, MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
 import { isTicketChannel } from '../features/tickets.js';
+import { recentSpec, ticketLog } from '../features/ticket-flow.js';
 import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { replyPanel, page, section } from '../ui/panel.js';
 
@@ -41,6 +43,8 @@ async function ticketStats(interaction, { lang, store }) {
   }
 
   const stats = statsOf(store, interaction.guildId, interaction.guild);
+  // v1.13.0: page two is read only: the last ten tickets and the count per category.
+  const recent = recentSpec(lang, ticketLog().recent(10));
   return replyPanel(interaction, {
     lang,
     image: 'support',
@@ -56,6 +60,7 @@ async function ticketStats(interaction, { lang, store }) {
           section(t(lang, 'ticketStats.average'), stats.averageMs === null ? t(lang, 'common.unknown') : mono(formatDuration(stats.averageMs))),
         ],
       }),
+      ...recent.pages,
     ],
   });
 }
