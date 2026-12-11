@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.19.0 — 2026-12-11
+
+- Every `/ask` answer and every `/support` answer carries three quiet buttons: "Yes, it helped", "Not quite" and "Get a human".
+- One tap, then the row becomes a short thank-you line. One vote per member per answer, and an old answer still takes a vote.
+- Each vote is kept with the command, the topic, the language and the day. Staff see counts only, never a name and never free text.
+- `/assistant-stats` shows the answers of this week, the helpful votes, the not-quite votes, the share and the three topics with the most "Not quite". A quiet week shows "-", never a made-up number.
+- "Get a human" opens the ticket flow that was already there. The command count stays 81.
+
 ## 1.18.0 — 2026-12-11
 
 - On start the bot looks at the four keys and the two rooms it needs, and says plainly what it cannot do.

@@ -38,6 +38,7 @@ import { faqSpec, themeSpec } from '../commands/panels.js';
 import { leaderboardSpec, profileSpec } from '../commands/profile.js';
 import { roadmapSpec, suggestSpec } from '../commands/extras.js';
 import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
+import { handleVote } from './answer-votes.js';
 import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
@@ -99,6 +100,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'support:human') {
       await openHuman(interaction, { lang });
+      return true;
+    }
+    // v1.19.0: the small vote row under an answer, and its door to a human.
+    if (id.startsWith('vote:')) {
+      await handleVote(interaction, { store, lang, openHuman });
       return true;
     }
     if (id === 'support:assistant') {
@@ -197,11 +203,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
 
   if (interaction.isStringSelectMenu()) {
     if (id === 'support:cat') {
-      await openSupportFlow(interaction, { lang, category: interaction.values[0] ?? 'other' });
+      await openSupportFlow(interaction, { lang, store, category: interaction.values[0] ?? 'other' });
       return true;
     }
     if (id === 'support:q') {
-      await answerQuestion(interaction, { lang, value: interaction.values[0] ?? '1' });
+      await answerQuestion(interaction, { lang, store, value: interaction.values[0] ?? '1' });
       return true;
     }
     if (id === 'theme:pick') {

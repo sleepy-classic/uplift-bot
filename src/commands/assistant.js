@@ -6,7 +6,8 @@ import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
 import { registerPage } from '../ui/pages.js';
 import { page, replyPanel } from '../ui/panel.js';
-import { answerSpec, askAssistant, statsSpec } from '../features/assistant.js';
+import { answerSpec, askAssistant, intentOf, statsSpec } from '../features/assistant.js';
+import { rememberAnswer, recordAnswer, withVotes, voteStats } from '../features/answer-votes.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -32,8 +33,22 @@ async function ask(interaction, { lang, store }) {
     render: () => ({}),
   });
 
+  // v1.19.0: the small vote row under every answer, and the answer's own id.
+  const spec = answerSpec(result.lang, result, { humanTarget: pageId });
+  if (result.ok) {
+    const answerId = recordAnswer({
+      store,
+      guildId: interaction.guildId,
+      command: 'ask',
+      topic: result.source === 'score' ? 'score' : intentOf(question),
+      lang: result.lang,
+    });
+    rememberAnswer(answerId, withVotes(spec, answerId, result.lang));
+    return replyPanel(interaction, withVotes(spec, answerId, result.lang));
+  }
+
   // The reply is already deferred and ephemeral: the flags must not change.
-  return replyPanel(interaction, answerSpec(result.lang, result, { humanTarget: pageId }));
+  return replyPanel(interaction, spec);
 }
 
 async function assistantStats(interaction, { lang, store }) {
@@ -46,7 +61,8 @@ async function assistantStats(interaction, { lang, store }) {
     });
   }
   const stats = store.assistantStats?.(interaction.guildId) ?? { questions: 0, answered: 0, handovers: 0, averageMs: null };
-  return replyPanel(interaction, statsSpec(lang, stats));
+  // v1.19.0: answers and votes of this week, counts only.
+  return replyPanel(interaction, statsSpec(lang, { ...stats, votes: voteStats({ store, guildId: interaction.guildId }) }));
 }
 
 export const handlers = { ask, 'assistant-stats': assistantStats };

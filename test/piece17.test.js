@@ -1,4 +1,4 @@
-// Piece 17 (v1.18.0): the bot says plainly what it cannot do.
+// Piece 17 (v1.19.0): the bot says plainly what it cannot do.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -37,9 +37,9 @@ function lines(payload) {
     .split('\n');
 }
 
-test('v1.18.0, 81 commands and a check option on /health', () => {
-  assert.equal(VERSION, '1.18.0');
-  assert.equal(THEME, '1.18.0');
+test('v1.19.0, 81 commands and a check option on /health', () => {
+  assert.equal(VERSION, '1.19.0');
+  assert.equal(THEME, '1.19.0');
   assert.equal(payloads.size, 81);
   const options = (payloads.get('health').options ?? []).map((option) => option.name);
   assert.ok(options.includes('check'), '/health has no check option');

@@ -398,7 +398,28 @@ export function threadSpec(lang) {
   };
 }
 
-export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, averageMs = null } = {}) {
+// v1.19.0: the week of answers and votes. Counts only, never a member.
+function votesSection(lang, votes = null) {
+  const dash = t(lang, 'common.none');
+  const line = (label, value) => `${label}: ${value}`;
+  const topics =
+    votes?.topics?.length > 0
+      ? votes.topics.map((entry) => `${S.cross} ${entry.topic} ${S.dot} ${mono(formatNumber(entry.count))}`).join('\n')
+      : dash;
+  const share = votes?.share === null || votes?.share === undefined ? dash : `${Math.round(votes.share * 100)}%`;
+  return section(
+    t(lang, 'assistant.stats.votes'),
+    [
+      line(t(lang, 'assistant.stats.answersWeek'), votes ? mono(formatNumber(votes.answers)) : dash),
+      line(t(lang, 'assistant.stats.helpful'), votes ? mono(formatNumber(votes.yes)) : dash),
+      line(t(lang, 'assistant.stats.notQuite'), votes ? mono(formatNumber(votes.no)) : dash),
+      line(t(lang, 'assistant.stats.share'), share),
+      `${t(lang, 'assistant.stats.topNo')}\n${topics}`,
+    ].join('\n'),
+  );
+}
+
+export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, averageMs = null, votes = null } = {}) {
   return {
     lang,
     image: 'support',
@@ -412,6 +433,7 @@ export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, av
           section(t(lang, 'assistant.stats.answered'), mono(formatNumber(answered))),
           section(t(lang, 'assistant.stats.handovers'), mono(formatNumber(handovers))),
           section(t(lang, 'assistant.stats.average'), averageMs === null ? t(lang, 'common.none') : mono(formatDuration(averageMs))),
+          votesSection(lang, votes),
         ],
       }),
     ],

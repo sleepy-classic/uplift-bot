@@ -13,6 +13,7 @@ import { linkButton, primaryButton, quietButton } from '../ui/components.js';
 import { S } from '../ui/theme.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section, selectMenu } from '../ui/panel.js';
 import { registerPage } from '../ui/pages.js';
+import { rememberAnswer, recordAnswer, withVotes } from '../features/answer-votes.js';
 
 export const CATEGORIES = ['check', 'upgrade', 'price', 'account', 'bug', 'other'];
 export const QUESTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -189,12 +190,28 @@ async function help(interaction, { lang }) {
   return replyPanel(interaction, supportSpec(lang));
 }
 
-export async function openSupportFlow(interaction, { lang, category }) {
-  return replyPanel(interaction, flowSpec(lang, category, answerPages(interaction, lang)));
+// v1.19.0: every support answer carries the small vote row.
+function withAnswerVotes(interaction, { lang, store, command, topic, spec }) {
+  const answerId = recordAnswer({ store, guildId: interaction.guildId, command, topic, lang });
+  const voted = withVotes(spec, answerId, lang);
+  rememberAnswer(answerId, voted);
+  return voted;
 }
 
-export async function answerQuestion(interaction, { lang, value }) {
-  return replyPanel(interaction, questionSpec(lang, value, answerPages(interaction, lang)));
+export async function openSupportFlow(interaction, { lang, category, store = null }) {
+  const topic = CATEGORIES.includes(String(category)) ? String(category) : 'other';
+  return replyPanel(
+    interaction,
+    withAnswerVotes(interaction, { lang, store, command: 'support', topic, spec: flowSpec(lang, category, answerPages(interaction, lang)) }),
+  );
+}
+
+export async function answerQuestion(interaction, { lang, value, store = null }) {
+  const topic = QUESTIONS.includes(String(value)) ? `q${value}` : 'q1';
+  return replyPanel(
+    interaction,
+    withAnswerVotes(interaction, { lang, store, command: 'support', topic, spec: questionSpec(lang, value, answerPages(interaction, lang)) }),
+  );
 }
 
 export async function openHuman(interaction, { lang }) {

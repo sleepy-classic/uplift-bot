@@ -358,7 +358,7 @@ test('the panels keep the house look in both languages', () => {
     const stats = buildPanelPayload(statsSpec(lang, { questions: 12, answered: 10, handovers: 2, averageMs: 1500 }), 0, null);
     assert.equal(stats.flags, PANEL_FLAGS);
     assert.ok(stats.files?.[0]?.name.endsWith('.png'));
-    assert.equal((statsSpec(lang, {}).pages[0].sections ?? []).length, 4);
+    assert.equal((statsSpec(lang, {}).pages[0].sections ?? []).length, 5);
     assert.ok(statsSpec(lang, {}).ephemeral, 'the numbers are private');
 
     const thread = buildPanelPayload(threadSpec(lang), 0, null);
