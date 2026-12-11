@@ -33,6 +33,7 @@ import { handleButton, handleReaction } from './features/interactions.js';
 import { handleUiInteraction } from './features/ui-router.js';
 import { isTicketChannel } from './features/tickets.js';
 import { handleTicketFlow } from './features/ticket-flow.js';
+import { handleFlow, startFlow } from './features/flow.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
@@ -174,6 +175,12 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           });
         }
         stats.command(interaction.commandName);
+        // v1.14.0: the shared flow. A command with input asks first, then answers.
+        try {
+          if (await startFlow(interaction, { lang, store })) return undefined;
+        } catch (error) {
+          logError(`flow ${interaction.commandName}`, error);
+        }
         const context = { store, client, lang, stats, manifest, live };
         try {
           await command.execute(interaction, context);
@@ -185,6 +192,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         }
         return undefined;
       }
+
+      // v1.14.0: the shared flow answers its own buttons, picks and forms.
+      if (await handleFlow(interaction, { store, client })) return undefined;
 
       // v1.13.0: the ticket picker, the three steps and the staff buttons.
       // It runs first, so the ticket button opens the picker and never a bare room.
