@@ -1,0 +1,110 @@
+diff --git a/test/glass.test.js b/test/glass.test.js
+index fc063bc..bd73135 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,4 +1,4 @@
+-// Piece 11 (v1.20.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.21.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+ 
+ import test from 'node:test';
+@@ -37,7 +37,7 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(ACCENT, C.gold);
+   assert.equal(GLASS.soft, 0xd8b16a, 'the rule is a soft gold');
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.20\.0/);
++  assert.match(FOOTER, /v1\.21\.0/);
+ 
+   assert.equal(header('Profile'), `## ${S.mark} Profile`);
+   assert.ok(softRule().length >= 3, 'the rule must draw something');
+@@ -57,7 +57,7 @@ test('every container carries the gold accent, the header and one footer', () =>
+     assert.equal(container.accent_color, ACCENT, `${lang}: the accent is not the theme gold`);
+     const text = JSON.stringify(container);
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.20\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.21\.0/, `${lang}: the footer has no version`);
+   }
+ });
+ 
+@@ -101,7 +101,7 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.equal(plain.embeds.length, 1, `${lang}: the fallback has no embed`);
+     assert.equal(plain.embeds[0].color, ACCENT, `${lang}: the fallback lost the gold`);
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.20\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.21\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+     assert.equal(plain.files?.[0]?.name, PICTURES.profile.name, `${lang}: the fallback lost the picture`);
+   }
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 63138b7..9f7b6cc 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,4 +1,4 @@
+-// Piece 17 (v1.20.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.21.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
+@@ -37,9 +37,9 @@ function lines(payload) {
+     .split('\n');
+ }
+ 
+-test('v1.20.0, 81 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.20.0');
+-  assert.equal(THEME, '1.20.0');
++test('v1.21.0, 81 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.21.0');
++  assert.equal(THEME, '1.21.0');
+   assert.equal(payloads.size, 81);
+   const options = (payloads.get('health').options ?? []).map((option) => option.name);
+   assert.ok(options.includes('check'), '/health has no check option');
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index 1678a10..cb6716f 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,4 +1,4 @@
+-// Piece 18 (v1.20.0): the small vote under an answer.
++// Piece 18 (v1.21.0): the small vote under an answer.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
+@@ -32,7 +32,7 @@ function fakeStore() {
+ const GUILD = 'g1';
+ 
+ test('v1.19.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.20.0');
++  assert.equal(VERSION, '1.21.0');
+   assert.equal(payloads.size, 81);
+ });
+ 
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index fc7a65f..c481718 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -1,4 +1,4 @@
+-// Piece 19 (v1.20.0): a link in #show-your-site is checked by itself.
++// Piece 19 (v1.21.0): a link in #show-your-site is checked by itself.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
+@@ -46,8 +46,8 @@ const goodScore = (url) => ({
+   data: { h1Count: 0, imagesWithoutAlt: 2 },
+ });
+ 
+-test('v1.20.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.20.0');
++test('v1.21.0 and 81 commands', () => {
++  assert.equal(VERSION, '1.21.0');
+   assert.equal(payloads.size, 81);
+ });
+ 
+diff --git a/test/piece20.test.js b/test/piece20.test.js
+index 4c9c097..3b48eae 100644
+--- a/test/piece20.test.js
++++ b/test/piece20.test.js
+@@ -1,4 +1,4 @@
+-// Piece 20 (v1.20.0): the honest line, the Remove button and the week count.
++// Piece 20 (v1.21.0): the honest line, the Remove button and the week count.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
