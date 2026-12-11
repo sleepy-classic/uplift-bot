@@ -64,7 +64,7 @@ index f59935c..588be11 100644
 +++ b/src/commands/general.js
 @@ -16,6 +16,9 @@ import { dropPage, getPage, registerPage } from '../ui/pages.js';
  import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
- import { actionPanel, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
  import { levelInfo } from '../features/levels.js';
 +// v1.22.0: the live roadmap, and its card for #roadmap.
 +import { currentRoadmap } from '../features/roadmap-live.js';
@@ -109,7 +109,7 @@ index a5fd76f..0d0936f 100644
 @@ -78,6 +78,11 @@ export function readConfig(env = process.env, { strict = false } = {}) {
      // Optional: a user id that may always run /server-reset, next to the server
      // owner and the administrators.
-     botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),
+     botOwnerId: (env.BOT_OWNER_ID || '').trim(),
 +    // v1.22.0: the shop repo behind /roadmap. The repo is public, so a token is
 +    // optional; it only raises the rate limit. A token is never logged.
 +    roadmapOwner: (env.ROADMAP_OWNER ?? '').trim() || 'sleepy-classic',
