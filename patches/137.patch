@@ -1,0 +1,301 @@
+diff --git a/src/features/sla.js b/src/features/sla.js
+new file mode 100644
+index 0000000..9aa81f0
+--- /dev/null
++++ b/src/features/sla.js
+@@ -0,0 +1,86 @@
++// Piece 41: the SLA timer.
++// A ticket that waits too long for a first answer gets one calm ping in its
++// room, with the staff role mentioned. Each ticket is pinged once; a second
++// tick never repeats it. The rules are pure, so a test needs no Discord.
++
++import { t } from '../i18n.js';
++import { S, mono } from '../ui/theme.js';
++import { buildPanelPayload, page, section } from '../ui/panel.js';
++import { findRole } from '../setup.js';
++import { logError } from '../logger.js';
++
++export const SLA_MINUTES = 15;
++export const SLA_MS = SLA_MINUTES * 60 * 1000;
++export const SLA_TICK_MS = 5 * 60 * 1000;
++
++// The rooms that wait too long: open, no first answer, not pinged yet.
++export function dueForPing(rooms = {}, { now = Date.now(), slaMs = SLA_MS } = {}) {
++  const out = [];
++  for (const [channelId, room] of Object.entries(rooms ?? {})) {
++    if (!room || room.answered || room.slaAt) continue;
++    const opened = Number(room.openedAt ?? 0);
++    if (!opened) continue;
++    if (now - opened < slaMs) continue;
++    out.push({
++      channelId,
++      userId: String(room.userId ?? ''),
++      openedAt: opened,
++      minutes: Math.max(1, Math.round((now - opened) / 60_000)),
++    });
++  }
++  return out.sort((a, b) => a.openedAt - b.openedAt);
++}
++
++export function slaSpec(lang, { minutes = SLA_MINUTES, channel = null, mention = '' } = {}) {
++  return {
++    lang,
++    image: 'support',
++    picture: 'small',
++    pages: [
++      page({
++        title: t(lang, 'sla.title'),
++        intro: t(lang, 'sla.intro'),
++        sections: [
++          section(t(lang, 'sla.channel'), channel ? `<#${channel}>` : t(lang, 'common.none')),
++          section(t(lang, 'sla.line', { minutes: mono(String(minutes)) }), mention || t(lang, 'sla.ping')),
++        ],
++      }),
++    ],
++  };
++}
++
++// One pass over every room of one guild. A closed or answered room is left alone.
++export async function slaPass({ guild, store, lang = 'en', now = Date.now() } = {}) {
++  if (!guild || !store) return { pinged: 0, skipped: 0 };
++  const rooms = store.ticketRoomList?.(guild.id) ?? {};
++  const due = dueForPing(rooms, { now });
++  if (due.length === 0) return { pinged: 0, skipped: 0 };
++  const staffRole = findRole(guild, 'Admin');
++  const mention = staffRole ? `<@&${staffRole.id}>` : t(lang, 'sla.ping');
++  let pinged = 0;
++
++  for (const entry of due) {
++    const channel =
++      guild.channels?.cache?.get?.(entry.channelId) ??
++      (await guild.channels?.fetch?.(entry.channelId).catch(() => null));
++    if (!channel?.send) {
++      store.ticketSlaMark?.(guild.id, entry.channelId, now);
++      continue;
++    }
++    const payload = buildPanelPayload(
++      slaSpec(lang, { minutes: entry.minutes, channel: entry.channelId, mention }),
++      0,
++      null,
++    );
++    try {
++      // A components v2 message carries no content. The mention is in the panel.
++      await channel.send({ ...payload, allowedMentions: { parse: staffRole ? ['roles'] : [] } });
++      store.ticketSlaMark(guild.id, entry.channelId, now);
++      pinged += 1;
++    } catch (error) {
++      logError('sla ping', error);
++      store.ticketSlaMark?.(guild.id, entry.channelId, now);
++    }
++  }
++  return { pinged, skipped: due.length - pinged };
++}
+diff --git a/src/features/ticket-flow.js b/src/features/ticket-flow.js
+index 5a73296..8273e39 100644
+--- a/src/features/ticket-flow.js
++++ b/src/features/ticket-flow.js
+@@ -28,6 +28,8 @@ import { logAction } from './log.js';
+ import { createTicketLog, REASONS } from './ticket-log.js';
+ import { S, clamp, mono } from '../ui/theme.js';
+ import { okCard } from '../ui/embeds.js';
++// Piece 41: the rating after a close, one tap.
++import { ratingPayload } from './ticket-rating.js';
+ import {
+   actionButton,
+   buttonRow,
+@@ -44,7 +46,7 @@ import {
+ const E = MessageFlags.Ephemeral;
+ 
+ export const TICKET_CATEGORIES = ['apply', 'help', 'bug', 'billing', 'idea', 'other'];
+-export const ICONS = { apply: '✦', help: '?', bug: '✕', billing: '€', idea: '✧', other: '·' };
++export const ICONS = { apply: '✦', help: '?', bug: '!', billing: '€', idea: '✧', other: '·' };
+ export const STEPS = ['what', 'details', 'link'];
+ export const MAX = { what: 100, details: 1500, link: 200 };
+ export const THREAD_TAG = '[';
+@@ -534,7 +536,7 @@ async function onShutForm(interaction, { lang, log, client }) {
+     })
+     .catch(() => {});
+ 
+-  // The person who asked hears why, in a DM.
++  // The person who asked hears why, in a DM, and may rate the ticket.
+   const opener = await (client?.users ?? interaction.client?.users)?.fetch?.(ticket.userId).catch(() => null);
+   await opener
+     ?.send({
+@@ -551,6 +553,9 @@ async function onShutForm(interaction, { lang, log, client }) {
+       ],
+     })
+     .catch(() => {});
++  await opener
++    ?.send(ratingPayload(lang, { ticketId: String(ticket.channelId ?? interaction.channelId ?? ticket.id), number: ticket.id }))
++    .catch(() => {});
+   return undefined;
+ }
+ 
+diff --git a/src/features/ticket-rating.js b/src/features/ticket-rating.js
+new file mode 100644
+index 0000000..835754f
+--- /dev/null
++++ b/src/features/ticket-rating.js
+@@ -0,0 +1,131 @@
++// Piece 41: the rating after a closed ticket, and the staff of the week.
++// One tap, 1 to 5. The answer lives in store.json, so a restart keeps it.
++//
++// Everything here is a pure function of the numbers it gets, so a test can
++// check the cards without Discord and without a clock.
++
++import { ButtonStyle } from 'discord.js';
++import { t } from '../i18n.js';
++import { S, mono } from '../ui/theme.js';
++import { quietButton } from '../ui/components.js';
++import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
++
++export const RATING_ID = 'rate';
++export const STARS = [1, 2, 3, 4, 5];
++export const WEEK_MS = 7 * 86_400_000;
++
++export function starText(stars) {
++  const value = Math.max(1, Math.min(5, Number(stars) || 0));
++  return `${'★'.repeat(value)}${'☆'.repeat(5 - value)}`;
++}
++
++// One row of five buttons. The custom id carries the ticket and the stars.
++export function ratingRow(ticketId, disabled = false) {
++  return buttonRow(
++    ...STARS.map((star) =>
++      actionButton(`${RATING_ID}:${String(ticketId)}:${star}`, starText(star), ButtonStyle.Secondary, disabled),
++    ),
++  );
++}
++
++// The card the member gets by DM, and the card the room shows after a close.
++export function ratingSpec(lang, { ticketId, number = '?', stars = 0 } = {}) {
++  const given = Number(stars) > 0;
++  return {
++    lang,
++    image: 'support',
++    picture: 'small',
++    pages: [
++      page({
++        title: t(lang, 'rate.title'),
++        intro: given ? t(lang, 'rate.thanksLine', { stars: starText(stars) }) : t(lang, 'rate.ask', { number }),
++        sections: [section(t(lang, 'rate.intro'), given ? t(lang, 'rate.thanks') : t(lang, 'rate.ask', { number }))],
++      }),
++    ],
++    buttons: [ratingRow(ticketId, given)],
++  };
++}
++
++export function ratingPayload(lang, options = {}) {
++  return buildPanelPayload(ratingSpec(lang, options), 0, null);
++}
++
++// The average of the last seven days, and of all time.
++export function ratingSummary(list = [], { now = Date.now(), days = 7 } = {}) {
++  const items = (Array.isArray(list) ? list : []).filter((row) => Number(row?.stars) >= 1);
++  const recent = items.filter((row) => now - Number(row.at ?? 0) < days * 86_400_000);
++  const average = (rows) => (rows.length > 0 ? rows.reduce((sum, row) => sum + Number(row.stars), 0) / rows.length : null);
++  return { count: items.length, average: average(items), week: recent.length, weekAverage: average(recent) };
++}
++
++export function ratingLine(lang, summary) {
++  if (!summary || !summary.count) return t(lang, 'rate.none');
++  return t(lang, 'rate.line', {
++    stars: (summary.average ?? 0).toFixed(1),
++    count: mono(String(summary.count)),
++  });
++}
++
++// Everyone who closed or claimed a ticket in the window, most first.
++export function staffOfWeek(items = [], { now = Date.now(), days = 7, names = {} } = {}) {
++  const since = now - days * 86_400_000;
++  const table = new Map();
++  const rowFor = (id, name = '') => {
++    const key = String(id ?? '');
++    if (!key) return null;
++    if (!table.has(key)) table.set(key, { id: key, name: name || key, closed: 0, claimed: 0 });
++    const row = table.get(key);
++    if (name && row.name === row.id) row.name = name;
++    return row;
++  };
++  for (const item of Array.isArray(items) ? items : []) {
++    if (Number(item?.closedAt ?? 0) >= since && item?.closedBy) {
++      const row = rowFor(item.closedBy, names[item.closedBy] ?? item.closedByName);
++      if (row) row.closed += 1;
++    }
++    if (Number(item?.claimedAt ?? 0) >= since && item?.claimedBy) {
++      const row = rowFor(item.claimedBy, names[item.claimedBy] ?? item.claimedByName);
++      if (row) row.claimed += 1;
++    }
++  }
++  return [...table.values()]
++    .sort((a, b) => b.closed - a.closed || b.claimed - a.claimed || a.id.localeCompare(b.id))
++    .slice(0, 10);
++}
++
++export function leaderboardSpec(lang, rows = []) {
++  const lines = rows.length
++    ? rows
++        .map((row, index) =>
++          t(lang, 'main.boardLine', {
++            place: index + 1,
++            name: row.name,
++            closed: mono(String(row.closed)),
++            claimed: mono(String(row.claimed)),
++          }),
++        )
++        .join('\n')
++    : t(lang, 'main.boardEmpty');
++  return {
++    lang,
++    image: 'profile',
++    picture: 'small',
++    pages: [
++      page({
++        title: t(lang, 'main.boardTitle'),
++        intro: t(lang, 'main.boardIntro'),
++        sections: [section(`${S.arrow} ${t(lang, 'main.boardTitle')}`, lines)],
++      }),
++    ],
++  };
++}
++
++// Reads one press and says what happened. `already` means the member rated it.
++export function takeRating(press = {}) {
++  const [, rawTicket, rawStars] = String(press.id ?? '').split(':');
++  const stars = Number(rawStars);
++  if (!rawTicket || !STARS.includes(stars)) return { ok: false, reason: 'bad' };
++  return { ok: true, ticketId: rawTicket, stars };
++}
++
++export { quietButton };
+diff --git a/src/features/tickets.js b/src/features/tickets.js
+index 2ec2720..da4f4ec 100644
+--- a/src/features/tickets.js
++++ b/src/features/tickets.js
+@@ -16,6 +16,8 @@ import { page, replyPanel } from '../ui/panel.js';
+ import { pictureFile } from './ask-picture.js';
+ // v1.28.0: the four short close reasons.
+ import { CLOSE_REASONS } from './ticket-log.js';
++// Piece 41: the rating card after a close.
++import { ratingPayload } from './ticket-rating.js';
+ 
+ const E = MessageFlags.Ephemeral;
+ export const TICKET_CLOSE_ID = 'ticket:close';
+@@ -334,11 +336,16 @@ export async function finishClose(interaction, { lang, store, reason = '', key =
+ 
+   if (openerId) {
+     const opener = await guild.members.fetch(openerId).catch(() => null);
+-    await opener
++    const user = opener?.user ?? (await interaction.client?.users?.fetch?.(openerId).catch(() => null));
++    await user
+       ?.send({
+         embeds: [okCard(lang, t(lang, 'ticket.theEndTitle'), t(lang, 'ticket.dmClosed', { reason: reason.slice(0, 300) }))],
+       })
+       .catch(() => {});
++    // Piece 41: the rating, one tap, 1 to 5, in the same DM.
++    await user
++      ?.send(ratingPayload(lang, { ticketId: channel.id, number: String(channel.name ?? '').replace(/^ticket-/, '') }))
++      .catch(() => {});
+   }
+ 
+   await channel.permissionOverwrites
