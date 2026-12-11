@@ -25,7 +25,7 @@ import { askConfirm, dangerButton, navRow, primaryButton, quietButton } from '..
 import { getPage, pageCount, paginate, registerPage } from '../src/ui/pages.js';
 import { DESIGNS, FOOTER, PALETTE, S, TONE, bar, hex, meter } from '../src/ui/theme.js';
 import { strings, flattenKeys, t } from '../src/i18n.js';
-import { SECTIONS } from '../src/commands/definitions.js';
+import { HIDDEN_ALIASES, SECTIONS } from '../src/commands/definitions.js';
 import { COMMAND_NAMES } from '../src/commands/index.js';
 
 const BAD_HTML = `<!doctype html><html><head><title>Shop</title></head><body>
@@ -226,9 +226,13 @@ function fakeInteraction(mode) {
   return state;
 }
 
-test('the help groups cover every command exactly once', () => {
+test('the help groups cover every visible command exactly once', () => {
   const listed = SECTIONS.flatMap((section) => section.commands);
-  assert.deepEqual([...listed].sort(), [...COMMAND_NAMES].sort());
+
+  // v1.12.0: a hidden alias works but is not in a list. /help is /support.
+  const visible = COMMAND_NAMES.filter((name) => !HIDDEN_ALIASES.includes(name));
+  assert.deepEqual([...listed].sort(), [...visible].sort());
+  for (const name of HIDDEN_ALIASES) assert.ok(COMMAND_NAMES.includes(name), `${name} must stay registered`);
   assert.equal(new Set(listed).size, listed.length, 'a command is listed twice');
   for (const section of SECTIONS) {
     assert.ok(section.commands.length > 0, `empty group ${section.key}`);
