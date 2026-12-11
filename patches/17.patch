@@ -1,0 +1,85 @@
+diff --git a/src/index.js b/src/index.js
+index 1ae14e8..b95414d 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -26,6 +26,7 @@ import { createAutomod } from './features/automod.js';
+ import { createStats } from './features/stats.js';
+ import { createLiveStats, startStatsLoop } from './features/live-stats.js';
+ import { postRelease } from './features/changelog.js';
++import { runPreflight } from './features/preflight.js';
+ import { handleDirectMessage } from './features/dm-score.js';
+ import { awardXp } from './features/levels.js';
+ import { onMemberAdd } from './features/members.js';
+@@ -147,6 +148,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+       logError('changelog post', error);
+     }
+ 
++    // v1.18.0: one small card in #staff-notes, only when something is missing.
++    try {
++      await runPreflight(readyClient, { store, say: log });
++    } catch (error) {
++      logError('preflight', error);
++    }
++
+     // v1.9.0: the live panel in #stats, one message, edited every five minutes.
+     try {
+       startStatsLoop(readyClient, { store, live, log });
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index a0aa741..fb82abf 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -6,7 +6,7 @@
+ 
+ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.17.0';
++export const VERSION = '1.18.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+ 
+ export const C = {
+@@ -69,7 +69,7 @@ export function header(text) {
+ }
+ 
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.17.0 · Page 1 of 2 ·
++// · Uplift · v1.18.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
+ export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
+   const parts = [];
+diff --git a/test/glass.test.js b/test/glass.test.js
+index d0949f8..d5e1eef 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,4 +1,4 @@
+-// Piece 11 (v1.17.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.18.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+ 
+ import test from 'node:test';
+@@ -37,7 +37,7 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(ACCENT, C.gold);
+   assert.equal(GLASS.soft, 0xd8b16a, 'the rule is a soft gold');
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.17\.0/);
++  assert.match(FOOTER, /v1\.18\.0/);
+ 
+   assert.equal(header('Profile'), `## ${S.mark} Profile`);
+   assert.ok(softRule().length >= 3, 'the rule must draw something');
+@@ -57,7 +57,7 @@ test('every container carries the gold accent, the header and one footer', () =>
+     assert.equal(container.accent_color, ACCENT, `${lang}: the accent is not the theme gold`);
+     const text = JSON.stringify(container);
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.17\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.18\.0/, `${lang}: the footer has no version`);
+   }
+ });
+ 
+@@ -101,7 +101,7 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.equal(plain.embeds.length, 1, `${lang}: the fallback has no embed`);
+     assert.equal(plain.embeds[0].color, ACCENT, `${lang}: the fallback lost the gold`);
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.17\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.18\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+     assert.equal(plain.files?.[0]?.name, PICTURES.profile.name, `${lang}: the fallback lost the picture`);
+   }
