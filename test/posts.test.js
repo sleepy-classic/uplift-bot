@@ -215,8 +215,22 @@ test('the handy cards carry the right buttons', () => {
 });
 
 test('every card reads well on a phone', () => {
-  for (const [lang, key, payload])) {
-    // placeholder
+  for (const [lang, key, payload] of everyPost()) {
+    const embed = payload.embeds[0];
+    assert.ok(embed.title.length <= 60, `${lang}/${key}: title is ${embed.title.length} characters`);
+    const text = `${embed.description ?? ''}${(embed.fields ?? [])
+      .map((field) => field.value)
+      .join('')}`;
+    assert.ok(text.length <= 600, `${lang}/${key}: text is ${text.length} characters`);
+    for (const field of embed.fields ?? []) {
+      assert.match(field.name, /^▸ /, `${lang}/${key}: field mark`);
+      assert.ok(field.value.length <= 1024);
+    }
+  }
+  // The welcome panel is a container with short lines, so it fits a phone too.
+  for (const lang of LANGS) {
+    const { body } = welcomePanel(lang);
+    assert.ok(body.length <= 2400, `${lang}: the welcome panel is ${body.length} characters`);
   }
 });
 
