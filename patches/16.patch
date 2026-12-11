@@ -1,0 +1,108 @@
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index 42c93de..b77272d 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -16,6 +16,7 @@ import part13 from './de.part13.js';
+ import part14 from './de.part14.js';
+ import part15 from './de.part15.js';
+ import part16 from './de.part16.js';
++import part17 from './de.part17.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -29,7 +30,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/de.part17.js b/src/i18n/de.part17.js
+new file mode 100644
+index 0000000..f2298a0
+--- /dev/null
++++ b/src/i18n/de.part17.js
+@@ -0,0 +1,27 @@
++// German texts, part 17 (v1.18.0): was der Bot nicht kann, klar gesagt.
++export default {
++  preflight: {
++    title: 'Was ich nicht kann',
++    intro: 'Dieser Start fand {count} Dinge, die ich nicht kann. Jede Zeile sagt, was wartet.',
++    ready: 'Alle {keys} Schlüssel und {rooms} Kanäle sind bereit.',
++    sectionMissing: 'Was wartet',
++    sectionKeys: 'Schlüssel',
++    sectionRooms: 'Kanäle',
++    noToken: 'Kein `DISCORD_TOKEN`: ich kann mich gar nicht anmelden.',
++    noStats: 'Kein `UPLIFT_STATS_KEY`: `/stats` und `/vitals` zeigen eine stille Zeile.',
++    noBotKey: 'Kein `UPL_BOT_KEY`: `/link`, `/my-sites` und `/my-builds` sagen, dass Verknüpfen nicht eingerichtet ist.',
++    noAssistant: 'Kein `GEMINI_API_KEY`: `/ask` antwortet nur aus den geschriebenen Notizen.',
++    noStatsRoom: 'Ich kann nicht in `#stats` posten: die Live-Karte bleibt aus, bis ich es kann.',
++    noChangelogRoom: 'Ich kann nicht in `#changelog` posten: die Karte der neuen Version wartet, bis ich es kann.',
++    items: {
++      v1180: {
++        l1: 'Beim Start schaut der Bot auf die vier Schlüssel und die zwei Kanäle, die er braucht.',
++        l2: 'Jedes fehlende Ding wird eine kurze Zeile, die sagt, was nicht geht.',
++        l3: 'Die Zeilen gehen einmal, in einer kleinen Karte in `#staff-notes`, und nur wenn etwas fehlt. Ein sauberer Start postet nichts.',
++        l4: 'Ein Schlüsselwert erscheint nie in der Karte, nur sein Name.',
++        l5: 'Das Team fragt die Karte jederzeit mit `/health check` ab, privat. Fehlt nichts, sagt sie, dass alles bereit ist.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index 1be9922..6172bdc 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -16,6 +16,7 @@ import part13 from './en.part13.js';
+ import part14 from './en.part14.js';
+ import part15 from './en.part15.js';
+ import part16 from './en.part16.js';
++import part17 from './en.part17.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -29,7 +30,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/en.part17.js b/src/i18n/en.part17.js
+new file mode 100644
+index 0000000..284de8a
+--- /dev/null
++++ b/src/i18n/en.part17.js
+@@ -0,0 +1,27 @@
++// English texts, part 17 (v1.18.0): what the bot cannot do, said plainly.
++export default {
++  preflight: {
++    title: 'What I cannot do',
++    intro: 'This start found {count} things I cannot do. Each line says what waits.',
++    ready: 'All {keys} keys and {rooms} channels are ready.',
++    sectionMissing: 'What waits',
++    sectionKeys: 'Keys',
++    sectionRooms: 'Rooms',
++    noToken: 'No `DISCORD_TOKEN`: I cannot log in at all.',
++    noStats: 'No `UPLIFT_STATS_KEY`: `/stats` and `/vitals` show one quiet line.',
++    noBotKey: 'No `UPL_BOT_KEY`: `/link`, `/my-sites` and `/my-builds` say linking is not set up.',
++    noAssistant: 'No `GEMINI_API_KEY`: `/ask` answers from the written notes only.',
++    noStatsRoom: 'I cannot post in `#stats`: the live panel stays off until I can.',
++    noChangelogRoom: 'I cannot post in `#changelog`: the new-version card waits until I can.',
++    items: {
++      v1180: {
++        l1: 'On start the bot looks at the four keys and the two rooms it needs.',
++        l2: 'Each missing thing becomes one short line that says what stops working.',
++        l3: 'The lines go once, in one small card in `#staff-notes`, and only when something is missing. A clean start posts nothing.',
++        l4: 'A key value never appears in the card, only its name.',
++        l5: 'Staff ask for the same card at any time with `/health check`, in private. With nothing missing it says all is ready.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
