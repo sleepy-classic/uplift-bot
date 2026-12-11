@@ -9,6 +9,7 @@ import { S, bar, formatNumber, mono } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
 import { referralCode } from '../features/share.js';
 import { refreshLink } from '../features/link.js';
+import { allBadges, badgePictures, earnedBadges, topBadges } from '../features/badges.js';
 import { buttonRow, page, replyPanel, section } from '../ui/panel.js';
 
 // v1.9.0: four more badges, all from real checks on the wall.
@@ -34,6 +35,8 @@ export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder
   };
 }
 
+// v1.12.0: the gold card. Joined date, the linked Uplift account, the counts of
+// sites and builds, and the badges that come from those facts.
 export function profileSpec(
   lang,
   {
@@ -48,18 +51,43 @@ export function profileSpec(
     checks = null,
     referral = null,
     linked = false,
-  },
+    account = null,
+    boosting = false,
+    stored = {},
+  } = {},
 ) {
   const info = levelInfo(xp);
   const user = member.user;
   const owner = String(targetId ?? user.id);
   const days = daysBetween(member.joinedTimestamp);
-  const founder = guildCreated && member.joinedTimestamp ? member.joinedTimestamp - guildCreated < 7 * 86_400_000 : false;
-  const earned = badgesOf({ level: info.level, days, xp, isStaff, founder, checks: checks?.badges });
-  const badges = BADGE_KEYS.filter((key) => earned[key]).map((key) => `${S.tick} ${t(lang, `badges.${key}`)}`);
-  const top = topCommands.length > 0
+  const sites = Math.max(0, Number(account?.sites) || 0);
+  const builds = Math.max(0, Number(account?.builds) || 0);
+  const isLinked = Boolean(linked || account);
+  const facts = {
+    joinedAt: member.joinedTimestamp ?? null,
+    guildCreatedAt: guildCreated ?? null,
+    sites,
+    builds,
+    linked: isLinked,
+    boosting: Boolean(boosting || member.premiumSince),
+  };
+  const badges = allBadges(earnedBadges(facts), stored);
+  const top = topBadges(badges);
+  const badgeLines = badges.length > 0
+    ? badges.map((key) => `${S.tick} ${t(lang, `badges.${key}`)}`).join('\n')
+    : t(lang, 'profile.noBadges');
+  const topLines = top.length > 0
+    ? top.map((key) => `${S.mark} ${t(lang, `badges.${key}`)}`).join('\n')
+    : t(lang, 'profile.noBadges');
+  const topCommandsList = topCommands.length > 0
     ? topCommands.slice(0, 3).map(([name, count]) => `${S.arrow} /${name} ${mono(String(count))}`).join('\n')
     : t(lang, 'profile.noTop');
+  const accountLine = account
+    ? [
+        `**${String(account.name ?? '').slice(0, 60) || t(lang, 'link.noName')}**`,
+        `${mono(String(formatNumber(sites)))} ${t(lang, 'profile.sites')} ${S.dot} ${mono(String(formatNumber(builds)))} ${t(lang, 'profile.builds')}`,
+      ].join('\n')
+    : t(lang, 'profile.noAccount');
 
   return {
     lang,
@@ -68,9 +96,24 @@ export function profileSpec(
     pages: [
       page({
         // v1.11.0: the small linked mark next to the name.
-        title: `${user.username} ${S.dot} ${t(lang, 'profile.title')}${linked ? ` ${S.dot} ${t(lang, 'linkDot.linked')}` : ''}`,
+        title: `${user.username} ${S.dot} ${t(lang, 'profile.title')}${isLinked ? ` ${S.dot} ${t(lang, 'linkDot.linked')}` : ''}`,
         intro: t(lang, 'profile.intro'),
+        // The three best badges, as small pictures under the title.
+        gallery: badgePictures(badges),
         sections: [
+          section(
+            t(lang, 'profile.joined'),
+            member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:D>` : t(lang, 'common.unknown'),
+          ),
+          section(t(lang, 'profile.account'), accountLine),
+          section(t(lang, 'profile.topThree'), topLines),
+        ],
+      }),
+      page({
+        title: t(lang, 'profile.badges'),
+        intro: `${t(lang, 'profile.rank')}: ${t(lang, 'profile.place', { place, total })}`,
+        sections: [
+          section(t(lang, 'profile.badges'), badgeLines),
           section(
             t(lang, 'profile.level'),
             `**${mono(`L${info.level}`)}** ${bar(info.progress, info.need, 12)}\n${mono(`${formatNumber(info.progress)}/${formatNumber(info.need)}`)} ${t(lang, 'profile.xp')}`,
@@ -79,17 +122,6 @@ export function profileSpec(
             t(lang, 'profile.messages'),
             `${mono(formatNumber(xp))} ${S.dot} ${t(lang, 'profile.days')} ${mono(String(days))}`,
           ),
-          section(
-            t(lang, 'profile.joined'),
-            member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:D>` : t(lang, 'common.unknown'),
-          ),
-        ],
-      }),
-      page({
-        title: t(lang, 'profile.badges'),
-        intro: `${t(lang, 'profile.rank')}: ${t(lang, 'profile.place', { place, total })}`,
-        sections: [
-          section(t(lang, 'profile.badges'), badges.length > 0 ? badges.join('\n') : t(lang, 'profile.noBadges')),
           // v1.9.0: the site checks the member ran.
           // v1.10.0: the member's referral code and how many used it.
           ...(referral
@@ -110,7 +142,7 @@ export function profileSpec(
               ? `${mono(String(checks.total ?? 0))} ${t(lang, 'profile.checksLine')} ${S.dot} ${mono(String(checks.streak ?? 0))} ${t(lang, 'profile.checksStreak')}`
               : t(lang, 'profile.noChecks'),
           ),
-          section(t(lang, 'profile.top'), top),
+          section(t(lang, 'profile.top'), topCommandsList),
           section(t(lang, 'profile.rank'), `${mono(`#${place}`)} ${S.dot} ${mono(String(total))} ${bar(Math.max(0, total - place), Math.max(1, total), 10)}`),
         ],
       }),
@@ -122,7 +154,7 @@ export function profileSpec(
         quietButton('profile:board', t(lang, 'profile.leaderboard')),
         // v1.11.0: the member's sites, and the way to connect an account.
         quietButton('link:sites', t(lang, 'linkDot.mySites')),
-        ...(linked ? [] : [quietButton('link:start', t(lang, 'linkDot.connect'))]),
+        ...(isLinked ? [] : [quietButton('link:start', t(lang, 'linkDot.connect'))]),
       ),
     ],
   };
@@ -197,6 +229,18 @@ async function profile(interaction, { lang, store, stats }) {
   }
   const entry = store.level(interaction.guildId, user.id);
   const place = rankOf(store, interaction.guildId, user.id);
+  // v1.12.0: the badge facts. The badges are written to DATA_DIR, so they stay
+  // after a restart even if the site does not answer that day.
+  const account = store.linkOf?.(interaction.guildId, user.id) ?? null;
+  const facts = {
+    joinedAt: member.joinedTimestamp ?? null,
+    guildCreatedAt: interaction.guild.createdTimestamp ?? null,
+    sites: account?.sites ?? 0,
+    builds: account?.builds ?? 0,
+    linked: Boolean(account),
+    boosting: Boolean(member.premiumSince),
+  };
+  store.awardBadges?.(interaction.guildId, user.id, earnedBadges(facts));
   return replyPanel(
     interaction,
     profileSpec(lang, {
@@ -213,6 +257,9 @@ async function profile(interaction, { lang, store, stats }) {
       },
       isStaff: Boolean(member.permissions?.has?.('ManageMessages') || member.roles?.cache?.some?.((role) => role.name === 'Admin')),
       linked: store.isLinked(interaction.guildId, user.id),
+      account,
+      boosting: Boolean(member.premiumSince),
+      stored: store.badgesOf?.(interaction.guildId, user.id) ?? {},
     }),
   );
 }

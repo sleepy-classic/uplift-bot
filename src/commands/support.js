@@ -1,5 +1,9 @@
-// /support: one big panel with a picture, a category menu, a search menu and a
-// way to a human. A category opens a private flow of two or three short steps.
+// /support: the main door of the bot.
+// v1.12.0: one gold panel with the categories as a select menu, the questions on
+// page two, a ticket and the assistant under them. A category opens a private
+// answer panel with a back button to the door and a close button.
+// Both buttons use the page registry, so they work with the handler the bot
+// already has and nothing has to be added to the router.
 
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
@@ -7,7 +11,8 @@ import { config } from '../config.js';
 import { openTicket } from '../features/tickets.js';
 import { linkButton, primaryButton, quietButton } from '../ui/components.js';
 import { S } from '../ui/theme.js';
-import { buttonRow, page, replyPanel, section, selectMenu } from '../ui/panel.js';
+import { buildPanelPayload, buttonRow, page, replyPanel, section, selectMenu } from '../ui/panel.js';
+import { registerPage } from '../ui/pages.js';
 
 export const CATEGORIES = ['check', 'upgrade', 'price', 'account', 'bug', 'other'];
 export const QUESTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -16,6 +21,8 @@ const SITE = config.siteUrl;
 const LINKS = { check: '/#check', upgrade: '/#examples', price: '/#price', account: '/', bug: '/', other: '/' };
 const E = MessageFlags.Ephemeral;
 
+// The main door. One gold container: header, the six categories as rows, the
+// select menu, then a ticket and a person.
 export function supportSpec(lang) {
   return {
     lang,
@@ -51,8 +58,8 @@ export function supportSpec(lang) {
     ],
     buttons: [
       buttonRow(
-        primaryButton('support:assistant', t(lang, 'assistant.start')),
-        quietButton('support:human', t(lang, 'support.human')),
+        primaryButton('support:human', t(lang, 'support.ticket')),
+        quietButton('support:assistant', t(lang, 'assistant.start')),
       ),
     ],
     // The question menu belongs to the second page.
@@ -68,6 +75,39 @@ export function supportSpec(lang) {
   };
 }
 
+// The panel a closed answer turns into: one line, no buttons.
+export function closedSpec(lang) {
+  return {
+    lang,
+    image: 'none',
+    pages: [page({ title: t(lang, 'support.title'), intro: t(lang, 'support.closedLine'), sections: [] })],
+  };
+}
+
+// Two pages for one answer: the door behind the back button, and the closed line
+// behind the close button. They live ten minutes, like every panel.
+function answerPages(interaction, lang) {
+  const userId = interaction.user.id;
+  const make = (spec) =>
+    registerPage({
+      kind: 'panel',
+      userId,
+      pages: 1,
+      data: { lang },
+      render: () => buildPanelPayload(spec, 0, null),
+    });
+  return { door: make(supportSpec(lang)), close: make(closedSpec(lang)) };
+}
+
+// The back and close row. Nothing is drawn when the ids are missing.
+export function answerRow(lang, ids = {}) {
+  if (!ids?.door || !ids?.close) return null;
+  return buttonRow(
+    quietButton(`page:${ids.door}:0`, `${S.arrow} ${t(lang, 'support.back')}`),
+    quietButton(`page:${ids.close}:0`, t(lang, 'panel.close')),
+  );
+}
+
 function stepCount(lang, category) {
   let count = 0;
   while (count < 5 && t(lang, `support.flow.${category}.steps.${count + 1}.title`) !== `support.flow.${category}.steps.${count + 1}.title`) {
@@ -76,7 +116,7 @@ function stepCount(lang, category) {
   return Math.max(1, count);
 }
 
-export function flowSpec(lang, category) {
+export function flowSpec(lang, category, ids = {}) {
   const key = CATEGORIES.includes(String(category)) ? String(category) : 'other';
   const total = stepCount(lang, key);
   const pages = [];
@@ -94,10 +134,13 @@ export function flowSpec(lang, category) {
         ),
       ),
     ];
+    // v1.12.0: back to the door, and a way to close the answer.
+    const back = answerRow(lang, ids);
+    if (back) stepPage.buttons.push(back);
     if (step === total) {
       stepPage.buttons.push(
         buttonRow(
-          quietButton('support:human', t(lang, 'support.human')),
+          quietButton('support:human', t(lang, 'support.ticket')),
           quietButton('support:done', t(lang, 'panel.done')),
         ),
       );
@@ -113,8 +156,9 @@ export function flowSpec(lang, category) {
   };
 }
 
-export function questionSpec(lang, value) {
+export function questionSpec(lang, value, ids = {}) {
   const key = QUESTIONS.includes(String(value)) ? String(value) : '1';
+  const back = answerRow(lang, ids);
   return {
     lang,
     image: 'support',
@@ -126,7 +170,13 @@ export function questionSpec(lang, value) {
         sections: [section(t(lang, 'support.answer'), t(lang, `support.questions.${key}.a`))],
       }),
     ],
-    buttons: [buttonRow(quietButton('support:human', t(lang, 'support.human')), linkButton(t(lang, 'support.linkSite'), SITE))],
+    buttons: [
+      buttonRow(
+        quietButton('support:human', t(lang, 'support.ticket')),
+        linkButton(t(lang, 'support.linkSite'), SITE),
+      ),
+      ...(back ? [back] : []),
+    ],
   };
 }
 
@@ -134,17 +184,17 @@ async function support(interaction, { lang }) {
   return replyPanel(interaction, supportSpec(lang));
 }
 
-// The old /help, kept as an alias: same panel, one line that says so.
+// The old /help, kept as a hidden alias: the same door, so nothing breaks.
 async function help(interaction, { lang }) {
   return replyPanel(interaction, supportSpec(lang));
 }
 
 export async function openSupportFlow(interaction, { lang, category }) {
-  return replyPanel(interaction, flowSpec(lang, category));
+  return replyPanel(interaction, flowSpec(lang, category, answerPages(interaction, lang)));
 }
 
 export async function answerQuestion(interaction, { lang, value }) {
-  return replyPanel(interaction, questionSpec(lang, value));
+  return replyPanel(interaction, questionSpec(lang, value, answerPages(interaction, lang)));
 }
 
 export async function openHuman(interaction, { lang }) {
