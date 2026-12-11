@@ -4,7 +4,7 @@
 // Palette is taken from the Uplift site: ink, cream, gold, warm grey.
 // Marks are plain unicode shapes, never emoji, so every phone draws the same thing.
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
