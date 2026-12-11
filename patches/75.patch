@@ -1,0 +1,72 @@
+diff --git a/src/commands/support.js b/src/commands/support.js
+index 9cf2f78..3da2039 100644
+--- a/src/commands/support.js
++++ b/src/commands/support.js
+@@ -29,3 +29,5 @@ export function supportSpec(lang) {
+     lang,
+-    image: 'support',
++    // v1.25.0: the one header picture, full width on the first page.
++    image: 'header',
++    picture: 'big',
+     footer: `${t(lang, 'support.responseTime')} ${S.dot} ${SITE.replace(/^https?:\/\//, '')}`,
+diff --git a/src/ui/assets.js b/src/ui/assets.js
+index 86d7cd1..3cbc2a1 100644
+--- a/src/ui/assets.js
++++ b/src/ui/assets.js
+@@ -17,2 +17,4 @@ export const SITES_FILE = path.join(ASSET_DIR, 'sites.png');
+ export const PROFILE_FILE = path.join(ASSET_DIR, 'profile.png');
++// v1.25.0: the one header picture, 1200 x 300, gold glass on ink.
++export const HEADER_FILE = path.join(ASSET_DIR, 'header.png');
+ 
+@@ -45,4 +47,5 @@ function chunk(type, data) {
+ 
+-// 8-bit RGB, one filter byte (0) per row.
+-export function encodePNG(width, height, rgb) {
++// 8-bit RGB. `filter` 0 stores each row raw, 2 stores the difference to the row
++// above, which keeps a smooth picture small.
++export function encodePNG(width, height, rgb, filter = 0) {
+   const stride = width * 3;
+@@ -50,4 +53,8 @@ export function encodePNG(width, height, rgb) {
+   for (let y = 0; y < height; y++) {
+-    raw[y * (stride + 1)] = 0;
+-    rgb.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
++    const at = y * (stride + 1);
++    raw[at] = filter;
++    for (let x = 0; x < stride; x++) {
++      const value = rgb[y * stride + x];
++      raw[at + 1 + x] = filter === 2 && y > 0 ? (value - rgb[(y - 1) * stride + x] + 256) & 0xff : value;
++    }
+   }
+@@ -68,5 +75,5 @@ export function encodePNG(width, height, rgb) {
+ 
+-const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
++export const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+ 
+-function distance(x, y, ax, ay, bx, by) {
++export function distance(x, y, ax, ay, bx, by) {
+   const dx = bx - ax;
+@@ -80,3 +87,3 @@ function distance(x, y, ax, ay, bx, by) {
+ 
+-function random(seed) {
++export function random(seed) {
+   let s = seed >>> 0;
+@@ -89,3 +96,3 @@ function random(seed) {
+ // One picture is a float buffer while it is drawn, then written to RGB bytes.
+-function canvas(width, height) {
++export function canvas(width, height) {
+   const data = new Float32Array(width * height * 3);
+@@ -98,6 +105,11 @@ function canvas(width, height) {
+   };
+-  const toPNG = () => {
++  // `step` rounds the colours, which keeps a smooth picture small. Default 1 keeps
++  // every value, as the older pictures do.
++  const toPNG = (filter = 0, step = 1) => {
+     const out = Buffer.alloc(width * height * 3);
+-    for (let i = 0; i < data.length; i++) out[i] = Math.round(clamp(data[i]) * 255);
+-    return encodePNG(width, height, out);
++    for (let i = 0; i < data.length; i++) {
++      const value = Math.round(clamp(data[i]) * 255);
++      out[i] = step > 1 ? Math.min(255, Math.round(value / step) * step) : value;
++    }
++    return encodePNG(width, height, out, filter);
+   };
