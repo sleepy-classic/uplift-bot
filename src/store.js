@@ -539,11 +539,12 @@ export function createStore({ dir = './data', memory = false } = {}) {
     isLinked(guildId, userId) {
       return Boolean(this.linkOf(guildId, userId));
     },
-    setLink(guildId, userId, { name = '', sites = 0 } = {}) {
+    setLink(guildId, userId, { name = '', sites = 0, builds = 0 } = {}) {
       const table = this.links(guildId);
       table[String(userId)] = {
         name: String(name ?? '').slice(0, 80),
         sites: Math.max(0, Number(sites) || 0),
+        builds: Math.max(0, Number(builds) || 0),
         at: Date.now(),
       };
       save();
@@ -558,6 +559,35 @@ export function createStore({ dir = './data', memory = false } = {}) {
     },
     linkedCount(guildId) {
       return Object.keys(this.links(guildId)).length;
+    },
+
+    // --------------------------------------------------- v1.12.0 the badges
+    // One line per member: the badge and the moment it was earned. It lives in
+    // store.json under DATA_DIR, so a restart keeps every badge.
+    badges(guildId) {
+      const entry = guild(guildId);
+      entry.meta.badges ??= {};
+      return entry.meta.badges;
+    },
+    badgesOf(guildId, userId) {
+      return this.badges(guildId)[String(userId)] ?? {};
+    },
+    awardBadges(guildId, userId, keys = [], at = Date.now()) {
+      const table = this.badges(guildId);
+      const id = String(userId);
+      const record = table[id] ?? {};
+      let added = 0;
+      for (const key of Array.isArray(keys) ? keys : []) {
+        const name = String(key ?? '').trim();
+        if (!name || record[name]) continue;
+        record[name] = at;
+        added += 1;
+      }
+      if (added > 0) {
+        table[id] = record;
+        save();
+      }
+      return { record, added };
     },
 
     // ------------------------------------------------------------ server reset
