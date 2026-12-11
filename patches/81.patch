@@ -1,106 +1,111 @@
-diff --git a/scripts/render-preview.mjs b/scripts/render-preview.mjs
-index 76d4729..5c66e9e 100644
---- a/scripts/render-preview.mjs
-+++ b/scripts/render-preview.mjs
-@@ -11,2 +11,3 @@ import {
-   auditCard,
-+  beforeAfterCard,
-   card,
-@@ -18,2 +19,4 @@ import {
-   okCard,
-+  priceCard,
-+  rankCard,
-   scoreCard,
-@@ -23,4 +26,5 @@ import {
- } from '../src/ui/embeds.js';
-+import { siteRows } from '../src/ui/components.js';
- import { SECTIONS } from '../src/commands/definitions.js';
--import { DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
-+import { C, DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
+diff --git a/src/features/assistant.js b/src/features/assistant.js
+index da9211f..822d77a 100644
+--- a/src/features/assistant.js
++++ b/src/features/assistant.js
+@@ -15,2 +15,4 @@ import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
+ import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
++// v1.26.0: every answer comes from this small file, never from a guess.
++import { knowledgeFor, linesOf, searchKnowledge, titleOf } from '../knowledge/search.js';
  
-@@ -61,2 +65,21 @@ const member = { displayName: 'Nora', toString: () => '@Nora', user: { username:
- const cards = [
-+  ['/score — the check card, with the site buttons', scoreCard('en', broken), siteRows('en', ['demo', 'code'])],
-+  ['/compare — before and after', beforeAfterCard('en', { host: 'sommer.example', before: broken.score, after: 96 }), siteRows('en', ['check', 'demo'])],
-+  [
-+    '/wall top — the ranked list',
-+    rankCard('en', {
-+      title: 'The best upgrades',
-+      intro: 'The ten pages that gained the most.',
-+      rows: [
-+        { id: 'a', name: 'Bäckerei Sommer', value: 96 },
-+        { id: 'b', name: 'Elektro Meyer', value: 92 },
-+        { id: 'c', name: 'Nora Feld', value: 88 },
-+        { id: 'd', name: 'Kiosk West', value: 71 },
-+        { id: 'e', name: 'Studio Ohm', value: 64 },
-+      ],
-+      mine: 'c',
-+    }),
-+    siteRows('en', ['demo', 'check']),
-+  ],
-+  ['/price — the price card', priceCard('en'), siteRows('en', ['free', 'code'])],
-   ['/score — a page that needs work', scoreCard('en', broken)],
-@@ -142,7 +165,20 @@ function cardHtml(json) {
+@@ -114,3 +116,3 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { pi
+     '',
+-    'WHAT YOU KNOW (the only source of facts)',
++    'WHAT YOU KNOW (the only source of facts, the pages that match this question)',
+     knowledge,
+@@ -122,2 +124,3 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { pi
+     '- If the member pastes a link, say what the score checks look at and that the check runs right here.',
++    '- Use only the facts above. Never add a price, a time, a limit or a promise that is not there. If a fact is missing, say in one line that you do not know it and offer the ticket button.',
+   ].join('\n');
+@@ -132,2 +135,6 @@ function demoList(lang) {
  
-+function buttonsHtml(rows = []) {
-+  if (rows.length === 0) return '';
-+  return `<div class="rows">${rows
-+    .map(
-+      (row) => `<div class="row">${row
-+        .toJSON()
-+        .components.map((button) => `<span class="button">${escapeHtml(button.label)}</span>`)
-+        .join('')}</div>`,
-+    )
-+    .join('')}</div>`;
++export function quoteForLine(entry, lang = 'en') {
++  return (lang === 'de' ? entry.de.quote : entry.quote).replace(/^"|"$/g, '');
 +}
 +
- const body = cards
-   .map(
--    ([label, embed]) => `<section class="shot">
-+    ([label, embed, rows]) => `<section class="shot">
-       <div class="label">${escapeHtml(label)}</div>
-       ${cardHtml(embed.toJSON())}
-+      ${buttonsHtml(rows)}
-     </section>`,
-@@ -161,3 +197,3 @@ const html = `<!doctype html>
-     --cream: #f4f2ee;
--    --gold: ${hex(0xc08a2e)};
-+    --gold: ${hex(C.gold)};
-     --warm: ${hex(0x82622a)};
-@@ -195,2 +231,14 @@ const html = `<!doctype html>
-   .field-value { font-size: 14px; color: #e6e2da; white-space: normal; }
-+  .rows { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0 4px; max-width: 358px; }
-+  .row { display: flex; gap: 6px; }
-+  .button {
-+    flex: 1;
-+    text-align: center;
-+    background: #4e5058;
-+    color: #f2f3f5;
-+    border-radius: 4px;
-+    padding: 7px 6px;
-+    font-size: 13px;
-+    font-weight: 600;
-+  }
-   code {
-diff --git a/src/features/ui-router.js b/src/features/ui-router.js
-index 95f4e8a..078b826 100644
---- a/src/features/ui-router.js
-+++ b/src/features/ui-router.js
-@@ -635,3 +635,3 @@ async function profileButton(interaction, { lang, store, id }) {
-       interaction,
--      leaderboardSpec(lang, { entries, nameOf, myPlace: place.place, myTotal: Math.max(place.total, 1) }),
-+      leaderboardSpec(lang, { entries, nameOf, myPlace: place.place, myTotal: Math.max(place.total, 1), myId: interaction.user.id }),
-     );
-diff --git a/src/setup.js b/src/setup.js
-index dabfe34..1222017 100644
---- a/src/setup.js
-+++ b/src/setup.js
-@@ -10,2 +10,3 @@ import { logError, logWarn } from './logger.js';
- import { ensureAssets } from './ui/assets.js';
-+import { ensureHeader } from './ui/header.js';
- import { postFile } from './features/post-sync.js';
-@@ -200,2 +201,4 @@ export async function setupGuild(guild, options = {}) {
-   await safe('draw the pictures', async () => ensureAssets());
-+  // v1.25.0: the header picture ships with the repo; this fills a gap only.
-+  await safe('draw the header picture', async () => ensureHeader());
+ export function knowledgeVars(lang = 'en') {
+@@ -157,6 +164,30 @@ export function intentOf(text) {
  
++// What we know about this question, or nothing. Two hits are needed, so a
++// stray word never pulls an answer out of the file.
++export function groundAnswer(question) {
++  const matches = searchKnowledge(question);
++  return { ok: matches.length > 0, matches, entry: matches[0]?.entry ?? null };
++}
++
++// The written answer: the lines of the matched page and a next step. When the
++// file has no page for the question, it says so in plain words.
++export function groundedAnswer(lang = 'en', text = '') {
++  const ground = groundAnswer(text);
++  if (!ground.ok) return { ok: false, matches: [], text: clamp(t(lang, 'ask.unknown'), MAX_ANSWER) };
++  const { entry } = ground;
++  const lines = linesOf(entry, lang).slice(0, 3);
++  return {
++    ok: true,
++    matches: ground.matches,
++    entry,
++    text: clamp(
++      [`${titleOf(entry, lang)} — ${quoteForLine(entry, lang)}`, ...lines, t(lang, 'ask.next', { site: SITE_URL })].join('\n'),
++      MAX_ANSWER,
++    ),
++  };
++}
++
+ // The written answer. Used without a key, and when the model call fails.
+ export function fallbackAnswer(lang = 'en', text = '') {
+-  const key = intentOf(text);
+-  return clamp(t(lang, `assistant.fallback.${key}`, knowledgeVars(lang)), MAX_ANSWER);
++  return groundedAnswer(lang, text).text;
+ }
+@@ -193,2 +224,3 @@ export async function callGemini({
+   picture = null,
++  knowledge = null,
+ } = {}) {
+@@ -203,3 +235,3 @@ export async function callGemini({
+       body: JSON.stringify({
+-        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledgeText(), { picture: Boolean(picture) }) }] },
++        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledge || knowledgeText(), { picture: Boolean(picture) }) }] },
+         contents: [
+@@ -294,2 +326,19 @@ export async function askAssistant(options = {}) {
+ 
++  // v1.26.0: the search runs first. Nothing matches, nothing is invented.
++  const ground = groundedAnswer(lang, text);
++  // A picture is its own question: the model may describe it, and a missing
++  // page in the file is no reason to refuse. Words alone stay grounded.
++  if (!ground.ok && !picture) {
++    return {
++      ok: true,
++      lang,
++      source: 'unknown',
++      grounded: false,
++      matches: [],
++      text: ground.text,
++      elapsedMs: 0,
++      handover: true,
++    };
++  }
++
+   const key = readKey(env);
+@@ -300,3 +349,12 @@ export async function askAssistant(options = {}) {
+     try {
+-      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs, picture });
++      const result = await callGemini({
++        question: text,
++        history,
++        lang,
++        key,
++        fetchImpl,
++        timeoutMs,
++        picture,
++        knowledge: ground.ok ? knowledgeFor(ground.matches, lang) : null,
++      });
+       answer = result.text;
+@@ -308,3 +366,3 @@ export async function askAssistant(options = {}) {
+   }
+-  if (!answer) answer = fallbackAnswer(lang, text);
++  if (!answer) answer = ground.ok ? ground.text : t(lang, 'ask.unknown');
+   const elapsedMs = Date.now() - started;
+@@ -319,2 +377,4 @@ export async function askAssistant(options = {}) {
+     keyed: Boolean(key),
++    grounded: ground.ok,
++    matches: ground.matches.map(({ entry }) => entry.id),
+     handover: shouldOfferHuman({ text, answers }),
