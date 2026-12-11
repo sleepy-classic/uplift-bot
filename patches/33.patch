@@ -1,0 +1,118 @@
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index 965dfa3..3ff60f2 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -18,6 +18,7 @@ import part15 from './de.part15.js';
+ import part16 from './de.part16.js';
+ import part17 from './de.part17.js';
+ import part18 from './de.part18.js';
++import part19 from './de.part19.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -31,7 +32,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/de.part19.js b/src/i18n/de.part19.js
+new file mode 100644
+index 0000000..c25d8c5
+--- /dev/null
++++ b/src/i18n/de.part19.js
+@@ -0,0 +1,32 @@
++// German texts, part 19 (v1.20.0): ein Link in #show-your-site wird hier geprüft.
++export default {
++  room: {
++    title: 'Prüfung aus dem Raum',
++    intro: 'Du hast {host} gepostet. Ich habe nachgesehen.',
++    opened: 'Ich prüfe den Link hier, privat.',
++    fieldScore: 'Note',
++    fieldFixes: 'Was zu tun ist',
++    fieldChecks: 'Prüfungen',
++    fieldWhen: 'Wann',
++    upgrade: 'Auf der Website verbessern',
++    audit: 'Vollständiger Check',
++    remove: 'Entfernen',
++    again: 'Ich habe diesen Link in den letzten 24 Stunden geprüft. Er hatte {score}/100. In {hours} Stunden kann ich ihn wieder prüfen.',
++    fail: 'Ich konnte diese Seite nicht lesen. {reason}',
++    failReason: 'Die Seite sagte: {reason}',
++    noReason: 'Die Seite hat nicht geantwortet.',
++    onlyOwner: 'Nur das Mitglied, das den Link gepostet hat, oder das Team kann diesen Thread entfernen.',
++    removed: 'Der Thread ist weg.',
++    stats: 'Prüfungen aus dem Raum diese Woche',
++    items: {
++      v1200: {
++        l1: 'Ein Mitglied postet einen Link in `#show-your-site`, und der Bot prüft ihn von selbst, in einem privaten Thread unter der Nachricht.',
++        l2: 'Die Karte zeigt die Note von 100, die nicht bestandenen Prüfungen mit je einer kurzen Zeile zur Lösung und zwei Knöpfe: "Auf der Website verbessern" und "Vollständiger Check".',
++        l3: 'Eine Prüfung pro Link in 24 Stunden. Eine Wiederholung antwortet mit der letzten Note und damit, wann die Prüfung wieder geht.',
++        l4: 'Eine Nachricht ohne Link, ein Link, der nicht http ist, ein Bot oder ein Teammitglied: kein Thread, keine Antwort. Eine fehlgeschlagene Prüfung bekommt eine ehrliche Zeile, nie eine Note, die nicht gemessen wurde.',
++        l5: 'Ein Knopf "Entfernen" löscht den Thread. Nur das Mitglied, das den Link gepostet hat, oder das Team kann ihn drücken.',
++        l6: 'Die Statistik-Karte und `/stats` zählen die Prüfungen aus dem Raum diese Woche. Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index 37a3615..da984b9 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -18,6 +18,7 @@ import part15 from './en.part15.js';
+ import part16 from './en.part16.js';
+ import part17 from './en.part17.js';
+ import part18 from './en.part18.js';
++import part19 from './en.part19.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -31,7 +32,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/en.part19.js b/src/i18n/en.part19.js
+new file mode 100644
+index 0000000..e3d5804
+--- /dev/null
++++ b/src/i18n/en.part19.js
+@@ -0,0 +1,32 @@
++// English texts, part 19 (v1.20.0): a link in #show-your-site is checked here.
++export default {
++  room: {
++    title: 'Check from the room',
++    intro: 'You posted {host}. I had a look.',
++    opened: 'I check the link here, in private.',
++    fieldScore: 'Score',
++    fieldFixes: 'What to fix',
++    fieldChecks: 'Checks',
++    fieldWhen: 'When',
++    upgrade: 'Upgrade it on the site',
++    audit: 'Full audit',
++    remove: 'Remove',
++    again: 'I checked this link in the last 24 hours. It scored {score}/100. I can check it again in {hours} hours.',
++    fail: 'I could not read this page. {reason}',
++    failReason: 'The page said: {reason}',
++    noReason: 'The page did not answer.',
++    onlyOwner: 'Only the member who posted the link, or staff, can remove this thread.',
++    removed: 'The thread is gone.',
++    stats: 'Checks from the room this week',
++    items: {
++      v1200: {
++        l1: 'A member drops a link in `#show-your-site` and the bot checks it by itself, in a private thread under the message.',
++        l2: 'The card shows the score out of 100, the failing checks with one short fix line each, and two buttons: "Upgrade it on the site" and "Full audit".',
++        l3: 'One check per link per 24 hours. A repeat answers with the last score and when the check can run again.',
++        l4: 'A message with no link, a link that is not http, a bot or a staff member: no thread, no answer. A failed check gets one honest line, never a score that was not measured.',
++        l5: 'A "Remove" button deletes the thread. Only the member who posted the link or staff can press it.',
++        l6: 'The stats card and `/stats` count the checks from the room this week. The command count stays 81.',
++      },
++    },
++  },
++};
