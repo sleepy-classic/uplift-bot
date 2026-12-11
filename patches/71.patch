@@ -1,0 +1,140 @@
+diff --git a/src/ui/embeds.js b/src/ui/embeds.js
+index d49e894..9916847 100644
+--- a/src/ui/embeds.js
++++ b/src/ui/embeds.js
+@@ -216,13 +216,43 @@ function hostOf(url) {
+ 
+-export function helpCard(lang, groupKey, groups) {
++// v1.24.0: every command carries a line and an example, so one group can be
++// long. The lines are split at a line break, and a group may take two cards.
++function chunkLines(lines, limit = 900) {
++  const chunks = [];
++  let current = '';
++  for (const line of lines) {
++    const next = current ? `${current}\n${line}` : line;
++    if (current && next.length > limit) {
++      chunks.push(current);
++      current = line;
++    } else {
++      current = next;
++    }
++  }
++  if (current) chunks.push(current);
++  return chunks;
++}
++
++export function helpCards(lang, groupKey, groups) {
+   const group = groups.find((entry) => entry.key === groupKey) ?? groups[0];
+-  return card({
+-    lang,
+-    title: t(lang, 'help.title'),
+-    intro: t(lang, 'help.intro'),
+-    fields: [
+-      field(t(lang, `help.groups.${group.key}`), bullets(group.lines).slice(0, 3900)),
+-      field(t(lang, 'help.hintField'), t(lang, 'help.tip')),
+-    ],
+-  });
++  const label = t(lang, `help.groups.${group.key}`);
++  const chunks = chunkLines(group.lines);
++  // Two fields per card: a card stays under the reply limit, and the loop stays.
++  const pages = [];
++  for (let index = 0; index < chunks.length; index += 2) pages.push(chunks.slice(index, index + 2));
++  return pages.map((page, index) =>
++    card({
++      lang,
++      title: index === 0 ? t(lang, 'help.title') : `${label} · ${index + 1}`,
++      intro: index === 0 ? t(lang, 'help.intro') : '',
++      fields: [
++        ...page.map((value, part) => field(index === 0 && part === 0 ? label : `${label} · ${index * 2 + part + 1}`, value.slice(0, 1020))),
++        ...(index === pages.length - 1 ? [field(t(lang, 'help.hintField'), t(lang, 'help.tip'))] : []),
++      ],
++    }),
++  );
++}
++
++// One card, for a group that fits.
++export function helpCard(lang, groupKey, groups) {
++  return helpCards(lang, groupKey, groups)[0];
+ }
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index 55bd4a6..3de2c75 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -8,3 +8,3 @@ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.23.0';
++export const VERSION = '1.24.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+@@ -71,3 +71,3 @@ export function header(text) {
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.23.0 · Page 1 of 2 ·
++// · Uplift · v1.24.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
+diff --git a/test/glass.test.js b/test/glass.test.js
+index 9120b2d..f6c076c 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,2 +1,2 @@
+-// Piece 11 (v1.23.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.24.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+@@ -39,3 +39,3 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.23\.0/);
++  assert.match(FOOTER, /v1\.24\.0/);
+ 
+@@ -59,3 +59,3 @@ test('every container carries the gold accent, the header and one footer', () =>
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.23\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.24\.0/, `${lang}: the footer has no version`);
+   }
+@@ -103,3 +103,3 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.23\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.24\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index f8d1daf..b01a1ee 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,2 +1,2 @@
+-// Piece 17 (v1.23.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.24.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+@@ -39,5 +39,5 @@ function lines(payload) {
+ 
+-test('v1.23.0, 81 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.23.0');
+-  assert.equal(THEME, '1.23.0');
++test('v1.24.0, 81 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.24.0');
++  assert.equal(THEME, '1.24.0');
+   assert.equal(payloads.size, 81);
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index 49fc1bf..1d48639 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,2 +1,2 @@
+-// Piece 18 (v1.23.0): the small vote under an answer.
++// Piece 18 (v1.24.0): the small vote under an answer.
+ import test from 'node:test';
+@@ -34,3 +34,3 @@ const GUILD = 'g1';
+ test('v1.19.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.23.0');
++  assert.equal(VERSION, '1.24.0');
+   assert.equal(payloads.size, 81);
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index ce797a9..d911559 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -1,2 +1,2 @@
+-// Piece 19 (v1.23.0): a link in #show-your-site is checked by itself.
++// Piece 19 (v1.24.0): a link in #show-your-site is checked by itself.
+ import test from 'node:test';
+@@ -48,4 +48,4 @@ const goodScore = (url) => ({
+ 
+-test('v1.23.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.23.0');
++test('v1.24.0 and 81 commands', () => {
++  assert.equal(VERSION, '1.24.0');
+   assert.equal(payloads.size, 81);
