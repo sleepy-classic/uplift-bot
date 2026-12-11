@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.14.0 — 2026-12-11
+
+- One shared flow for the commands that need input: a choice first, then one short line, then the card.
+- Every step says where it is, has a Cancel, and a problem is one clear line.
+- `/link` asks what you want to do first, then takes the six-digit code in one form.
+- `/unlink` needs the account name typed in before anything goes away.
+- `/my-sites` and `/my-builds` show a pick list once you have more than five; five or fewer keep the old card.
+
 ## 1.13.0 — 2026-12-11
 
 - A ticket starts with a category: apply for something, need help, bug, billing, idea or other.
