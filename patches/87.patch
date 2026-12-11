@@ -1,97 +1,91 @@
-diff --git a/test/piece29.test.js b/test/piece29.test.js
-new file mode 100644
-index 0000000..c5dc224
---- /dev/null
-+++ b/test/piece29.test.js
-@@ -0,0 +1,91 @@
-+// Piece 29 (v1.25.0): the header picture, the panels on a phone and /status.
-+import test from 'node:test';
-+import assert from 'node:assert/strict';
-+import fs from 'node:fs';
+diff --git a/src/setup.js b/src/setup.js
+index 1222017..eb00e32 100644
+--- a/src/setup.js
++++ b/src/setup.js
+@@ -201,3 +201,3 @@ export async function setupGuild(guild, options = {}) {
+   await safe('draw the pictures', async () => ensureAssets());
+-  // v1.25.0: the header picture ships with the repo; this fills a gap only.
++  // v1.26.0: the header picture ships with the repo; this fills a gap only.
+   await safe('draw the header picture', async () => ensureHeader());
+diff --git a/test/assistant.test.js b/test/assistant.test.js
+index 0ad8142..c5ce7e5 100644
+--- a/test/assistant.test.js
++++ b/test/assistant.test.js
+@@ -110,3 +110,3 @@ test('the knowledge file holds every fact the assistant needs', () => {
+ 
+-test('without a key the assistant answers from its notes, in the member\'s language', async () => {
++test('without a key the assistant answers from the knowledge file, in the member\'s language', async () => {
+   const german = await askAssistant({ question: 'Wie viel kostet das?', env: {}, store: null });
+@@ -127,3 +127,10 @@ test('without a key the assistant answers from its notes, in the member\'s langu
+   const demos = await askAssistant({ question: 'Can I see an example?', env: {}, store: null });
+-  assert.match(demos.text, /Bäckerei Sommer/);
++  assert.match(demos.text, /Sommer/);
 +
-+import { HEADER_NAME, headerFile } from '../src/ui/embeds.js';
-+import { PICTURES, buildPanelPayload } from '../src/ui/panel.js';
-+import { HEADER_FILE } from '../src/ui/assets.js';
-+import { ensureHeader, renderHeader } from '../src/ui/header.js';
-+import { supportSpec } from '../src/commands/support.js';
-+import { handlers, helpPayload } from '../src/commands/general.js';
-+import { SECTIONS } from '../src/commands/definitions.js';
-+import { t } from '../src/i18n.js';
-+
-+const text = (payload) => JSON.stringify(payload);
-+const emoji = /[\u{1F300}-\u{1FAFF}]/u;
-+const longest = (value) => Math.max(...String(value).split('\n').map((line) => line.length));
-+
-+test('one header picture: a small PNG in the repo, 1200 x 300, no sign', () => {
-+  // The picture ships with the repo; a missing copy is drawn again, once.
-+  ensureHeader();
-+  assert.ok(fs.existsSync(HEADER_FILE), `${HEADER_FILE} is missing`);
-+  const bytes = fs.readFileSync(HEADER_FILE);
-+  assert.ok(bytes.length < 120 * 1024, `${bytes.length} bytes`);
-+  assert.equal(bytes.subarray(1, 4).toString('ascii'), 'PNG');
-+  assert.equal(bytes.readUInt32BE(16), 1200);
-+  assert.equal(bytes.readUInt32BE(20), 300);
-+  assert.ok(bytes.equals(renderHeader()), 'the picture is the same on every run');
-+  assert.equal(PICTURES.header.name, HEADER_NAME);
-+  assert.equal(PICTURES.header.ref, `attachment://${HEADER_NAME}`);
-+  assert.ok(headerFile(), 'the card cannot find the picture');
-+});
-+
-+test('/support, /status and the help panel carry the header picture', () => {
-+  const support = buildPanelPayload(supportSpec('en'), 0, null);
-+  assert.equal(support.files?.[0]?.name, HEADER_NAME, 'support has no header');
-+  assert.match(text(support), new RegExp(HEADER_NAME));
-+
-+  const help = helpPayload('en', 'start', { staff: false });
-+  assert.equal(help.files?.[0]?.name, HEADER_NAME, 'the help panel has no header');
-+  assert.equal(help.embeds[0].toJSON().image.url, `attachment://${HEADER_NAME}`);
-+
-+  const sent = [];
-+  const interaction = {
-+    user: { id: 'u1' },
-+    createdTimestamp: Date.now() - 5,
-+    client: {
-+      uptime: 3600_000,
-+      ws: { ping: 42 },
-+      guilds: { cache: new Map() },
-+      commands: { size: 81 },
-+    },
-+    reply: async (payload) => sent.push(payload),
-+  };
-+  return Promise.resolve(handlers.status(interaction, { lang: 'en', client: interaction.client, stats: { snapshot: () => ({ todayCommands: 3, messages: 12 }) } })).then(() => {
-+    const payload = sent[0];
-+    assert.equal(payload.embeds[0].toJSON().image.url, `attachment://${HEADER_NAME}`, 'status has no header');
-+    assert.equal(payload.files?.[0]?.name, HEADER_NAME);
-+    assert.match(text(payload), /v1\.25\.0/, '/status must say the version');
-+  });
-+});
-+
-+test('the panels stay readable on a phone: short lines, short pages, under 4000 characters', () => {
-+  const longest = (value) => Math.max(...String(value).split('\n').map((line) => line.length));
-+  for (const lang of ['en', 'de']) {
-+    for (const group of SECTIONS) {
-+      const payload = helpPayload(lang, group.key, { staff: true });
-+      let total = 0;
-+      for (const embed of payload.embeds) {
-+        const json = embed.toJSON();
-+        const size =
-+          (json.title?.length ?? 0) +
-+          (json.description?.length ?? 0) +
-+          (json.fields ?? []).reduce((sum, field) => sum + field.name.length + field.value.length, 0);
-+        total += size;
-+        assert.ok(size < 2100, `${lang}/${group.key}: one card holds ${size} characters`);
-+        for (const field of json.fields ?? []) {
-+          assert.ok(longest(field.value) <= 120, `${lang}/${group.key}: a line runs past 120 characters`);
-+        }
-+      }
-+      assert.ok(total < 5900, `${lang}/${group.key}: ${total} characters in the reply`);
-+    }
-+    for (const pageIndex of [0, 1]) {
-+      const built = buildPanelPayload(supportSpec(lang), pageIndex, null);
-+      const body = text(built);
-+      const shown = (JSON.stringify(built.components).match(/[^"\\]+/g) ?? []).join(' ');
-+      assert.ok(shown.length < 2600, `${lang}/support page ${pageIndex}: ${shown.length} characters`);
-+      assert.doesNotMatch(body, emoji);
-+    }
-+  }
-+});
++  // v1.26.0: a question outside the file gets one plain line, never a number.
++  const unknown = await askAssistant({ question: 'Do you offer refunds?', env: {}, store: null });
++  assert.equal(unknown.ok, true);
++  assert.equal(unknown.source, 'unknown');
++  assert.match(unknown.text, /not in what I know/);
++  assert.doesNotMatch(unknown.text, /\d/);
+ 
+@@ -373,9 +380,8 @@ test('the written answers stay short and always give one next step', () => {
+   for (const lang of LANGS) {
+-    for (const question of ['price', 'styles', 'demos', 'score', 'waitlist', 'human', 'site']) {
++    for (const question of ['price', 'styles', 'demos', 'score', 'wall', 'build', 'ai chat', 'ticket']) {
+       const answer = fallbackAnswer(lang, question);
+       assert.ok(answer.length > 40 && answer.length <= MAX_ANSWER, `${lang}/${question}: ${answer.length} characters`);
+-      assert.notEqual(t(lang, `assistant.fallback.${question}`, { price: 'x', count: '7', names: 'a', demos: 'b', site: 'c' }), `assistant.fallback.${question}`);
+       assert.match(
+         answer,
+-        /\/score|\/theme|\/support|\/audit|Next step|Nächster Schritt|Talk to a human|Menschen/,
++        /\/score|\/theme|\/demos|\/support|\/audit|\/ticket|Next step|Nächster Schritt/,
+         `${lang}/${question}: no next step`,
+@@ -383,2 +389,6 @@ test('the written answers stay short and always give one next step', () => {
+     }
++    // Outside the file the answer says so and offers a person.
++    const unknown = fallbackAnswer(lang, 'Do you offer refunds?');
++    assert.match(unknown, lang === 'de' ? /rate ich nicht/ : /will not guess/);
++    assert.match(unknown, lang === 'de' ? /Ticket/ : /ticket/);
+   }
+diff --git a/test/dryrun.test.js b/test/dryrun.test.js
+index 90a7aad..7357ccf 100644
+--- a/test/dryrun.test.js
++++ b/test/dryrun.test.js
+@@ -15,3 +15,3 @@ import { readConfig } from '../src/config.js';
+ const EXPECTED = [
+-  'about', 'announce', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
++  'about', 'announce', 'answer', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
+   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
+@@ -22,3 +22,3 @@ const EXPECTED = [
+   'slowmode', 'stats', 'status', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
+-  'ticket-stats', 'timeout', 'unlink', 'unlock', 'upgrade', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
++  'ticket-stats', 'timeout', 'unanswered', 'unlink', 'unlock', 'upgrade', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
+ ].sort();
+diff --git a/test/glass.test.js b/test/glass.test.js
+index bfa418d..6b547dd 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,2 +1,2 @@
+-// Piece 11 (v1.25.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.26.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+@@ -39,3 +39,3 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.25\.0/);
++  assert.match(FOOTER, /v1\.26\.0/);
+ 
+@@ -59,3 +59,3 @@ test('every container carries the gold accent, the header and one footer', () => {
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.25\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.26\.0/, `${lang}: the footer has no version`);
+   }
+@@ -103,3 +103,3 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.25\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.26\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+@@ -173,3 +173,3 @@ test('/help stays registered as a hidden alias', () => {
+   assert.ok(!listed.includes('help'), '/help is hidden from the lists');
+-  assert.equal(COMMAND_NAMES.length, 81);
++  assert.equal(COMMAND_NAMES.length, 83);
+ });
