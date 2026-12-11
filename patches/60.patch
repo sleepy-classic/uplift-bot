@@ -1,0 +1,119 @@
+diff --git a/src/i18n/en.part22.js b/src/i18n/en.part22.js
+new file mode 100644
+index 0000000..67dbee0
+--- /dev/null
++++ b/src/i18n/en.part22.js
+@@ -0,0 +1,23 @@
++// English texts, part 22 (v1.23.0): one picture with the question.
++export default {
++  ask: {
++    picture: {
++      reject: 'One picture, 8 MB at most, and only png, jpg or webp. Nothing was sent.',
++      failed: 'I could not read that picture. Try again with a smaller one.',
++      only: 'I can look at a customer picture and say what is on it: a page, colours, text or a broken layout. I cannot open a link inside a picture, score a page from it, or keep it. What do you want to know about it?',
++      attached: 'Picture attached',
++    },
++  },
++  release: {
++    items: {
++      v1230: {
++        l1: '`/ask` takes one picture: png, jpg or webp, 8 MB at most. The bot reads the size and the type first and says in one line what is allowed.',
++        l2: 'With a picture, the answer is about the words and the picture together. A picture with no words gets a short answer and one question.',
++        l3: 'The picture is used for that one answer. Nothing writes it to disk.',
++        l4: 'The card in the ticket says "Picture attached" and carries a small copy, so staff see what the member saw.',
++        l5: 'The answer prompt calls the picture "a customer picture". The bot never repeats private text from a picture, and never a phone number or an email address.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index bdcee6f..55bd4a6 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -8,3 +8,3 @@ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.22.0';
++export const VERSION = '1.23.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+@@ -71,3 +71,3 @@ export function header(text) {
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.22.0 · Page 1 of 2 ·
++// · Uplift · v1.23.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
+diff --git a/test/glass.test.js b/test/glass.test.js
+index 132bb1e..9120b2d 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,2 +1,2 @@
+-// Piece 11 (v1.22.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.23.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+@@ -39,3 +39,3 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.22\.0/);
++  assert.match(FOOTER, /v1\.23\.0/);
+ 
+@@ -59,3 +59,3 @@ test('every container carries the gold accent, the header and one footer', () =>
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.22\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.23\.0/, `${lang}: the footer has no version`);
+   }
+@@ -103,3 +103,3 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.22\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.23\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 84a1ad8..f8d1daf 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,2 +1,2 @@
+-// Piece 17 (v1.22.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.23.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+@@ -39,5 +39,5 @@ function lines(payload) {
+ 
+-test('v1.22.0, 81 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.22.0');
+-  assert.equal(THEME, '1.22.0');
++test('v1.23.0, 81 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.23.0');
++  assert.equal(THEME, '1.23.0');
+   assert.equal(payloads.size, 81);
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index 4ab79dc..49fc1bf 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,2 +1,2 @@
+-// Piece 18 (v1.22.0): the small vote under an answer.
++// Piece 18 (v1.23.0): the small vote under an answer.
+ import test from 'node:test';
+@@ -34,3 +34,3 @@ const GUILD = 'g1';
+ test('v1.19.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.22.0');
++  assert.equal(VERSION, '1.23.0');
+   assert.equal(payloads.size, 81);
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index 604909d..ce797a9 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -1,2 +1,2 @@
+-// Piece 19 (v1.22.0): a link in #show-your-site is checked by itself.
++// Piece 19 (v1.23.0): a link in #show-your-site is checked by itself.
+ import test from 'node:test';
+@@ -48,4 +48,4 @@ const goodScore = (url) => ({
+ 
+-test('v1.22.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.22.0');
++test('v1.23.0 and 81 commands', () => {
++  assert.equal(VERSION, '1.23.0');
+   assert.equal(payloads.size, 81);
+diff --git a/test/piece20.test.js b/test/piece20.test.js
+index aa82f86..31c8573 100644
+--- a/test/piece20.test.js
++++ b/test/piece20.test.js
+@@ -1,2 +1,2 @@
+-// Piece 20 (v1.22.0): the honest line, the Remove button and the week count.
++// Piece 20 (v1.23.0): the honest line, the Remove button and the week count.
+ import test from 'node:test';
