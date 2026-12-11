@@ -72,18 +72,19 @@ test('the stats JSON is read without a guess', () => {
   assert.equal(parseStatsPayload(JSON.stringify(SAMPLE)).ok, true);
 });
 
-test('a failed call shows warming up, never a zero', () => {
+test('a failed call gives one quiet line, never a zero', () => {
+  // v1.11.0: no second panel and no made-up number, only one line.
   const spec = statsPanelSpec('en', { status: 'warm', data: null, at: null, history: [] });
   const text = JSON.stringify(spec);
-  assert.match(text, /warming up/i);
-  assert.equal(text.includes('## 0'), false, 'the warming panel must not show a made-up zero');
-  assert.equal(spec.pages[0].title, t('en', 'live.warmingTitle'));
-  assert.equal(spec.pages[0].sections.length >= 1, true);
+  assert.equal(text.includes('## 0'), false, 'the quiet panel must not show a made-up zero');
+  assert.equal(spec.pages[0].title, t('en', 'live.title'));
+  assert.equal(spec.pages[0].intro, t('en', 'live.failLine'));
+  assert.equal(spec.pages[0].sections.length, 0, 'one quiet line, nothing else');
 });
 
 // ---------------------------------------------------------------- the cache
 
-test('the last good answer lives for ten minutes', async () => {
+test('the last good answer lives for sixty seconds', async () => {
   let clock = 0;
   let calls = 0;
   let fail = false;
@@ -101,26 +102,27 @@ test('the last good answer lives for ten minutes', async () => {
   assert.equal(first.status, 'ok');
   assert.equal(calls, 1);
 
-  // A second read inside ten minutes does not call the function again.
+  // A second read inside the minute does not call the function again.
+  clock = 30_000;
   const second = await live.get();
   assert.equal(second.status, 'ok');
   assert.equal(second.cached, true);
   assert.equal(calls, 1);
 
-  // A forced refresh that fails still shows the last good answer.
+  // A forced refresh that fails still shows the last good answer inside the minute.
   fail = true;
-  clock = 9 * 60 * 1000;
+  clock = 59_000;
   const stale = await live.get({ force: true });
   assert.equal(stale.status, 'ok');
   assert.equal(stale.stale, true);
   assert.equal(stale.data.visitors.today, 12);
 
-  // After ten minutes without an answer, the panel says warming up.
+  // After one minute without an answer, the panel has no numbers at all.
   clock = STATS_CACHE_MS + 60_000;
   const cold = await live.get({ force: true });
   assert.equal(cold.status, 'warm');
   assert.equal(cold.data, null);
-  assert.equal(STATS_CACHE_MS, 10 * 60 * 1000);
+  assert.equal(STATS_CACHE_MS, 60 * 1000);
   assert.equal(STATS_REFRESH_MS, 5 * 60 * 1000);
 });
 
