@@ -1,109 +1,87 @@
+diff --git a/src/commands/live.js b/src/commands/live.js
+index e059881..7c66f5a 100644
+--- a/src/commands/live.js
++++ b/src/commands/live.js
+@@ -117,3 +117,3 @@ async function wall(interaction, { lang, store, live }) {
+   if (view === 'top') {
+-    // v1.25.0: the wall as a ranked card: place, name, the score bar, the number.
++    // v1.26.0: the wall as a ranked card: place, name, the score bar, the number.
+     const best = wallTop(sites, 10);
 diff --git a/src/commands/profile.js b/src/commands/profile.js
-index ac091ec..3246a47 100644
+index 3246a47..a4789e2 100644
 --- a/src/commands/profile.js
 +++ b/src/commands/profile.js
-@@ -7,3 +7,3 @@ import { levelInfo, rankOf, topLevels } from '../features/levels.js';
- import { checkRanks, memberChecks } from '../features/checks.js';
--import { S, bar, formatNumber, mono } from '../ui/theme.js';
-+import { S, bar, formatNumber, mono, rankLine } from '../ui/theme.js';
- import { quietButton } from '../ui/components.js';
-@@ -162,4 +162,6 @@ export function profileSpec(
- 
--export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10 }) {
-+export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10, myId = null }) {
+@@ -164,3 +164,3 @@ export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, check
    const pages = [];
-+  // v1.25.0: every place carries the score bar, and the own place is marked.
-+  const best = Math.max(1, Number(entries[0]?.xp ?? 1));
-   for (let index = 0; index < entries.length; index += perPage) {
-@@ -168,5 +170,3 @@ export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, check
-       const place = index + offset + 1;
--      const info = levelInfo(entry.xp);
--      const mark = place <= 3 ? `${S.mark}` : `${S.dot}`;
--      return `${mark} ${mono(`#${place}`.padStart(4, ' '))} ${nameOf(entry.id).slice(0, 24)} ${S.dot} L${info.level} ${S.dot} ${mono(formatNumber(entry.xp))}`;
-+      return rankLine(place, nameOf(entry.id).slice(0, 24), entry.xp, best, { mine: entry.id === myId });
-     });
-@@ -278,2 +278,3 @@ async function leaderboard(interaction, { lang, store }) {
-       checkEntries: checkRanks(store, interaction.guildId),
-+      myId: interaction.user.id,
-     }),
+-  // v1.25.0: every place carries the score bar, and the own place is marked.
++  // v1.26.0: every place carries the score bar, and the own place is marked.
+   const best = Math.max(1, Number(entries[0]?.xp ?? 1));
 diff --git a/src/commands/studio.js b/src/commands/studio.js
-index 24be66d..c980c75 100644
+index c980c75..6d5f98a 100644
 --- a/src/commands/studio.js
 +++ b/src/commands/studio.js
-@@ -6,4 +6,4 @@ import { config } from '../config.js';
- import { scoreSite } from '../score.js';
--import { auditCard, card, colorsCard, errorCard, fixText, themeCard } from '../ui/embeds.js';
--import { linkButton, row, selectRow } from '../ui/components.js';
-+import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, priceCard, themeCard } from '../ui/embeds.js';
-+import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
- import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
-@@ -60,20 +60,20 @@ async function compare(interaction, { lang }) {
-       ? `${S.tick} ${t(lang, 'compare.none')}`
--      : bullets(failing.slice(0, 5).map((key) => fixText(lang, key, result))).slice(0, 3000);
-+      : bullets(failing.slice(0, 3).map((key) => fixText(lang, key, result))).slice(0, 3000);
+@@ -131,3 +131,3 @@ async function demos(interaction, { lang }) {
  
--  const embed = card({
--    lang,
--    title: t(lang, 'compare.title'),
--    intro: t(lang, 'compare.intro', { host: new URL(result.finalUrl ?? result.url).host }),
--    tone: failing.length === 0 ? 'ok' : 'calm',
--    fields: [
--      {
--        name: t(lang, 'compare.fieldNow'),
--        value: `${meter(result.score)}\n${t(lang, 'score.checks', { passed: result.passed, total: result.total })}`,
--      },
-+  // The score after the three biggest fixes: their own weights, nothing invented.
-+  const gain = (result.results ?? [])
-+    .filter((entry) => !entry.pass)
-+    .slice(0, 3)
-+    .reduce((sum, entry) => sum + Number(entry.weight ?? 0), 0);
-+  const after = Math.min(100, result.score + gain);
-+  const host = new URL(result.finalUrl ?? result.url).host;
-+
-+  const embed = beforeAfterCard(lang, {
-+    host,
-+    before: result.score,
-+    after,
-+    extra: [
-       { name: t(lang, 'compare.fieldWouldFix'), value: wouldFix },
-       { name: t(lang, 'compare.fieldKeep'), value: t(lang, 'compare.keep') },
--      {
--        name: t(lang, 'score.fieldUrl'),
--        value: `[${new URL(result.finalUrl ?? result.url).host}](${result.finalUrl ?? result.url})`,
--      },
-+      { name: t(lang, 'score.fieldUrl'), value: `[${host}](${result.finalUrl ?? result.url})` },
-     ],
-@@ -81,6 +81,3 @@ async function compare(interaction, { lang }) {
- 
--  return interaction.editReply({
--    embeds: [embed],
--    components: [row(linkButton(t(lang, 'compare.button'), config.siteUrl))],
--  });
-+  return interaction.editReply({ embeds: [embed], components: siteRows(lang, ['check', 'demo']) });
- }
-@@ -134,22 +131,6 @@ async function demos(interaction, { lang }) {
- 
-+// v1.25.0: one big price line, the free promise, two buttons.
+-// v1.25.0: one big price line, the free promise, two buttons.
++// v1.26.0: one big price line, the free promise, two buttons.
  async function price(interaction, { lang }) {
--  const embed = card({
--    lang,
--    title: t(lang, 'price.title'),
--    intro: t(lang, 'price.intro'),
--    fields: [
--      { name: t(lang, 'price.fieldLook'), value: t(lang, 'price.look') },
--      { name: t(lang, 'price.fieldKeep'), value: t(lang, 'price.keep') },
--      { name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') },
--    ],
--  });
--  return interaction.reply({
--    embeds: [embed],
--    components: [
--      row(
--        linkButton(t(lang, 'price.button'), `${config.siteUrl}/#check`),
--        linkButton(t(lang, 'links.price'), `${config.siteUrl}/#price`),
--      ),
--    ],
--  });
-+  const embed = priceCard(lang, { extra: [{ name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') }] });
-+  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
- }
+diff --git a/src/commands/support.js b/src/commands/support.js
+index 3da2039..b31fb69 100644
+--- a/src/commands/support.js
++++ b/src/commands/support.js
+@@ -29,3 +29,3 @@ export function supportSpec(lang) {
+     lang,
+-    // v1.25.0: the one header picture, full width on the first page.
++    // v1.26.0: the one header picture, full width on the first page.
+     image: 'header',
+diff --git a/src/features/answer-votes.js b/src/features/answer-votes.js
+index 5796eb1..7693e46 100644
+--- a/src/features/answer-votes.js
++++ b/src/features/answer-votes.js
+@@ -16,2 +16,3 @@ export { META_KEY, recordAnswer, recordVote, voteStats, weekKey } from './vote-s
+ // ------------------------------------------------------------- the vote row
++// v1.26.0: two buttons on every answer. A person comes after "Not quite".
+ export function voteRow(lang, answerId) {
+@@ -20,3 +21,2 @@ export function voteRow(lang, answerId) {
+     quietButton(`vote:${VOTE_NO}:${answerId}`, t(lang, 'assistant.vote.no')),
+-    quietButton(`vote:${VOTE_HUMAN}:${answerId}`, t(lang, 'assistant.vote.human')),
+   );
+@@ -24,2 +24,7 @@ export function voteRow(lang, answerId) {
+ 
++// The door that opens after "Not quite": one tap, one ticket with the talk.
++export function voteTicketRow(lang, answerId) {
++  return buttonRow(quietButton(`vote:${VOTE_HUMAN}:${answerId}`, t(lang, 'assistant.vote.human')));
++}
++
+ // The same answer card, with the vote row under its last page.
+@@ -50,3 +55,3 @@ function isVoteRow(row) {
+ // The card after a vote: the same pages, the row gone, one short line added.
+-export function thankSpec(spec, lang, result = {}) {
++export function thankSpec(spec, lang, result = {}, { ticket = false, answerId = '' } = {}) {
+   const line = thanksLine(lang, result);
+@@ -58,2 +63,7 @@ export function thankSpec(spec, lang, result = {}) {
+   const buttons = (spec.buttons ?? []).filter((row) => !isVoteRow(row));
++  // "Not quite" offers a person at once: the question travels with the ticket.
++  if (ticket && answerId) {
++    if (pages.length > 0) pages[pages.length - 1].buttons = [...(pages[pages.length - 1].buttons ?? []), voteTicketRow(lang, answerId)];
++    else buttons.push(voteTicketRow(lang, answerId));
++  }
+   return { ...spec, pages, buttons };
+@@ -86,3 +96,3 @@ export function resetAnswers() {
+ // A vote updates the card in place. "Get a human" hands over to the ticket flow.
+-export async function handleVote(interaction, { store = null, lang = 'en', openHuman = null, now = Date.now() } = {}) {
++export async function handleVote(interaction, { store = null, lang = 'en', openHuman = null, openTicket = null, now = Date.now() } = {}) {
+   const parts = String(interaction.customId ?? '').split(':');
+@@ -92,2 +102,3 @@ export async function handleVote(interaction, { store = null, lang = 'en', openH
+   if (kind === VOTE_HUMAN) {
++    if (openTicket) return openTicket(interaction, { lang, store, answerId });
+     if (openHuman) return openHuman(interaction, { lang });
+@@ -104,5 +115,7 @@ export async function handleVote(interaction, { store = null, lang = 'en', openH
+   });
++  // The server keeps the line: /unanswered reads the "not quite" answers.
++  if (result.ok && result.vote === VOTE_NO) store?.noteNotQuite?.(interaction.guildId, answerId, { at: now });
+   const spec = specOf(answerId);
+   if (spec) {
+-    const next = thankSpec(spec, lang, result);
++    const next = thankSpec(spec, lang, result, { ticket: result.vote === VOTE_NO, answerId });
+     rememberAnswer(answerId, next);
