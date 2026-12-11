@@ -8,6 +8,8 @@ import { config } from '../config.js';
 import { card } from './embeds.js';
 import { linkButton, primaryButton, quietButton, row, selectRow } from './components.js';
 import { S } from './theme.js';
+// v1.16.0: the welcome panel is built once, in features/welcome.js.
+import { welcomePayload } from '../features/welcome.js';
 
 // Local files, uploaded with the message. No external host is needed.
 export const BANNER_PATH = BANNER_FILE;
@@ -55,31 +57,13 @@ function siteUrl(hash = '') {
 
 // ---------------------------------------------------------------- the cards
 
+// v1.16.0: the plain welcome text became the gold welcome panel, the same one a
+// new member gets by DM. The old card is edited in place, never posted beside it.
 export function welcomePost(lang, extra = {}) {
-  const embed = card({ lang, title: t(lang, 'posts.welcome.title'), image: BANNER_REF }).setDescription(
-    WELCOME_TEXT,
-  );
-  // v1.9.0: one extra button to the live numbers, when the channel exists.
-  const statsRow = extra?.statsUrl
-    ? [row(linkButton(t(lang, 'live.statsLink'), extra.statsUrl)).toJSON()]
-    : [];
-  return {
-    content: '',
-    embeds: [plain(embed)],
-    components: [
-      selectRow(
-        'welcome:pick',
-        t(lang, 'posts.welcome.pick'),
-        MENU_VALUES.map((value) => ({
-          label: t(lang, `posts.menu.${value}.label`),
-          value,
-          description: t(lang, `posts.menu.${value}.hint`),
-        })),
-      ).toJSON(),
-      ...statsRow,
-    ],
-    files: bannerFiles(),
-  };
+  return welcomePayload(lang, {
+    guildName: extra?.guildName ?? 'Uplift',
+    askUrl: extra?.askUrl ?? null,
+  });
 }
 
 export function announcementPost(lang) {
