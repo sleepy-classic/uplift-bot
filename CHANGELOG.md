@@ -4,6 +4,17 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.16.0 — 2026-12-11
+
+- A new member gets one welcome panel: the server name, the line "Free to look. 29 EUR to keep the code.", three buttons and the tour.
+- The panel goes by DM when the DMs are open. A closed DM is skipped quietly.
+- The old plain welcome text in `#start-here` is replaced, never posted twice.
+- Four ping roles are buttons in `/roles`: one tap adds, the next tap takes it off.
+- The bot creates a missing role once, by name, and names the permission it needs.
+- `/digest` takes `post`: the daily card at once, for staff.
+- The card shows sites, upgrades, the top style, the open tickets and the newest site with a link. An unknown number prints "-", a quiet day says so, and one card per Berlin day goes out at 08:00 in `#stats`.
+- The command count stays 81.
+
 ## 1.15.0 — 2026-12-11
 
 - `/build` makes a site here: one of the 11 styles, one line about the business, then the language. The card shows the name, the style, the pages, a preview link and the zip.
