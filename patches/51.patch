@@ -1,0 +1,112 @@
+diff --git a/src/features/roadmap-post.js b/src/features/roadmap-post.js
+new file mode 100644
+index 0000000..6d83040
+--- /dev/null
++++ b/src/features/roadmap-post.js
+@@ -0,0 +1,62 @@
++// v1.22.0: the "Being built now" card for #roadmap.
++//
++// It goes out only when the open pull requests changed since the last card. The
++// small signature of that list is kept in the store, so a restart posts nothing.
++
++import { t } from '../i18n.js';
++import { buildPanelPayload, page, section } from '../ui/panel.js';
++import { roadmapGroups } from './roadmap-live.js';
++
++export const POSTED_KEY = 'roadmap.posted';
++export const ROADMAP_CHANNEL = 'roadmap';
++
++// What the list is, in one short string: a number, a version and a title per PR.
++export function buildingSignature(cache) {
++  return roadmapGroups(cache)
++    .building.map((entry) => `${entry.number}:${entry.version ?? ''}:${entry.title}`)
++    .join('|');
++}
++
++export function buildingLines(lang, cache) {
++  const { building } = roadmapGroups(cache);
++  if (building.length === 0) return t(lang, 'roadmap.live.empty');
++  return building
++    .map((entry) => (entry.version ? `#${entry.number} ${entry.title} · v${entry.version}` : `#${entry.number} ${entry.title}`))
++    .join('\n');
++}
++
++export function buildingSpec(lang, cache) {
++  return {
++    lang,
++    image: 'commands',
++    pages: [
++      page({
++        title: t(lang, 'roadmap.live.building'),
++        intro: t(lang, 'roadmap.live.buildingIntro'),
++        sections: [section(t(lang, 'roadmap.live.building'), buildingLines(lang, cache))],
++      }),
++    ],
++  };
++}
++
++function roadmapRoom(guild) {
++  const rooms = [...(guild?.channels?.cache?.values?.() ?? [])].filter(
++    (entry) => String(entry?.name).toLowerCase() === ROADMAP_CHANNEL,
++  );
++  return rooms.find((entry) => entry?.type === 0) ?? rooms[0] ?? null;
++}
++
++// One quiet card, only for a changed list. Nothing else happens.
++export async function postBuildingCard(guild, { store = null, lang = 'en', cache = null } = {}) {
++  if (!guild) return { posted: false, reason: 'guild' };
++  if (!cache) return { posted: false, reason: 'noCopy' };
++  const signature = buildingSignature(cache);
++  if (signature === '') return { posted: false, reason: 'empty' };
++  if (store?.meta?.(guild.id)?.[POSTED_KEY] === signature) return { posted: false, reason: 'unchanged' };
++  const channel = roadmapRoom(guild);
++  if (!channel?.send) return { posted: false, reason: 'channel' };
++  // The mark is written first: a crash after the send must not post twice.
++  store?.setMeta?.(guild.id, POSTED_KEY, signature);
++  await channel.send(buildPanelPayload(buildingSpec(lang, cache), 0, null));
++  return { posted: true };
++}
+diff --git a/src/features/ui-router.js b/src/features/ui-router.js
+index 4db15e2..b8a24f4 100644
+--- a/src/features/ui-router.js
++++ b/src/features/ui-router.js
+@@ -39,2 +39,5 @@ import { leaderboardSpec, profileSpec } from '../commands/profile.js';
+ import { roadmapSpec, suggestSpec } from '../commands/extras.js';
++// v1.22.0: the "Show more" step of the live roadmap.
++import { currentRoadmap } from './roadmap-live.js';
++import { config } from '../config.js';
+ import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
+@@ -162,2 +165,6 @@ export async function handleUiInteraction(interaction, { store, client = null, m
+     }
++    if (id.startsWith('roadmap:more:')) {
++      await roadmapMore(interaction, { lang, page: Number(id.split(':')[2]) || 1 });
++      return true;
++    }
+     if (id.startsWith('suggest:')) {
+@@ -697,2 +704,13 @@ async function profileButton(interaction, { lang, store, id }) {
+ 
++async function roadmapMore(interaction, { lang, page }) {
++  const live = await currentRoadmap({
++    dataDir: config.dataDir,
++    token: config.githubToken,
++    owner: config.roadmapOwner,
++    repo: config.roadmapRepo,
++  });
++  const spec = roadmapSpec(lang, null, interaction.guildId, live.cache, { page, failed: live.failed });
++  await interaction.update(buildPanelPayload(spec, 0, null));
++}
++
+ async function voteRoadmap(interaction, { lang, store, id }) {
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index 334e734..d611b79 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -22,2 +22,3 @@ import part19 from './de.part19.js';
+ import part20 from './de.part20.js';
++import part21 from './de.part21.js';
+ 
+@@ -35,3 +36,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21].reduce(
+   (all, part) => merge(all, part),
