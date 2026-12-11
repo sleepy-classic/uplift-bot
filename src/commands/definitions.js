@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -177,7 +177,7 @@ export const builders = [
     option
       .setName('text')
       .setDescription('Your idea, in one or two sentences.')
-      .setDescriptionLocalizations({ de: 'Deine Idee, in ein oder zwei Sätzen.' })
+      .setDescriptionLocalizations({ de: 'Deine Idee, in einem oder zwei Sätzen.' })
       .setRequired(true)
       .setMaxLength(400),
   ),
@@ -310,7 +310,7 @@ export const builders = [
     option
       .setName('text')
       .setDescription('Your suggestion, in one or two sentences.')
-      .setDescriptionLocalizations({ de: 'Dein Vorschlag, in ein oder zwei Sätzen.' })
+      .setDescriptionLocalizations({ de: 'Dein Vorschlag, in einem oder zwei Sätzen.' })
       .setRequired(true)
       .setMaxLength(400),
   ),
@@ -564,6 +564,22 @@ export const builders = [
         .setDescriptionLocalizations({ de: 'Das Mitglied. Standard: du.' })
         .setRequired(false),
   ),
+  // --------------------------------------------------- v1.11.0 the member account
+  base(
+    'link',
+    'Links your Discord account to your Uplift account with a six-digit code.',
+    'Verbindet dein Discord-Konto mit deinem Uplift-Konto, mit einem sechsstelligen Code.',
+  ),
+  base('my-sites', 'Your published sites, with views, version and live state.', 'Deine veröffentlichten Seiten, mit Aufrufen, Version und Status.'),
+  base('my-builds', 'Your recent builds, with the score and the style.', 'Deine neuesten Builds, mit Punktzahl und Stil.'),
+  base('unlink', 'Removes the link between Discord and your Uplift account.', 'Entfernt die Verbindung zwischen Discord und deinem Uplift-Konto.'),
+  base(
+    'health',
+    'Version, uptime, errors and the state of every key. Owner only.',
+    'Version, Laufzeit, Fehler und der Zustand jedes Schlüssels. Nur Owner.',
+    PermissionFlagsBits.Administrator,
+    'owner',
+  ),
 ];
 
 export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
@@ -610,6 +626,10 @@ export const SECTIONS = [
       'status',
       'stats',
       'visits',
+      'link',
+      'my-sites',
+      'my-builds',
+      'unlink',
       'rules',
       'language',
       'site',
@@ -674,6 +694,7 @@ export const SECTIONS = [
       'site-of-the-week',
       'note',
       'permissions',
+      'health',
       'server-reset',
       'server-reset-cancel',
     ],
