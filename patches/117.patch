@@ -1,0 +1,121 @@
+diff --git a/src/commands/recap.js b/src/commands/recap.js
+new file mode 100644
+index 0000000..bb9e57f
+--- /dev/null
++++ b/src/commands/recap.js
+@@ -0,0 +1,34 @@
++// /recap (staff, v1.28.0): the week in one card. Real numbers only.
++import { MessageFlags } from 'discord.js';
++import { t } from '../i18n.js';
++import { isStaff } from '../guards.js';
++import { replyPanel, page, section } from '../ui/panel.js';
++import { recapNumbers, recapSpec } from '../features/recap.js';
++import { lastRead } from '../knowledge/live.js';
++
++const E = MessageFlags.Ephemeral;
++
++async function recap(interaction, { lang, store }) {
++  if (!isStaff(interaction.member)) {
++    return replyPanel(interaction, {
++      lang,
++      image: 'support',
++      ephemeral: true,
++      pages: [page({ title: t(lang, 'recap.title'), intro: t(lang, 'recap.notStaff'), sections: [] })],
++    });
++  }
++  const failed = lastRead()?.failed ?? [];
++  const numbers = recapNumbers({ store, guildId: interaction.guildId, failed });
++  const spec = recapSpec(lang, numbers);
++  const sections = spec.fields.map((field) => section(field.name, field.value));
++  return replyPanel(interaction, {
++    lang,
++    image: 'header',
++    picture: 'small',
++    ephemeral: true,
++    pages: [page({ title: spec.title, intro: spec.intro, sections })],
++  });
++}
++
++export const handlers = { recap };
++export { E as RECAP_FLAGS };
+diff --git a/src/commands/studio.js b/src/commands/studio.js
+index 6d5f98a..4bd7b65 100644
+--- a/src/commands/studio.js
++++ b/src/commands/studio.js
+@@ -8,2 +8,4 @@ import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, price
+ import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
++// v1.28.0: the FAQ shows the facts the team saved.
++import { faqItems } from '../features/learn.js';
+ import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+@@ -170,3 +172,18 @@ async function links(interaction, { lang, store }) {
+ 
+-function faqPayload(lang, key = '1') {
++function faqPayload(lang, key = '1', saved = faqItems()) {
++  const fields = [
++    { name: t(lang, `faq.q${key}`), value: t(lang, `faq.a${key}`) },
++    { name: t(lang, 'faq.fieldAnswer'), value: t(lang, 'links.note') },
++  ];
++  // v1.28.0: the facts the team saved as FAQ, newest first, up to five.
++  if (saved.length > 0) {
++    fields.push({
++      name: t(lang, 'learn.faqList'),
++      value: saved
++        .slice(-5)
++        .reverse()
++        .map((item) => `**${item.question.slice(0, 120)}**\n${item.answer.slice(0, 200)}`)
++        .join('\n\n'),
++    });
++  }
+   const embed = card({
+@@ -175,6 +192,3 @@ function faqPayload(lang, key = '1') {
+     intro: t(lang, 'faq.intro'),
+-    fields: [
+-      { name: t(lang, `faq.q${key}`), value: t(lang, `faq.a${key}`) },
+-      { name: t(lang, 'faq.fieldAnswer'), value: t(lang, 'links.note') },
+-    ],
++    fields,
+   });
+diff --git a/src/features/assistant.js b/src/features/assistant.js
+index 822d77a..54f45c8 100644
+--- a/src/features/assistant.js
++++ b/src/features/assistant.js
+@@ -17,2 +17,4 @@ import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
+ import { knowledgeFor, linesOf, searchKnowledge, titleOf } from '../knowledge/search.js';
++// v1.28.0: the facts the staff saved answer first.
++import { learnedFor } from './learn.js';
+ 
+@@ -173,3 +175,24 @@ export function groundAnswer(question) {
+ // file has no page for the question, it says so in plain words.
+-export function groundedAnswer(lang = 'en', text = '') {
++// v1.28.0: a fact the staff saved answers first, if the words match well.
++export function groundedAnswer(lang = 'en', text = '', { learned = true } = {}) {
++  if (learned) {
++    const saved = learnedFor(text)[0] ?? null;
++    if (saved) {
++      const when = new Date(Number(saved.at)).toISOString().slice(0, 10);
++      return {
++        ok: true,
++        learned: saved,
++        matches: [],
++        source: 'learned',
++        text: clamp(
++          [
++            `${t(lang, 'learn.answerFrom')} ${saved.answer}`,
++            t(lang, 'learn.answerBy', { staff: saved.staff || t(lang, 'learn.staff'), date: when }),
++            t(lang, 'ask.next', { site: SITE_URL }),
++          ].join('\n'),
++          MAX_ANSWER,
++        ),
++      };
++    }
++  }
+   const ground = groundAnswer(text);
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 79513d4..f1c532e 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -29,3 +29,3 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.27.0': 'v1270', '1.26.0': 'v1260', '1.25.0': 'v1250', '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.28.0': 'v1280', '1.27.0': 'v1270', '1.26.0': 'v1260', '1.25.0': 'v1250', '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 

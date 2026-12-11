@@ -1,0 +1,107 @@
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 89ee3be..a35101c 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.27.0';
++export const VERSION = '1.28.0';
+ 
+@@ -100,3 +100,3 @@ export const builders = [
+     'build',
+-    'Builds a site from one line: a style, the business, the language.',
++    'Builds a site from one line: style, business, language.',
+     'Baut eine Seite aus einer Zeile: Stil, Geschäft, Sprache.',
+@@ -105,4 +105,4 @@ export const builders = [
+     'upgrade',
+-    'Upgrades a site: the score before and after, and the code.',
+-    'Upgradet eine Seite: Punktzahl vorher und nachher, und den Code.',
++    'Upgrades a site: score before and after, and the code.',
++    'Upgradet eine Seite: Punktzahl vorher/nachher und Code.',
+   ),
+@@ -354,4 +354,4 @@ export const builders = [
+     'support-stats',
+-    'Open tickets, closed today and the average time. Staff only.',
+-    'Offene Tickets, heute geschlossen, Durchschnittszeit. Nur Team.',
++    'Open tickets, closed today, average time. Staff only.',
++    'Offene Tickets, heute geschlossen, Durchschnitt. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -452,4 +452,24 @@ export const builders = [
+     'ticket-stats',
+-    'Open, closed today, this week and first answer time. Staff only.',
+-    'Offen, heute und diese Woche geschlossen, erste Antwortzeit. Nur Team.',
++    'Open and closed tickets, first answer time. Staff only.',
++    'Offene und geschlossene Tickets, erste Antwortzeit. Nur Team.',
++    PermissionFlagsBits.ManageMessages,
++  ),
++  // ------------------------------------------------ v1.28.0 what the team taught
++  base(
++    'answers',
++    'Saved answers from the team. Staff only.',
++    'Gespeicherte Antworten vom Team. Nur Team.',
++    PermissionFlagsBits.ManageMessages,
++  ).addIntegerOption((option) =>
++    option
++      .setName('page')
++      .setDescription('The page number. Default: 1.')
++      .setDescriptionLocalizations({ de: 'Die Seitenzahl. Standard: 1.' })
++      .setRequired(false)
++      .setMinValue(1),
++  ),
++  base(
++    'recap',
++    'The week: tickets, questions, saved answers. Staff only.',
++    'Die Woche: Tickets, Fragen, gespeicherte Antworten. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -475,3 +495,3 @@ export const builders = [
+   // v1.26.0: the same knowledge file, quoted, with no model and no network.
+-  base('answer', 'Searches the knowledge file and quotes the closest pages. No AI.', 'Durchsucht die Wissensdatei und zitiert die nächsten Seiten. Ohne KI.').addStringOption((option) =>
++  base('answer', 'Finds the closest pages in the knowledge file. No AI.', 'Findet die nächsten Seiten in der Wissensdatei. Ohne KI.').addStringOption((option) =>
+     option
+@@ -497,4 +517,4 @@ export const builders = [
+     'unanswered',
+-    'The last answers that did not help, newest first. Staff only.',
+-    'Die letzten Antworten, die nicht halfen, neueste zuerst. Nur Team.',
++    'The last answers that did not help. Staff only.',
++    'Die letzten Antworten, die nicht halfen. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -648,12 +668,12 @@ export const builders = [
+     'link',
+-    'Links Discord to your Uplift account with a six-digit code.',
+-    'Verbindet Discord mit deinem Uplift-Konto, mit einem sechsstelligen Code.',
++    'Links Discord to your account with a six-digit code.',
++    'Verbindet Discord mit deinem Konto, mit einem sechsstelligen Code.',
+   ),
+-  base('my-sites', 'Your published sites, with views, version and live state.', 'Deine veröffentlichten Seiten, mit Aufrufen, Version und Status.'),
++  base('my-sites', 'Your sites, with views, version and live state.', 'Deine Seiten, mit Aufrufen, Version und Status.'),
+   base('my-builds', 'Your recent builds, with the score and the style.', 'Deine neuesten Builds, mit Punktzahl und Stil.'),
+-  base('unlink', 'Removes the link between Discord and your Uplift account.', 'Entfernt die Verbindung zwischen Discord und deinem Uplift-Konto.'),
++  base('unlink', 'Removes the link to your account.', 'Entfernt die Verbindung zu deinem Konto.'),
+   base(
+     'health',
+-    'Version, uptime, errors and the state of every key. Owner only.',
+-    'Version, Laufzeit, Fehler und der Zustand jedes Schlüssels. Nur Owner.',
++    'Version, uptime and the state of every key. Owner only.',
++    'Version, Laufzeit und Zustand jedes Schlüssels. Nur Owner.',
+     PermissionFlagsBits.ManageMessages,
+@@ -803,2 +823,4 @@ export const SECTIONS = [
+       'knowledge',
++      'answers',
++      'recap',
+       'milestone',
+diff --git a/src/commands/index.js b/src/commands/index.js
+index bf354c5..bea962e 100644
+--- a/src/commands/index.js
++++ b/src/commands/index.js
+@@ -27,2 +27,5 @@ import { handlers as front } from './front.js';
+ import { handlers as siteKnowledge } from './knowledge.js';
++// v1.28.0: /answers and /recap, what the team taught.
++import { handlers as learned } from './answers.js';
++import { handlers as weeklyRecap } from './recap.js';
+ 
+@@ -55,2 +58,5 @@ const handlers = {
+   ...siteKnowledge,
++  // v1.28.0: /answers and /recap.
++  ...learned,
++  ...weeklyRecap,
+ };
