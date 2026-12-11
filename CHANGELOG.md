@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.20.0 — 2026-12-11
+
+- A member drops a link in `#show-your-site` and the bot checks it by itself, in a private thread under the message.
+- The card shows the score out of 100, the failing checks with one short fix line each, and two buttons: "Upgrade it on the site" and "Full audit".
+- One check per link per 24 hours. A repeat answers with the last score and when the check can run again.
+- A message with no link, a link that is not http, a bot or a staff member: no thread, no answer. A failed check gets one honest line, never a score that was not measured.
+- A "Remove" button deletes the thread. Only the member who posted the link or staff can press it.
+- The stats card and `/stats` count the checks from the room this week. The command count stays 81.
+
 ## 1.19.0 — 2026-12-11
 
 - Every `/ask` answer and every `/support` answer carries three quiet buttons: "Yes, it helped", "Not quite" and "Get a human".

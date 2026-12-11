@@ -27,6 +27,7 @@ import { createStats } from './features/stats.js';
 import { createLiveStats, startStatsLoop } from './features/live-stats.js';
 import { postRelease } from './features/changelog.js';
 import { runPreflight } from './features/preflight.js';
+import { runRoom } from './features/room-check.js';
 import { handleDirectMessage } from './features/dm-score.js';
 import { awardXp } from './features/levels.js';
 import { onMemberAdd } from './features/members.js';
@@ -248,6 +249,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       // the assistant never moderates.
       if (message.channel?.isThread?.() && isAssistantThread(store, message.guild.id, message.channel)) {
         await handleAssistantMessage(message, { store });
+        return;
+      }
+      // v1.20.0: a link in #show-your-site gets its own private check.
+      if (String(message.channel?.name ?? '').toLowerCase() === 'show-your-site') {
+        await runRoom(message, { store });
         return;
       }
       await automod.handleMessage(message);

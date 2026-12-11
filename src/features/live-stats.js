@@ -9,6 +9,7 @@ import { linkButton } from '../ui/components.js';
 import { ButtonStyle } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
+import { roomWeek } from './room-check.js';
 import { logError, logWarn } from '../logger.js';
 import { ensureWallPanel, normalizeSites } from './wall.js';
 // v1.16.0: the daily card rides on this loop.
@@ -258,7 +259,7 @@ function panelButtons(lang, siteUrl) {
 
 // The dashboard: big numbers, a thin chart, quiet labels.
 // v1.11.0: a failed call gives one quiet line, not a second panel.
-export function statsPanelSpec(lang, view, { siteUrl = config.siteUrl, emptyBars = false, now = Date.now() } = {}) {
+export function statsPanelSpec(lang, view, { siteUrl = config.siteUrl, emptyBars = false, now = Date.now(), store = null, guildId = null } = {}) {
   const failed = view?.status !== 'ok' || !view?.data;
   if (failed) {
     return {
@@ -300,6 +301,11 @@ export function statsPanelSpec(lang, view, { siteUrl = config.siteUrl, emptyBars
             })}`,
           ),
           section(t(lang, 'live.scores'), `${scoreLine(lang, data)}\n${smallLine(lang, data)}`),
+          // v1.20.0: the checks that links in #show-your-site started, this week.
+          section(
+            t(lang, 'room.stats'),
+            roomWeek({ store, guildId }) === null ? t(lang, 'common.none') : mono(formatNumber(roomWeek({ store, guildId }))),
+          ),
           section(t(lang, 'live.chart'), `${sevenDayChart(rows, { empty: emptyBars })}\n-# ${t(lang, 'live.updated', { when: updated })}`),
         ],
       }),
@@ -374,13 +380,13 @@ export async function ensureStatsPanel(channel, { store, lang, view, siteUrl = c
 
   let created = false;
   if (!message) {
-    const first = buildPanelPayload(statsPanelSpec(lang, view, { siteUrl, emptyBars: true }), 0, null);
+    const first = buildPanelPayload(statsPanelSpec(lang, view, { siteUrl, emptyBars: true, store, guildId }), 0, null);
     message = await channel.send(first);
     created = true;
   }
 
   // One extra edit on the first show: the bars grow in from empty.
-  const payload = buildPanelPayload(statsPanelSpec(lang, view, { siteUrl }), 0, null);
+  const payload = buildPanelPayload(statsPanelSpec(lang, view, { siteUrl, store, guildId }), 0, null);
   await message.edit(payload);
 
   if (message.pin && !message.pinned) await message.pin().catch?.(() => {});

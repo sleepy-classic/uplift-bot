@@ -6,7 +6,7 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.19.0';
+export const VERSION = '1.20.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -69,7 +69,7 @@ export function header(text) {
 }
 
 // The one footer line of every panel, always with the version:
-// · Uplift · v1.19.0 · Page 1 of 2 ·
+// · Uplift · v1.20.0 · Page 1 of 2 ·
 // `extra` is a short line of the panel's own, like its answer time.
 export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
   const parts = [];

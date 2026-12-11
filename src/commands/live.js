@@ -76,7 +76,7 @@ export async function wallSites(live, store, guildId) {
 
 async function stats(interaction, { lang, store, live }) {
   const view = await readStats(live, store, interaction.guildId);
-  return replyPanel(interaction, statsPanelSpec(lang, view, { siteUrl: SITE }));
+  return replyPanel(interaction, statsPanelSpec(lang, view, { siteUrl: SITE, store, guildId: interaction.guildId }));
 }
 
 async function visits(interaction, { lang, store, live }) {

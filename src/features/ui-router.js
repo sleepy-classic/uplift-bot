@@ -39,6 +39,8 @@ import { leaderboardSpec, profileSpec } from '../commands/profile.js';
 import { roadmapSpec, suggestSpec } from '../commands/extras.js';
 import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
 import { handleVote } from './answer-votes.js';
+import { AUDIT_ID, REMOVE_ID } from './room-cards.js';
+import { handleAudit, handleRemove } from './room-buttons.js';
 import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
 import { setupCard } from '../commands/community.js';
@@ -100,6 +102,15 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'support:human') {
       await openHuman(interaction, { lang });
+      return true;
+    }
+    // v1.20.0: the buttons of the room check card, in its private thread.
+    if (id.startsWith(`${REMOVE_ID}:`)) {
+      await handleRemove(interaction, { lang });
+      return true;
+    }
+    if (id.startsWith(`${AUDIT_ID}:`)) {
+      await handleAudit(interaction, { lang });
       return true;
     }
     // v1.19.0: the small vote row under an answer, and its door to a human.
@@ -288,7 +299,7 @@ export async function handleUiInteraction(interaction, { store, client = null, m
 async function refreshStats(interaction, { lang, store, live }) {
   const view = await readStats(live, store, interaction.guildId, { force: true });
   await interaction
-    .update(buildPanelPayload(statsPanelSpec(lang, view), 0, null))
+    .update(buildPanelPayload(statsPanelSpec(lang, view, { store, guildId: interaction.guildId }), 0, null))
     .catch((error) => logError('stats refresh', error));
 }
 
