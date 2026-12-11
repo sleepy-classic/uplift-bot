@@ -1,0 +1,67 @@
+diff --git a/.gitignore b/.gitignore
+index 6c2ba32..566bf60 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,2 +4,4 @@ data/
+ docs/assets/*.png
++# v1.25.0: the one header picture is part of the repository.
++!docs/assets/header.png
+ .env
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1963c38..e3157e5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,2 +6,12 @@ bot follows.
+ 
++## 1.25.0 — 2026-12-11
++
++- One look everywhere: gold `#E6D6B8` on ink, a gold-trimmed title, one bold headline, a thin rule of box characters and the footer with the version.
++- Four real cards: the check card with the ten-block bar and the three biggest fixes, the before-and-after card, the wall and the leaderboard as ranked lists with bars, and the price and the free page.
++- Every card with an action carries the site buttons, two per row: check my site, see the demo, try it free, get the code. Never more than five.
++- One header picture, gold glass on ink, 1200 x 300 and under 120 KB, at `docs/assets/header.png`. It sits on `/support`, `/status` and the help panel.
++- Both languages keep the same shape, with no emoji and no wall of text. The panels stay readable on a phone.
++- New tests cover every card and every button set, and `/status` still says the version.
++- The command count stays 81.
++
+ ## 1.24.0 — 2026-12-11
+diff --git a/package-lock.json b/package-lock.json
+index 14dc83a..459d57c 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.24.0",
++  "version": "1.25.0",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "uplift-bot",
+-      "version": "1.24.0",
++      "version": "1.25.0",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index 87f6402..d2bdeaa 100644
+--- a/package.json
++++ b/package.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.24.0",
++  "version": "1.25.0",
+   "private": true,
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 189f065..5271a9d 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.24.0';
++export const VERSION = '1.25.0';
+ 
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index e617885..2606b11 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -29,3 +29,3 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.25.0': 'v1250', '1.24.0': 'v1240', '1.23.0': 'v1230', '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
