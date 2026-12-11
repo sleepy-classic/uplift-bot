@@ -1,106 +1,86 @@
-diff --git a/src/i18n/de.js b/src/i18n/de.js
-index ecafa9c..e41361e 100644
---- a/src/i18n/de.js
-+++ b/src/i18n/de.js
-@@ -27,2 +27,3 @@ import part24 from './de.part24.js';
- import part25 from './de.part25.js';
-+import part26 from './de.part26.js';
+diff --git a/src/commands/assistant.js b/src/commands/assistant.js
+index dd5ea0b..a8e41bf 100644
+--- a/src/commands/assistant.js
++++ b/src/commands/assistant.js
+@@ -1,2 +1,4 @@
+ // /ask: one private question for the Uplift assistant, with one picture or not.
++// /answer: the same knowledge file, quoted, with no model at all.
++// /unanswered: the answers that did not help, for staff.
+ // /assistant-stats: what the assistant did today. Staff only.
+@@ -8,7 +10,13 @@ import { registerPage } from '../ui/pages.js';
+ import { page, replyPanel } from '../ui/panel.js';
++import { card } from '../ui/embeds.js';
++import { quietButton, row } from '../ui/components.js';
++import { S } from '../ui/theme.js';
+ import { answerSpec, askAssistant, intentOf, statsSpec } from '../features/assistant.js';
++import { openTicket } from '../features/tickets.js';
+ import { PICTURE_OPTION, checkPicture, failedText, readPicture, rejectText } from '../features/ask-picture.js';
+ import { rememberAnswer, recordAnswer, withVotes, voteStats } from '../features/answer-votes.js';
++import { quoteOf, searchKnowledge, titleOf } from '../knowledge/search.js';
  
-@@ -40,3 +41,3 @@ export { merge };
+ const E = MessageFlags.Ephemeral;
++export const UNANSWERED_LIMIT = 10;
  
--export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25].reduce(
-+export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26].reduce(
-   (all, part) => merge(all, part),
-diff --git a/src/i18n/de.part26.js b/src/i18n/de.part26.js
-new file mode 100644
-index 0000000..e581140
---- /dev/null
-+++ b/src/i18n/de.part26.js
-@@ -0,0 +1,34 @@
-+// German texts, part 26 (v1.25.0): der eine Look, die vier Karten und ihre Buttons.
-+export default {
-+  action: {
-+    check: 'Meine Seite prüfen',
-+    demo: 'Demo ansehen',
-+    free: 'Kostenlos testen',
-+    code: 'Code holen',
-+  },
-+  card: {
-+    score: 'Note',
-+    threeFixes: 'Die drei größten Korrekturen',
-+    before: 'Vorher',
-+    after: 'Nach den drei Korrekturen',
-+    rankList: 'Die Liste',
-+    rankNote: 'Dein eigener Platz trägt das Zeichen ▸.',
-+    priceField: 'Preis',
-+    pricePaid: '29 €',
-+    priceFree: '0 €',
-+    promise: 'Das Gratis-Versprechen',
-+    freePromise: 'Kostenlos ansehen: der ganze Check, alle vier Designs und die drei Demos. 29 € zahlst du erst, wenn du den Code behältst.',
-+  },
-+  release: {
-+    items: {
-+      v1250: {
-+        l1: 'Ein Look überall: Gold #E6D6B8 auf Tinte, ein goldener Titelstrich, eine fette Zeile, eine dünne Linie und die Fußzeile mit der Version.',
-+        l2: 'Vier echte Karten: die Check-Karte mit dem Balken aus zehn Blöcken und den drei größten Korrekturen, die Karte vorher und nachher, Wand und Rangliste als geordnete Listen, Preis und Gratis-Seite.',
-+        l3: 'Jede Karte mit einer Aktion trägt die Buttons der Website: Seite prüfen, Demo ansehen, kostenlos testen, Code holen. Zwei pro Zeile, nie mehr als fünf.',
-+        l4: 'Ein Header-Bild, Goldglas auf Tinte, 1200 x 300 und unter 120 KB. Es steht auf `/support`, `/status` und im Hilfe-Panel.',
-+        l5: 'Jede Antwort behält eine Form, auf Englisch und auf Deutsch, ohne Emoji-Flut und ohne Textwand. Die Panels bleiben auf dem Handy lesbar.',
-+        l6: 'Die Zahl der Befehle bleibt 81.',
-+      },
-+    },
-+  },
-+};
-diff --git a/src/i18n/en.js b/src/i18n/en.js
-index a405329..2ee45a3 100644
---- a/src/i18n/en.js
-+++ b/src/i18n/en.js
-@@ -27,2 +27,3 @@ import part24 from './en.part24.js';
- import part25 from './en.part25.js';
-+import part26 from './en.part26.js';
+@@ -24,2 +32,28 @@ function oneLine(interaction, lang, intro) {
  
-@@ -40,3 +41,3 @@ export { merge };
++// A ticket opened from an answer: the question, the answer and the talk go in.
++export function priorOf(store, guildId, entry) {
++  if (!entry) return null;
++  return {
++    question: entry.question,
++    answer: entry.answer,
++    messages: store?.talkOf?.(guildId, entry.userId) ?? [],
++  };
++}
++
++export function transcriptOf(prior) {
++  if (!prior) return '';
++  const lines = ['Uplift assistant: what they asked before', '', `Question: ${prior.question}`, '', `Answer: ${prior.answer}`, ''];
++  for (const entry of prior.messages ?? []) {
++    lines.push(`${entry.role === 'assistant' ? 'Assistant' : 'Member'}: ${entry.text}`);
++  }
++  return `${lines.join('\n')}\n`;
++}
++
++// The "Open a ticket" button under a "Not quite" answer, and in /unanswered.
++export async function openAnswerTicket(interaction, { lang, store = null, answerId = '', owner = null }) {
++  const entry = store?.answerEntry?.(interaction.guildId, answerId) ?? null;
++  const prior = priorOf(store, interaction.guildId, entry);
++  return openTicket(interaction, { lang, store, prior, owner, transcript: transcriptOf(prior) });
++}
++
+ async function ask(interaction, { lang, store }) {
+@@ -51,2 +85,23 @@ async function ask(interaction, { lang, store }) {
  
--export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25].reduce(
-+export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26].reduce(
-   (all, part) => merge(all, part),
-diff --git a/src/i18n/en.part26.js b/src/i18n/en.part26.js
-new file mode 100644
-index 0000000..0db3999
---- /dev/null
-+++ b/src/i18n/en.part26.js
-@@ -0,0 +1,34 @@
-+// English texts, part 26 (v1.25.0): the one look, the four cards and its buttons.
-+export default {
-+  action: {
-+    check: 'Check my site',
-+    demo: 'See the demo',
-+    free: 'Try it free',
-+    code: 'Get the code',
-+  },
-+  card: {
-+    score: 'Score',
-+    threeFixes: 'The three biggest fixes',
-+    before: 'Before',
-+    after: 'After the three fixes',
-+    rankList: 'The list',
-+    rankNote: 'Your own place carries the ▸ mark.',
-+    priceField: 'Price',
-+    pricePaid: '29 €',
-+    priceFree: '0 €',
-+    promise: 'The free promise',
-+    freePromise: 'Free to look: the whole check, all four designs and the three demos. You pay 29 € only when you keep the code.',
-+  },
-+  release: {
-+    items: {
-+      v1250: {
-+        l1: 'One look everywhere: gold #E6D6B8 on ink, a gold-trimmed title, one bold headline, a thin rule and the footer with the version.',
-+        l2: 'Four real cards: the check card with the ten-block bar and the three biggest fixes, the before-and-after card, the wall and the leaderboard as ranked lists, the price and the free page.',
-+        l3: 'Every card with an action carries the site buttons: check my site, see the demo, try it free, get the code. Two per row, never more than five.',
-+        l4: 'One header picture, gold glass on ink, 1200 x 300 and under 120 KB. It sits on `/support`, `/status` and the help panel.',
-+        l5: 'Every reply keeps one shape, in English and in German, with no emoji and no wall of text. The panels stay readable on a phone.',
-+        l6: 'The command count stays 81.',
-+      },
-+    },
-+  },
-+};
++  // v1.26.0: every answer leaves one line on the server, so a ticket and
++  // /unanswered can read the question and the answer again.
++  const answerId = recordAnswer({
++    store,
++    guildId: interaction.guildId,
++    command: 'ask',
++    topic: result.source === 'score' ? 'score' : intentOf(question),
++    lang: result.lang,
++  });
++  if (result.ok) {
++    store?.logAnswer?.(interaction.guildId, {
++      id: answerId,
++      userId: interaction.user.id,
++      question: question.trim() || t(result.lang, 'ask.picture.attached'),
++      answer: result.text,
++      lang: result.lang,
++    });
++  }
++  store?.pushTalk?.(interaction.guildId, interaction.user.id, { role: 'user', text: question.trim() || t(result.lang, 'ask.picture.attached') });
++  if (result.ok) store?.pushTalk?.(interaction.guildId, interaction.user.id, { role: 'assistant', text: result.text });
++
+   // The conversation is kept for ten minutes, so the ticket can carry it.
+@@ -67,9 +122,2 @@ async function ask(interaction, { lang, store }) {
+   if (result.ok) {
+-    const answerId = recordAnswer({
+-      store,
+-      guildId: interaction.guildId,
+-      command: 'ask',
+-      topic: result.source === 'score' ? 'score' : intentOf(question),
+-      lang: result.lang,
+-    });
+     rememberAnswer(answerId, withVotes(spec, answerId, result.lang));
