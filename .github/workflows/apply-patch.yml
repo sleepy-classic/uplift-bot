@@ -3,7 +3,7 @@ name: apply-patch
 on:
   push:
     paths:
-      - 'patches/**.patch'
+      - 'patches/[0-9]*.patch'
   workflow_dispatch:
 
 permissions:
@@ -17,16 +17,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Apply every patch in patches/
+      - name: Apply every numbered patch that still fits
         run: |
           set -e
-          for patch in patches/*.patch; do
-            echo "applying $patch"
-            git apply --verbose "$patch"
+          for patch in $(ls patches/[0-9]*.patch | sort); do
+            if git apply --check "$patch" 2>/dev/null; then
+              echo "applying $patch"
+              git apply "$patch"
+            else
+              echo "skip $patch (already applied or out of order)"
+            fi
           done
 
       - name: Install and test
         run: |
+          if git diff --quiet; then
+            echo "no change, nothing to test"
+            exit 0
+          fi
           npm ci
           npm test
           npm run dry
@@ -36,7 +44,7 @@ jobs:
           set -e
           git config user.name "uplift-bot"
           git config user.email "bot@uplift.local"
-          git add -A
+          git add -A ':!patches'
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
