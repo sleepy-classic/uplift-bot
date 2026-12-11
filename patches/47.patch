@@ -1,0 +1,92 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7115be4..edc1dd1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
+ `#changelog` once, on the first start of that version. Edit the words here; the
+ bot follows.
+ 
++## 1.22.0 — 2026-12-11
++
++- The bot reads the open issues and the open pull requests of the shop repo every ten minutes and keeps a small copy.
++- `/roadmap` shows "In the next version", "Being built now", "Waiting for you" and "Planned", straight from that copy.
++- When the read fails, the card keeps the last good copy and says when it was last read. With no copy it says the list cannot be read right now.
++- A new option on `/announce` posts the "Being built now" list in #roadmap. It posts nothing when the list has not changed.
++- Every line is the number, a short title, and the label or the version. "Planned" shows ten lines and a button for more.
++- The command count stays 81.
++
+ ## 1.21.0 — 2026-12-11
+ 
+ - Every Sunday at 18:00 Berlin the bot posts one short report for the team in `#staff-notes`.
+diff --git a/package-lock.json b/package-lock.json
+index 1728707..2fda0a8 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.21.0",
++  "version": "1.22.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "uplift-bot",
+-      "version": "1.21.0",
++      "version": "1.22.0",
+       "dependencies": {
+         "discord.js": "^14.28.1"
+       },
+diff --git a/package.json b/package.json
+index 3e59063..7ead2f0 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.21.0",
++  "version": "1.22.0",
+   "private": true,
+   "description": "Uplift — the friendly Discord bot that sets up and runs the Uplift server.",
+   "type": "module",
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 858b4ca..3246ee4 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -4,7 +4,7 @@
+ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ 
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.21.0';
++export const VERSION = '1.22.0';
+ 
+ // v1.8.0: who may use which command. Every command is listed here, and the
+ // startup check logs a command that is not.
+@@ -239,9 +239,9 @@ export const builders = [
+     .addStringOption((option) =>
+       option
+         .setName('text')
+-        .setDescription('The announcement text.')
+-        .setDescriptionLocalizations({ de: 'Der Text der Ankündigung.' })
+-        .setRequired(true)
++        .setDescription('The announcement text. Not needed for the roadmap list.')
++        .setDescriptionLocalizations({ de: 'Der Text der Ankündigung. Nicht nötig für die Roadmap-Liste.' })
++        .setRequired(false)
+         .setMaxLength(3800),
+     )
+     .addStringOption((option) =>
+@@ -251,6 +251,14 @@ export const builders = [
+         .setDescriptionLocalizations({ de: 'Ein Titel. Optional.' })
+         .setRequired(false)
+         .setMaxLength(250),
++    )
++    .addBooleanOption((option) =>
++      // v1.22.0: one option posts the "Being built now" list in #roadmap.
++      option
++        .setName('roadmap')
++        .setDescription('Post the "Being built now" list in #roadmap.')
++        .setDescriptionLocalizations({ de: 'Die Liste "Wird gerade gebaut" in #roadmap posten.' })
++        .setRequired(false),
+     ),
+   reasonOption(userOption(base('kick', 'Kicks a member. Mods only.', 'Kickt ein Mitglied. Nur Mods.', PermissionFlagsBits.KickMembers))),
+   reasonOption(userOption(base('ban', 'Bans a member. Only mods.', 'Bannt ein Mitglied. Nur Mods.', PermissionFlagsBits.BanMembers))),
