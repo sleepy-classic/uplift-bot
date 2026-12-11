@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -94,6 +94,17 @@ export const builders = [
     base('compare', 'Shows what Uplift would change on your page.', 'Zeigt, was Uplift an deiner Seite ändern würde.'),
     'The page to compare.',
     'Die Seite zum Vergleichen.',
+  ),
+  // v1.15.0: the two commands that use the site's own functions.
+  base(
+    'build',
+    'Builds a site from one line: a style, what the business does, and the language.',
+    'Baut eine Seite aus einer Zeile: ein Stil, was das Geschäft macht, und die Sprache.',
+  ),
+  base(
+    'upgrade',
+    'Upgrades a site: the score before and after, the facts kept and the code.',
+    'Upgradet eine Seite: die Punktzahl vorher und nachher, die behaltenen Fakten und den Code.',
   ),
   base('theme', 'Shows the four Uplift designs.', 'Zeigt die vier Uplift-Designs.'),
   base('colors', 'Shows the Uplift colour palette.', 'Zeigt die Uplift-Farbpalette.'),
@@ -644,7 +655,24 @@ export const SECTIONS = [
       'badges',
     ],
   },
-  { key: 'studio', commands: ['score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'links', 'faq', 'changelog', 'roadmap'] },
+  {
+    key: 'studio',
+    commands: [
+      'score',
+      'audit',
+      'compare',
+      'build',
+      'upgrade',
+      'theme',
+      'colors',
+      'demos',
+      'price',
+      'links',
+      'faq',
+      'changelog',
+      'roadmap',
+    ],
+  },
   {
     key: 'community',
     commands: [
