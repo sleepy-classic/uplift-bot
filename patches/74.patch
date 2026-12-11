@@ -1,0 +1,77 @@
+diff --git a/src/ui/components.js b/src/ui/components.js
+index abcfd22..80f9228 100644
+--- a/src/ui/components.js
++++ b/src/ui/components.js
+@@ -13,2 +13,3 @@ import { confirmCard } from './embeds.js';
+ import { t } from '../i18n.js';
++import { config } from '../config.js';
+ 
+@@ -34,2 +35,19 @@ export function linkButton(label, url) {
+ 
++// v1.25.0: the four site links of a card. Two per row, never more than five
++// buttons, and the site's own anchors carry the words.
++export const SITE_ANCHORS = { check: '/#check', demo: '/#examples', free: '/#check', code: '/#price' };
++
++export function siteRows(lang, keys = [], { site = config.siteUrl, lead = null } = {}) {
++  const links = keys
++    .filter((key) => SITE_ANCHORS[key])
++    .slice(0, 4)
++    .map((key) => linkButton(t(lang, `action.${key}`), `${site}${SITE_ANCHORS[key]}`));
++  const all = lead ? [lead, ...links] : links;
++  const rows = [];
++  for (let index = 0; index < all.length && rows.length < 3; index += 2) {
++    rows.push(row(...all.slice(index, index + 2)));
++  }
++  return rows;
++}
++
+ export function selectRow(id, placeholder, options, disabled = false) {
+diff --git a/src/ui/panel.js b/src/ui/panel.js
+index 4c88212..6e451f4 100644
+--- a/src/ui/panel.js
++++ b/src/ui/panel.js
+@@ -23,3 +23,3 @@ import {
+ } from 'discord.js';
+-import { BANNER_FILE, ICON_FILE, SUPPORT_FILE, COMMANDS_FILE, SITES_FILE, PROFILE_FILE } from './assets.js';
++import { BANNER_FILE, ICON_FILE, SUPPORT_FILE, COMMANDS_FILE, SITES_FILE, PROFILE_FILE, HEADER_FILE } from './assets.js';
+ import { BADGE_FILES } from './chips.js';
+@@ -42,2 +42,4 @@ export const PICTURES = {
+   profile: { file: PROFILE_FILE, name: 'profile.png', ref: 'attachment://profile.png' },
++  // v1.25.0: the one header picture, gold glass on ink, 1200 x 300.
++  header: { file: HEADER_FILE, name: 'header.png', ref: 'attachment://header.png' },
+   // v1.12.0: the three badge chips, 64 px and under 40 KB each.
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index 3de2c75..3b461b7 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -8,3 +8,3 @@ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.24.0';
++export const VERSION = '1.25.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+@@ -14,3 +14,4 @@ export const C = {
+   cream: 0xf4f2ee,
+-  gold: 0xc08a2e,
++  // v1.25.0: the site's gold glass. The page ground is ink, so the gold is light.
++  gold: 0xe6d6b8,
+   warm: 0x82622a,
+@@ -70,2 +71,19 @@ export function header(text) {
+ 
++// v1.25.0: the one shape of every reply. A gold-trimmed title line, one bold
++// headline, a thin rule of box characters, the content, the footer.
++export function headline(text) {
++  return `**${String(text ?? '').trim()}**`.slice(0, 950);
++}
++
++export function rule(width = 18) {
++  return divider(width);
++}
++
++// A row of a ranked card: the place, the name, a bar and the number.
++export function rankLine(place, name, value, max = 100, { mine = false, width = 8 } = {}) {
++  const mark = mine ? S.arrow : place === 1 ? S.mark : S.dot;
++  const label = mine ? `**${String(name)}**` : String(name);
++  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${bar(value, max, width)} ${mono(String(Math.round(Number(value ?? 0))))}`;
++}
++
+ // The one footer line of every panel, always with the version:
