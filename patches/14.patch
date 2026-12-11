@@ -1,0 +1,122 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index db746b8..1e10948 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
+ `#changelog` once, on the first start of that version. Edit the words here; the
+ bot follows.
+ 
++## 1.18.0 — 2026-12-11
++
++- On start the bot looks at the four keys and the two rooms it needs, and says plainly what it cannot do.
++- Each missing thing becomes one short line, like "No `UPLIFT_STATS_KEY`: `/stats` and `/vitals` show one quiet line." A key value never appears, only its name.
++- The lines go once, in one small card in `#staff-notes`, and only when something is missing. A clean start posts nothing at all.
++- Staff ask for the same card at any time with `/health check`, in private. With nothing missing it says all 4 keys and 2 channels are ready.
++- The command count stays 81.
++
+ ## 1.17.0 — 2026-12-11
+ 
+ - On the first start after an update the bot posts one gold card in `#changelog` by itself: the section of that version, the version in the title and a link to every version.
+diff --git a/package-lock.json b/package-lock.json
+index 2038573..a657ade 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.17.0",
++  "version": "1.18.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "uplift-bot",
+-      "version": "1.17.0",
++      "version": "1.18.0",
+       "dependencies": {
+         "discord.js": "^14.28.1"
+       },
+diff --git a/package.json b/package.json
+index 6defc7e..f674e90 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "uplift-bot",
+-  "version": "1.17.0",
++  "version": "1.18.0",
+   "private": true,
+   "description": "Uplift — the friendly Discord bot that sets up and runs the Uplift server.",
+   "type": "module",
+diff --git a/src/commands/account.js b/src/commands/account.js
+index 609d5d5..4fe3591 100644
+--- a/src/commands/account.js
++++ b/src/commands/account.js
+@@ -9,6 +9,8 @@ import { askConfirm } from '../ui/components.js';
+ import { replyPanel } from '../ui/panel.js';
+ import { uplink } from '../features/upl-api.js';
+ import { envReport, healthSpec } from '../features/health.js';
++import { checkReadiness, readinessSpec } from '../features/preflight.js';
++import { isStaff } from '../guards.js';
+ import {
+   plainReply,
+   showLinkHint,
+@@ -49,6 +51,15 @@ async function unlink(interaction, { lang, store }) {
+ }
+ 
+ async function health(interaction, { lang, store, stats, live }) {
++  // v1.18.0: `check` is for staff. It shows what the bot cannot do, in private,
++  // at any time. With nothing missing it says that all is ready.
++  if (interaction.options?.getBoolean?.('check')) {
++    if (!isStaff(interaction.member)) return plainReply(interaction, t(lang, 'health.ownerOnly'));
++    return replyPanel(interaction, {
++      ...readinessSpec(lang, checkReadiness({ guild: interaction.guild ?? null })),
++      ephemeral: true,
++    });
++  }
+   if (!isOwner(interaction)) return plainReply(interaction, t(lang, 'health.ownerOnly'));
+ 
+   const snapshot = stats?.snapshot?.() ?? {};
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 8d9f6bf..3bad837 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -4,7 +4,7 @@
+ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ 
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.17.0';
++export const VERSION = '1.18.0';
+ 
+ // v1.8.0: who may use which command. Every command is listed here, and the
+ // startup check logs a command that is not.
+@@ -603,8 +603,14 @@ export const builders = [
+     'health',
+     'Version, uptime, errors and the state of every key. Owner only.',
+     'Version, Laufzeit, Fehler und der Zustand jedes Schlüssels. Nur Owner.',
+-    PermissionFlagsBits.Administrator,
+-    'owner',
++    PermissionFlagsBits.ManageMessages,
++    'staff',
++  ).addBooleanOption((option) =>
++    option
++      .setName('check')
++      .setDescription('What I cannot do, in private. For staff.')
++      .setDescriptionLocalizations({ de: 'Was ich nicht kann, privat. Für das Team.' })
++      .setRequired(false),
+   ),
+ ];
+ 
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index bf5bf4d..8f8b814 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
+ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ 
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
+ // ------------------------------------------------------------------ the file
+ 
