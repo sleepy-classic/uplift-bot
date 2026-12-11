@@ -1,0 +1,125 @@
+diff --git a/src/index.js b/src/index.js
+index b95414d..436d4cf 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -27,6 +27,7 @@ import { createStats } from './features/stats.js';
+ import { createLiveStats, startStatsLoop } from './features/live-stats.js';
+ import { postRelease } from './features/changelog.js';
+ import { runPreflight } from './features/preflight.js';
++import { runRoom } from './features/room-check.js';
+ import { handleDirectMessage } from './features/dm-score.js';
+ import { awardXp } from './features/levels.js';
+ import { onMemberAdd } from './features/members.js';
+@@ -250,6 +251,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+         await handleAssistantMessage(message, { store });
+         return;
+       }
++      // v1.20.0: a link in #show-your-site gets its own private check.
++      if (String(message.channel?.name ?? '').toLowerCase() === 'show-your-site') {
++        await runRoom(message, { store });
++        return;
++      }
+       await automod.handleMessage(message);
+     } catch (error) {
+       logError('message', error);
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index a9ee40e..1981df1 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -6,7 +6,7 @@
+ 
+ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.19.0';
++export const VERSION = '1.20.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+ 
+ export const C = {
+@@ -69,7 +69,7 @@ export function header(text) {
+ }
+ 
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.19.0 · Page 1 of 2 ·
++// · Uplift · v1.20.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
+ export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
+   const parts = [];
+diff --git a/test/glass.test.js b/test/glass.test.js
+index 705a5eb..fc063bc 100644
+--- a/test/glass.test.js
++++ b/test/glass.test.js
+@@ -1,4 +1,4 @@
+-// Piece 11 (v1.19.0): the glass theme, the panel builders with their plain-embed
++// Piece 11 (v1.20.0): the glass theme, the panel builders with their plain-embed
+ // fallback, and the badge rules. No Discord connection and no network.
+ 
+ import test from 'node:test';
+@@ -37,7 +37,7 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
+   assert.equal(ACCENT, C.gold);
+   assert.equal(GLASS.soft, 0xd8b16a, 'the rule is a soft gold');
+   assert.equal(FOOTER, `Uplift · v${VERSION}`);
+-  assert.match(FOOTER, /v1\.19\.0/);
++  assert.match(FOOTER, /v1\.20\.0/);
+ 
+   assert.equal(header('Profile'), `## ${S.mark} Profile`);
+   assert.ok(softRule().length >= 3, 'the rule must draw something');
+@@ -57,7 +57,7 @@ test('every container carries the gold accent, the header and one footer', () =>
+     assert.equal(container.accent_color, ACCENT, `${lang}: the accent is not the theme gold`);
+     const text = JSON.stringify(container);
+     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
+-    assert.match(text, /v1\.19\.0/, `${lang}: the footer has no version`);
++    assert.match(text, /v1\.20\.0/, `${lang}: the footer has no version`);
+   }
+ });
+ 
+@@ -101,7 +101,7 @@ test('the fallback is a clean embed with the same colour and the same buttons',
+     assert.equal(plain.embeds.length, 1, `${lang}: the fallback has no embed`);
+     assert.equal(plain.embeds[0].color, ACCENT, `${lang}: the fallback lost the gold`);
+     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
+-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.19\.0/, `${lang}: the fallback lost the footer`);
++    assert.match(JSON.stringify(plain.embeds[0]), /v1\.20\.0/, `${lang}: the fallback lost the footer`);
+     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
+     assert.equal(plain.files?.[0]?.name, PICTURES.profile.name, `${lang}: the fallback lost the picture`);
+   }
+diff --git a/test/piece17.test.js b/test/piece17.test.js
+index 91629c7..63138b7 100644
+--- a/test/piece17.test.js
++++ b/test/piece17.test.js
+@@ -1,4 +1,4 @@
+-// Piece 17 (v1.19.0): the bot says plainly what it cannot do.
++// Piece 17 (v1.20.0): the bot says plainly what it cannot do.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
+@@ -37,9 +37,9 @@ function lines(payload) {
+     .split('\n');
+ }
+ 
+-test('v1.19.0, 81 commands and a check option on /health', () => {
+-  assert.equal(VERSION, '1.19.0');
+-  assert.equal(THEME, '1.19.0');
++test('v1.20.0, 81 commands and a check option on /health', () => {
++  assert.equal(VERSION, '1.20.0');
++  assert.equal(THEME, '1.20.0');
+   assert.equal(payloads.size, 81);
+   const options = (payloads.get('health').options ?? []).map((option) => option.name);
+   assert.ok(options.includes('check'), '/health has no check option');
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index c298c79..1678a10 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,4 +1,4 @@
+-// Piece 18 (v1.19.0): the small vote under an answer.
++// Piece 18 (v1.20.0): the small vote under an answer.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ 
+@@ -32,7 +32,7 @@ function fakeStore() {
+ const GUILD = 'g1';
+ 
+ test('v1.19.0 and 81 commands', () => {
+-  assert.equal(VERSION, '1.19.0');
++  assert.equal(VERSION, '1.20.0');
+   assert.equal(payloads.size, 81);
+ });
+ 
