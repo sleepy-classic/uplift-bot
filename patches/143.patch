@@ -398,3 +398,5 @@ index 916b827..bee00f6 100644
 -  assert.ok(lines.some((line) => line.startsWith('✕')), 'a broken page must show crosses');
 +  assert.ok(lines.some((line) => line.startsWith('○')), 'a broken page must show hollow circles');
  });
+ 
+ test('German has every key and every card renders in German', () => {
