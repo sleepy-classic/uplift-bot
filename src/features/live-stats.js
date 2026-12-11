@@ -11,6 +11,8 @@ import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { logError, logWarn } from '../logger.js';
 import { ensureWallPanel, normalizeSites } from './wall.js';
+// v1.16.0: the daily card rides on this loop.
+import { runDigestCheck } from './daily-digest.js';
 
 export const STATS_CACHE_MS = 60 * 1000;
 export const STATS_REFRESH_MS = 5 * 60 * 1000;
@@ -446,6 +448,9 @@ export function startStatsLoop(client, { store, live, lang = 'en', log = () => {
     } else {
       view.history = store.live(guildId).history ?? [];
     }
+
+    // v1.16.0: the daily card. One per Berlin day, at 08:00, also after a restart.
+    await runDigestCheck({ store, guild, lang: store.language(guildId), data: view.data ?? null, now, log });
 
     const lang = store.language(guildId);
     try {
