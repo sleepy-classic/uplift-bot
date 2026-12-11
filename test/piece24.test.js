@@ -1,4 +1,4 @@
-// Piece 24 (v1.22.0): a PR with no version, and the quiet card for #roadmap.
+// Piece 24 (v1.23.0): a PR with no version, and the quiet card for #roadmap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -479,6 +479,7 @@ async function feedbackStars(interaction, { lang, store }) {
 async function assistantHuman(interaction, { lang, store, id }) {
   const target = String(id).split(':')[2] ?? '';
   let transcript = '';
+  let picture = null;
 
   if (/^\d{6,}$/.test(target)) {
     const channel =
@@ -487,7 +488,10 @@ async function assistantHuman(interaction, { lang, store, id }) {
         : await interaction.guild?.channels?.fetch?.(target).catch(() => null);
     if (channel?.messages?.fetch) transcript = (await buildTranscript(channel)).text;
   } else if (target) {
-    transcript = getPage(target)?.data?.transcript ?? '';
+    const data = getPage(target)?.data ?? {};
+    transcript = data.transcript ?? '';
+    // v1.23.0: the picture rides along to the ticket, and nowhere else.
+    picture = data.picture ?? null;
   }
 
   if (!transcript && interaction.channel?.messages?.fetch) {
@@ -497,7 +501,7 @@ async function assistantHuman(interaction, { lang, store, id }) {
     transcript = `Conversation with the Uplift assistant\ntaken: ${new Date().toISOString()}\n`;
   }
 
-  const sent = await openTicket(interaction, { lang, store, transcript });
+  const sent = await openTicket(interaction, { lang, store, transcript, picture });
   store?.assistantHandover?.(interaction.guildId);
   return sent;
 }

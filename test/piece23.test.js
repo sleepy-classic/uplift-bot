@@ -1,4 +1,4 @@
-// Piece 23 (v1.22.0): the four groups in order, and a failed read.
+// Piece 23 (v1.23.0): the four groups in order, and a failed read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,8 +27,8 @@ function text(payload) {
   return JSON.stringify(payload);
 }
 
-test('v1.22.0 and 81 commands', () => {
-  assert.equal(VERSION, '1.22.0');
+test('v1.23.0 and 81 commands', () => {
+  assert.equal(VERSION, '1.23.0');
   assert.equal(payloads.size, 81);
 });
 

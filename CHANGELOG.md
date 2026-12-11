@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.23.0 — 2026-12-11
+
+- `/ask` takes one picture: png, jpg or webp, 8 MB at most. The bot reads the size and the type first and says in one line what is allowed.
+- With a picture, the answer is about the words and the picture together. A picture with no words gets a short answer and one question.
+- The picture is used for that one answer. Nothing writes it to disk.
+- The card in the ticket says "Picture attached" and carries a small copy, so staff see what the member saw.
+- The answer prompt calls the picture "a customer picture". The bot never repeats private text from a picture, and never a phone number or an email address.
+- The command count stays 81.
+
 ## 1.22.0 — 2026-12-11
 
 - The bot reads the open issues and the open pull requests of the shop repo every ten minutes and keeps a small copy.

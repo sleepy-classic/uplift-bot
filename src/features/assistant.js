@@ -12,6 +12,7 @@ import { S, clamp, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
+import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
 
 // ---------------------------------------------------------------- the limits
 export const MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
@@ -97,7 +98,7 @@ export function upliftUrlFor(url) {
 }
 
 // -------------------------------------------------------------- the prompt
-export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText()) {
+export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { picture = false } = {}) {
   const language =
     lang === 'de'
       ? 'Answer in German: the member wrote German. Keep the Uplift words as they are on the site.'
@@ -109,6 +110,7 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText()) {
     '',
     'RULES YOU NEVER BREAK',
     ...GUARDRAILS.map((rule, index) => `${index + 1}. ${rule}`),
+    ...(picture ? ['', ...picturePrompt()] : []),
     '',
     'WHAT YOU KNOW (the only source of facts)',
     knowledge,
@@ -188,6 +190,7 @@ export async function callGemini({
   fetchImpl = globalThis.fetch,
   timeoutMs = TIMEOUT_MS,
   model = MODEL,
+  picture = null,
 } = {}) {
   if (!key) throw new Error('assistant call failed: no key');
   const controller = new AbortController();
@@ -198,7 +201,7 @@ export async function callGemini({
       headers: { 'content-type': 'application/json', 'x-goog-api-key': String(key) },
       signal: controller.signal,
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: buildSystemPrompt(lang) }] },
+        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledgeText(), { picture: Boolean(picture) }) }] },
         contents: [
           ...history
             .slice(-HISTORY_LIMIT)
@@ -207,7 +210,8 @@ export async function callGemini({
               role: entry.role === 'model' ? 'model' : 'user',
               parts: [{ text: String(entry.text).slice(0, 800) }],
             })),
-          { role: 'user', parts: [{ text: String(question ?? '').slice(0, 1000) }] },
+          // v1.23.0: the words and the picture travel in one turn. The bytes are not kept.
+          { role: 'user', parts: [{ text: String(question ?? '').slice(0, 1000) }, picturePart(picture)].filter(Boolean) },
         ],
         generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.6, topP: 0.9 },
       }),
@@ -254,11 +258,17 @@ export async function askAssistant(options = {}) {
   } = options;
 
   const text = String(question ?? '').trim().slice(0, 1000);
+  const picture = options.picture ?? null;
   const lang = detectLang(text, options.lang ?? config.defaultLanguage);
-  if (!text) return { ok: false, reason: 'empty', lang, text: t(lang, 'assistant.empty'), source: 'written', handover: false };
+  if (!text && !picture) return { ok: false, reason: 'empty', lang, text: t(lang, 'assistant.empty'), source: 'written', handover: false };
+
+  // v1.23.0: a picture with no words still gets a short answer and one question.
+  if (picture && !text) {
+    return { ok: true, lang, source: 'written', text: clamp(pictureOnlyText(lang), MAX_ANSWER), elapsedMs: 0, picture: true, handover: false };
+  }
 
   // A link runs the same ten checks as /score. No model needed for that.
-  const url = firstUrl(text);
+  const url = picture ? null : firstUrl(text);
   if (url) {
     const limit = takeLimit({ store, guildId, userId, now });
     if (!limit.ok) return { ok: false, reason: 'limit', limit: limit.reason, lang, text: limitText(lang, limit), source: 'written', handover: true, retryAfterMs: limit.retryAfterMs };
@@ -288,7 +298,7 @@ export async function askAssistant(options = {}) {
   let answer = '';
   if (key) {
     try {
-      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs });
+      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs, picture });
       answer = result.text;
       source = 'model';
     } catch (error) {

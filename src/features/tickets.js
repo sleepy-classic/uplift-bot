@@ -11,8 +11,9 @@ import { logError } from '../logger.js';
 import { config } from '../config.js';
 import { card, errorCard, okCard, ticketCard } from '../ui/embeds.js';
 import { dangerButton, row } from '../ui/components.js';
-import { mono } from '../ui/theme.js';
+import { S, mono } from '../ui/theme.js';
 import { page, replyPanel } from '../ui/panel.js';
+import { pictureFile } from './ask-picture.js';
 
 const E = MessageFlags.Ephemeral;
 export const TICKET_CLOSE_ID = 'ticket:close';
@@ -31,7 +32,7 @@ export function isTicketChannel(channel) {
   return typeof channel?.name === 'string' && channel.name.startsWith(PREFIX);
 }
 
-export async function openTicket(interaction, { lang, store = null, transcript = '' }) {
+export async function openTicket(interaction, { lang, store = null, transcript = '', picture = null }) {
   store?.ticketOpened?.(interaction.guildId);
   const guild = interaction.guild;
   const name = ticketName(interaction.user);
@@ -101,13 +102,17 @@ export async function openTicket(interaction, { lang, store = null, transcript =
       .catch((error) => logError('ticket intro', error));
 
     // A handover from the assistant brings the conversation with it.
-    if (transcript) {
+    // v1.23.0: and the picture, so staff see what the member saw.
+    if (transcript || picture) {
+      const copy = pictureFile(picture);
+      const content = transcript
+        ? [t(lang, 'assistant.transcript'), copy ? S.dot : '', copy ? t(lang, 'ask.picture.attached') : ''].filter(Boolean).join(' ')
+        : t(lang, 'ask.picture.attached');
+      const files = [];
+      if (transcript) files.push({ attachment: Buffer.from(String(transcript), 'utf8'), name: `${name}-conversation.txt` });
+      if (copy) files.push(copy);
       await channel
-        .send({
-          content: t(lang, 'assistant.transcript'),
-          files: [{ attachment: Buffer.from(String(transcript), 'utf8'), name: `${name}-conversation.txt` }],
-          allowedMentions: { parse: [] },
-        })
+        .send({ content, files, allowedMentions: { parse: [] } })
         .catch((error) => logError('ticket transcript', error));
     }
 

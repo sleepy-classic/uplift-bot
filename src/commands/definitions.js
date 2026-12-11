@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.22.0';
+export const VERSION = '1.23.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -455,14 +455,23 @@ export const builders = [
     PermissionFlagsBits.ManageMessages,
   ),
   // ------------------------------------------------------- v1.7.0 the assistant
-  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.').addStringOption((option) =>
-    option
-      .setName('question')
-      .setDescription('Your question about Uplift or your site.')
-      .setDescriptionLocalizations({ de: 'Deine Frage zu Uplift oder deiner Seite.' })
-      .setRequired(true)
-      .setMaxLength(500),
-  ),
+  // v1.23.0: one picture is allowed, so the question can be left out.
+  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.')
+    .addStringOption((option) =>
+      option
+        .setName('question')
+        .setDescription('Your question about Uplift or your site.')
+        .setDescriptionLocalizations({ de: 'Deine Frage zu Uplift oder deiner Seite.' })
+        .setRequired(false)
+        .setMaxLength(500),
+    )
+    .addAttachmentOption((option) =>
+      option
+        .setName('picture')
+        .setDescription('One picture: png, jpg or webp, 8 MB at most. Optional.')
+        .setDescriptionLocalizations({ de: 'Ein Bild: png, jpg oder webp, höchstens 8 MB. Optional.' })
+        .setRequired(false),
+    ),
   base(
     'assistant-stats',
     'Questions, answers and handovers from today. Staff only.',

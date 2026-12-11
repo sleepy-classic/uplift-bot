@@ -1,4 +1,4 @@
-// Piece 18 (v1.22.0): the small vote under an answer.
+// Piece 18 (v1.23.0): the small vote under an answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -32,7 +32,7 @@ function fakeStore() {
 const GUILD = 'g1';
 
 test('v1.19.0 and 81 commands', () => {
-  assert.equal(VERSION, '1.22.0');
+  assert.equal(VERSION, '1.23.0');
   assert.equal(payloads.size, 81);
 });
 
