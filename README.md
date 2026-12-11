@@ -67,7 +67,7 @@ The bot needs **Server Members** and **Message Content** intents in the Discord 
 ## Test and preview
 
 ```bash
-npm test        # commands, setup, score, design, panels, assistant, tickets, part 9, EN/DE
+npm test        # commands, setup, score, design, panels, assistant, tickets, glass, EN/DE
 npm run dry     # no login: builds every command and prints the count
 npm run preview # writes docs/preview/uplift-bot-cards.{html,png} at 390 px
 ```
@@ -82,7 +82,11 @@ The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.11.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.12.0`. Content cards are gold, a pass is green, an error is red.
+
+The look is gold on ink glass, and `src/ui/theme.js` holds it: the ink ground, the gold accent, the soft gold rule and the footer. A list or a choice panel is one container block with a gold accent, a header, its rows, a select menu and buttons. When a client cannot send a container, `src/ui/panel.js` sends the same page as a clean embed with the same colours, so a panel never fails to send.
+
+`/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button. `/help` is still registered as a hidden alias. `/profile` shows the member's gold card: joined date, linked Uplift account, the counts of sites and builds and the badges. The six badges come from real data only (early member, first site, first build, linked account, server booster, ten sites) and are kept in `DATA_DIR`.
 
 ## Licence and token
 
