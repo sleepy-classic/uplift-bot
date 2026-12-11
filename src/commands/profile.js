@@ -8,6 +8,7 @@ import { checkRanks, memberChecks } from '../features/checks.js';
 import { S, bar, formatNumber, mono } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
 import { referralCode } from '../features/share.js';
+import { refreshLink } from '../features/link.js';
 import { buttonRow, page, replyPanel, section } from '../ui/panel.js';
 
 // v1.9.0: four more badges, all from real checks on the wall.
@@ -35,7 +36,19 @@ export function badgesOf({ level = 0, days = 0, xp = 0, isStaff = false, founder
 
 export function profileSpec(
   lang,
-  { member, xp, place, total, topCommands = [], guildCreated, isStaff = false, targetId = null, checks = null, referral = null },
+  {
+    member,
+    xp,
+    place,
+    total,
+    topCommands = [],
+    guildCreated,
+    isStaff = false,
+    targetId = null,
+    checks = null,
+    referral = null,
+    linked = false,
+  },
 ) {
   const info = levelInfo(xp);
   const user = member.user;
@@ -54,7 +67,8 @@ export function profileSpec(
     thumbnail: user.displayAvatarURL?.({ size: 256 }) ?? undefined,
     pages: [
       page({
-        title: `${user.username} ${S.dot} ${t(lang, 'profile.title')}`,
+        // v1.11.0: the small linked mark next to the name.
+        title: `${user.username} ${S.dot} ${t(lang, 'profile.title')}${linked ? ` ${S.dot} ${t(lang, 'linkDot.linked')}` : ''}`,
         intro: t(lang, 'profile.intro'),
         sections: [
           section(
@@ -106,6 +120,9 @@ export function profileSpec(
         quietButton(`profile:refresh:${owner}`, t(lang, 'profile.refresh')),
         quietButton(`profile:compare:${owner}`, t(lang, 'profile.compare')),
         quietButton('profile:board', t(lang, 'profile.leaderboard')),
+        // v1.11.0: the member's sites, and the way to connect an account.
+        quietButton('link:sites', t(lang, 'linkDot.mySites')),
+        ...(linked ? [] : [quietButton('link:start', t(lang, 'linkDot.connect'))]),
       ),
     ],
   };
@@ -174,6 +191,10 @@ async function profile(interaction, { lang, store, stats }) {
       pages: [page({ title: t(lang, 'common.errorTitle'), intro: t(lang, 'common.memberNotFound'), sections: [] })],
     });
   }
+  if (user.id === interaction.user.id) {
+    // In the background: the panel never waits on the site, and a failure changes nothing.
+    refreshLink(store, interaction.guildId, user.id).catch(() => {});
+  }
   const entry = store.level(interaction.guildId, user.id);
   const place = rankOf(store, interaction.guildId, user.id);
   return replyPanel(
@@ -191,6 +212,7 @@ async function profile(interaction, { lang, store, stats }) {
         count: store.referralCount?.(interaction.guildId, referralCode(interaction.guildId, user.id)) ?? 0,
       },
       isStaff: Boolean(member.permissions?.has?.('ManageMessages') || member.roles?.cache?.some?.((role) => role.name === 'Admin')),
+      linked: store.isLinked(interaction.guildId, user.id),
     }),
   );
 }
