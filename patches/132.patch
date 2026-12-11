@@ -1,0 +1,66 @@
+diff --git a/test/piece38.test.js b/test/piece38.test.js
+--- a/test/piece38.test.js
++++ b/test/piece38.test.js
+@@ -200 +200,62 @@
+ 
++test('the question comes from the member message above the staff reply', () => {
++  const collected = new Map([
++    ['1', { content: 'Old words', author: { id: 'm1' } }],
++    ['2', { content: 'My site is slow on phones.', author: { id: 'm1' } }],
++    ['3', { content: 'Staff reply', author: { id: 's1' } }],
++  ]);
++  assert.equal(questionFrom(collected, { staffId: 's1' }), 'My site is slow on phones.');
++});
++
++test('/recap counts real values and says one plain line for a zero', () => {
++  const home = dir();
++  clearAnswers(home);
++  initAnswers(home);
++  const now = 1_700_000_000_000;
++
++  const empty = recapNumbers({ store: null, now, open: 0, failed: [], saved: 0 });
++  assert.deepEqual([empty.opened, empty.closed, empty.open, empty.saved], [0, 0, 0, 0]);
++  const zero = json(recapSpec('en', empty));
++  assert.match(zero, /No ticket opened this week/);
++  assert.match(zero, /No answer saved yet/);
++  assert.match(zero, /Every page read/);
++  assert.match(json(recapSpec('de', empty)), /Kein Ticket diese Woche geöffnet/);
++
++  const store = {
++    meta: () => ({}),
++    save: () => {},
++    tickets: () => ({
++      openedWeek: [now - 1000, now - 2000, now - 9 * 86_400_000],
++      closedWeek: [now - 3000],
++    }),
++    ticketRooms: () => ({ a: {}, b: {} }),
++    answerLog: () => [
++      { question: 'What does it cost?', at: now - 1000 },
++      { question: 'What does it cost?', at: now - 2000 },
++      { question: 'What does it cost?', at: now - 3000 },
++      { question: 'Can I keep the code?', at: now - 4000 },
++    ],
++  };
++  saveFact({ question: 'What does it cost?', answer: '29 euro.', lang: 'en', staff: 'Mara', dir: home });
++  const real = recapNumbers({ store, guildId: 'g1', now, failed: ['status: HTTP 404'] });
++  assert.equal(real.opened, 2);
++  assert.equal(real.closed, 1);
++  assert.equal(real.open, 2);
++  assert.equal(real.saved, 1);
++  assert.equal(real.questions[0].question, 'What does it cost?');
++  assert.equal(real.questions[0].count, 3);
++  assert.deepEqual(real.failed, ['status: HTTP 404']);
++  const card = json(recapSpec('de', real));
++  assert.match(card, /\*\*2\*\*/);
++  assert.match(card, /3 Mal/);
++  assert.match(card, /status: HTTP 404/);
++  assert.equal(recapCount('en', 4, 'opened'), '**4**');
++});
++
++test('answer fields keep the question, the answer, the person and the date', () => {
++  const fields = answerFields('en', [
++    { question: 'Is the first check free?', answer: 'Yes.', staff: 'Mara', at: 1_700_000_000_000 },
++  ]);
++  assert.match(fields[0].name, /Is the first check free/);
++  assert.match(fields[0].value, /Saved by Mara on 2023-11-14/);
++});

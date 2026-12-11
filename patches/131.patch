@@ -1,0 +1,79 @@
+diff --git a/test/piece38.test.js b/test/piece38.test.js
+--- a/test/piece38.test.js
++++ b/test/piece38.test.js
+@@ -126 +126,75 @@
+ 
++test('one tap saves the fact, and the first save shows the rule once', async () => {
++  const home = dir();
++  clearAnswers(home);
++  initAnswers(home);
++  const offerId = rememberOffer({ question: 'Do you build shops?', answer: 'Yes, one page at a time.', lang: 'en', staff: 'Mara' });
++  const { interaction, seen } = fakePress(`${LEARN_SAVE}:${offerId}`, STAFF);
++  await handleLearnPress(interaction, { lang: 'en' });
++  assert.equal(answers().length, 1);
++  assert.match(seen.updated.content, /Saved answers come from staff only/);
++
++  const second = rememberOffer({ question: 'Do you build cafés?', answer: 'Yes.', lang: 'en', staff: 'Mara' });
++  const again = fakePress(`${LEARN_SAVE}:${second}`, STAFF);
++  await handleLearnPress(again.interaction, { lang: 'en' });
++  assert.equal(answers().length, 2);
++  assert.doesNotMatch(again.seen.updated.content, /Saved answers come from staff only/);
++
++  // The FAQ button stores the same fact, and the FAQ list shows it.
++  const third = rememberOffer({ question: 'Is there a waitlist?', answer: 'Yes, on the site.', lang: 'en', staff: 'Mara' });
++  const faq = fakePress(`learn:faq:${third}`, STAFF);
++  await handleLearnPress(faq.interaction, { lang: 'en' });
++  assert.equal(faqItems().length, 1);
++  assert.equal(answers().length, 3);
++  assert.match(json(answersPayload('en', answers())), /Is there a waitlist/);
++
++  // Never mind stores nothing.
++  const fourth = rememberOffer({ question: 'And a logo?', answer: 'No.', lang: 'en', staff: 'Mara' });
++  const never = fakePress(`learn:never:${fourth}`, STAFF);
++  await handleLearnPress(never.interaction, { lang: 'en' });
++  assert.equal(answers().length, 3);
++  assert.match(never.seen.updated.content, /Nothing saved/);
++});
++
++test('removal asks a plain question and only yes removes', async () => {
++  const home = dir();
++  clearAnswers(home);
++  initAnswers(home);
++  const fact = saveFact({ question: 'Is the first check free?', answer: 'Yes.', lang: 'en', staff: 'Mara', dir: home });
++  const list = answersPayload('en', answers());
++  assert.ok(json(list).includes(`ans:rm:${fact.id}`));
++  assert.match(json(list), /Remove/);
++  assert.match(confirmPayload('de', fact.id).embeds[0].data.title, /entfernen/);
++
++  const ask = fakePress(`ans:rm:${fact.id}`, STAFF);
++  await handleAnswersPress(ask.interaction, { lang: 'en' });
++  assert.match(json(ask.seen.updated), /Remove this answer\?/);
++  assert.equal(answers().length, 1);
++
++  const no = fakePress('ans:no', STAFF);
++  await handleAnswersPress(no.interaction, { lang: 'en' });
++  assert.equal(answers().length, 1);
++
++  const yes = fakePress(`ans:yes:${fact.id}`, STAFF);
++  await handleAnswersPress(yes.interaction, { lang: 'en' });
++  assert.equal(answers().length, 0);
++  assert.equal(removeFact(fact.id), false);
++});
++
++test('/answers keeps ten per page and shows who wrote it and when', () => {
++  const home = dir();
++  clearAnswers(home);
++  initAnswers(home);
++  for (let index = 0; index < 12; index += 1) {
++    saveFact({ question: `Question ${index + 1} about shops`, answer: `Answer ${index + 1}.`, lang: 'en', staff: 'Mara', at: 1_700_000_000_000 + index, dir: home });
++  }
++  const first = answersPayload('en', answers(), 0);
++  const second = answersPayload('en', answers(), 1);
++  assert.equal(buttonsOf(first).filter((button) => String(button.custom_id).startsWith('ans:rm:')).length, 10);
++  assert.equal(buttonsOf(second).filter((button) => String(button.custom_id).startsWith('ans:rm:')).length, 2);
++  assert.match(json(first), /Page 1 of 2/);
++  assert.match(json(first), /Saved by Mara on 2023-11-14/);
++  assert.match(json(answersPayload('de', answers(), 0)), /Gespeichert von Mara/);
++  assert.match(json(answersPayload('en', [], 0)), /Nothing yet/);
++});
++
