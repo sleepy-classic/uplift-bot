@@ -1,0 +1,70 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 606519c..8c04dce 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,2 +6,13 @@ bot follows.
+ 
++## 1.28.0 — 2026-12-11
++
++- In a ticket room every staff reply gets three buttons: save as an answer, save as FAQ, never mind.
++- A saved fact keeps the question, the reply, the language, the staff name and the date, in `DATA_DIR/answers.json`, read at boot like the site copy.
++- Saved facts answer first when the words match well. The bar is high: three shared words, almost the whole saved question and most of the new one. A weak match uses no fact.
++- `/answers` (staff) lists the facts, newest first, ten per page, each with a Remove button and a plain confirm.
++- A fact saved as FAQ also shows in `/faq`.
++- A ticket with no message for 7 days gets one calm line, and closes itself after 14 quiet days. A staff close keeps one of four reasons: solved, no reply, made by hand, wrong place.
++- `/recap` (staff) shows the week in one card; the same card goes to `#staff-notes` on Monday at 09:00 Berlin.
++- Two commands are new, so the count is 87.
++
+ ## 1.27.0 — 2026-12-11
+diff --git a/DEPLOY.md b/DEPLOY.md
+index b45de71..c39c790 100644
+--- a/DEPLOY.md
++++ b/DEPLOY.md
+@@ -62,2 +62,4 @@ npm start
+ 
++Saved answers live in `DATA_DIR/answers.json` and are read at boot. A volume on `DATA_DIR` keeps them over a restart.
++
+ The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from the site words in `src/knowledge/` (`DATA_DIR/knowledge.json` holds the last good read), so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
+diff --git a/README.md b/README.md
+index 92418d4..71fbe22 100644
+--- a/README.md
++++ b/README.md
+@@ -19,3 +19,3 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
+ 
+-## Commands (85)
++## Commands (87)
+ 
+@@ -52,2 +52,6 @@ At boot the bot reads the real site pages once: `/`, `/ai/`, `/build/`, `/best`,
+ 
++In a ticket room every staff reply gets three buttons: **Save as an answer**, **Save as FAQ** and **Never mind**. A saved fact keeps the question as the member asked it, the reply, the language, the staff name and the date, in `DATA_DIR/answers.json`, read at boot like the site copy. A later question uses a saved fact first, and only when the words match well: three shared words, almost the whole saved question and most of the new one. A weak match uses no fact. `/answers` (staff) lists the facts, newest first, ten per page, each with a Remove button and a plain confirm. A fact saved as FAQ also appears in `/faq`. The rule is shown once, with the first fact: saved answers come from staff only, and a member can never teach the bot.
++
++Ticket care: a ticket with no message for 7 days gets one calm line, and after 14 quiet days it closes itself. A staff close picks one of four reasons (solved, no reply, made by hand, wrong place) and keeps it in the log. `/recap` (staff) shows the week in one card, and the bot posts the same card in `#staff-notes` on Monday at 09:00 Berlin.
++
+ - **Key.** The bot reads `GEMINI_API_KEY` from the environment only, sends it in a header, never logs it and never puts it in an error. Without a key it still answers: every written answer comes from the same knowledge file.
+@@ -116,2 +120,3 @@ The anon key reads public functions only. Put a volume on `DATA_DIR` to keep war
+ | Site words | `DATA_DIR/knowledge.json` | At boot and on `/knowledge`, only after a good read |
++| Saved answers | `DATA_DIR/answers.json` | When staff saves a reply in a ticket |
+ | Moderation and ticket log | `#mod-log` | On the action |
+diff --git a/package-lock.json b/package-lock.json
+index f3c624f..db2ac3f 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.27.0",
++  "version": "1.28.0",
+   "lockfileVersion": 3,
+@@ -8,3 +8,3 @@
+       "name": "uplift-bot",
+-      "version": "1.27.0",
++      "version": "1.28.0",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index 126a551..c71f5ab 100644
+--- a/package.json
++++ b/package.json
+@@ -2,3 +2,3 @@
+   "name": "uplift-bot",
+-  "version": "1.27.0",
++  "version": "1.28.0",
+   "private": true,
