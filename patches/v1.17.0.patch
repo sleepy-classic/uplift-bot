@@ -1,0 +1,19 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e6f1807..db746b8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,14 @@ Newest first. The bot reads the section of the current version and posts it in
+ `#changelog` once, on the first start of that version. Edit the words here; the
+ bot follows.
+ 
++## 1.17.0 — 2026-12-11
++
++- On the first start after an update the bot posts one gold card in `#changelog` by itself: the section of that version, the version in the title and a link to every version.
++- The version is stored only after the card went out, so a missing channel or a failed post is tried again on the next start.
++- A first boot with no stored version saves the version quietly and posts nothing.
++- One version is never posted twice.
++- Staff post the card at once with `/changelog post`. The command count stays 81.
++
+ ## 1.16.0 — 2026-12-11
+ 
+ - A new member gets one welcome panel: the server name, the line "Free to look. 29 EUR to keep the code.", three buttons and the tour.
