@@ -1,0 +1,246 @@
+diff --git a/src/index.js b/src/index.js
+index 58a46d3..c568e21 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -39,6 +39,10 @@ import { handleFlow, startFlow } from './features/flow.js';
+ import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
+ // v1.27.0: one short read of the site at boot, and the copy on disk.
+ import { loadKnowledge } from './knowledge/live.js';
++// Piece 41: the command list is knowledge too, and so is the design library.
++import { mergeExtra } from './knowledge/search.js';
++import { commandKnowledge } from './knowledge/commands.js';
++import { slaPass, SLA_TICK_MS } from './features/sla.js';
+ // v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
+ import { initAnswers } from './features/learn.js';
+ import { offerLearnSave } from './features/learn-offer.js';
+@@ -127,7 +131,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+ 
+     readyClient.user.setPresence({
+       status: 'online',
+-      activities: [{ name: `${commands.size} commands · /help`, type: ActivityType.Watching }],
++      activities: [{ name: `${commands.size} commands · /support`, type: ActivityType.Watching }],
+     });
+ 
+     // Giveaways that were running before a restart get their timer again.
+@@ -182,10 +186,21 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+     };
+     careTick().catch((error) => logError('ticket care', error));
+     setInterval(() => careTick().catch((error) => logError('ticket care', error)), 30 * 60 * 1000).unref?.();
++
++    // Piece 41: the SLA timer. A ticket that waits too long gets one ping.
++    const slaTick = async () => {
++      for (const guild of readyClient.guilds.cache.values()) {
++        await slaPass({ guild, store, lang: store.language(guild.id) });
++      }
++    };
++    slaTick().catch((error) => logError('sla', error));
++    setInterval(() => slaTick().catch((error) => logError('sla', error)), SLA_TICK_MS).unref?.();
+   });
+ 
+   client.on(Events.InteractionCreate, async (interaction) => {
+-    const lang = interaction.guildId ? store.language(interaction.guildId) : config.defaultLanguage;
++    const lang = interaction.guildId
++      ? store.languageFor(interaction.guildId, interaction.user?.id)
++      : config.defaultLanguage;
+     try {
+       if (interaction.isChatInputCommand()) {
+         if (!interaction.inGuild()) {
+@@ -480,10 +495,20 @@ export async function main() {
+       `Knowledge: ${knowledge.live} pages read from the site, ${knowledge.cached} from the saved copy, ${knowledge.builtin} built-in.`,
+     );
+     if (knowledge.failed.length > 0) logWarn(`Knowledge: no answer from ${knowledge.failed.join(', ')}.`);
++    if (knowledge.docs > 0) log('Knowledge: docs/design-library.md read.');
+   } catch (error) {
+     logError('knowledge', error);
+   }
+ 
++  // Piece 41: the command list answers questions about the bot itself.
++  try {
++    const pages = commandKnowledge(commandPayloads());
++    mergeExtra(pages, { source: 'commands' });
++    log(`Knowledge: ${pages[0]?.lines?.length ?? 0} commands added to the answers.`);
++  } catch (error) {
++    logError('knowledge commands', error);
++  }
++
+   // v1.28.0: the facts the team saved, read at boot like the site copy.
+   try {
+     const saved = initAnswers(config.dataDir);
+diff --git a/src/knowledge/commands.js b/src/knowledge/commands.js
+new file mode 100644
+index 0000000..f82b568
+--- /dev/null
++++ b/src/knowledge/commands.js
+@@ -0,0 +1,45 @@
++// Piece 41: the command list, as knowledge for the assistant.
++// A question about the bot ("which command saves an answer?") now has an
++// answer that comes from the registry itself, so it can never drift from the
++// commands that really exist.
++
++import { config } from '../config.js';
++
++export function commandEntry(payload) {
++  const name = String(payload?.name ?? '').trim();
++  if (!name) return null;
++  const en = String(payload.description ?? '').slice(0, 180);
++  const de = String(payload.description_localizations?.de ?? payload.description ?? '').slice(0, 180);
++  return {
++    id: `cmd-${name}`,
++    url: `${config.siteUrl}/#check`,
++    title: `/${name}`,
++    tags: `command befehl ${name} bot help liste list`,
++    quote: en,
++    lines: [en],
++    de: { title: `/${name}`, quote: de, lines: [de] },
++  };
++}
++
++// One page per command, plus one page that lists them all.
++export function commandKnowledge(payloads = []) {
++  const list = (Array.isArray(payloads) ? payloads : []).filter((payload) => payload?.name);
++  const pages = list.map(commandEntry).filter(Boolean);
++  const all = {
++    id: 'commands',
++    url: `${config.siteUrl}/#check`,
++    title: 'Commands in Discord',
++    tags: 'commands befehle help liste list ubersicht overview',
++    quote: `Uplift has ${list.length} commands. /support is the door, and every command has a card.`,
++    lines: list.map((payload) => `/${payload.name} — ${String(payload.description ?? '').slice(0, 120)}`),
++    de: {
++      title: 'Befehle in Discord',
++      quote: `Uplift hat ${list.length} Befehle. /support ist die Tür, und jeder Befehl hat eine Karte.`,
++      lines: list.map(
++        (payload) =>
++          `/${payload.name} — ${String(payload.description_localizations?.de ?? payload.description ?? '').slice(0, 120)}`,
++      ),
++    },
++  };
++  return [all, ...pages];
++}
+diff --git a/src/knowledge/live.js b/src/knowledge/live.js
+index c4daf15..2e5a933 100644
+--- a/src/knowledge/live.js
++++ b/src/knowledge/live.js
+@@ -1,9 +1,10 @@
+ // The live pages of the Uplift site (v1.27.0).
+ // At boot the bot reads the site once, with a short timeout, and puts the words
+ // on top of the built-in file. No key, no network? The built-in copy answers.
++import fs from 'node:fs';
+ import { SITE_URL } from '../knowledge.js';
+ import { pageEntry, readPage } from './read.js';
+-import { PAGES, mergeLive } from './search.js';
++import { PAGES, mergeExtra, mergeLive } from './search.js';
+ import { FETCH_MS, TOTAL_MS, USER_AGENT, cachePath, fetchPage, idOf, readCache, writeCache } from './fetch.js';
+ 
+ export { FETCH_MS, TOTAL_MS, USER_AGENT, cachePath, readCache, writeCache } from './fetch.js';
+@@ -56,8 +57,48 @@ export function lastRead() {
+   return last;
+ }
+ 
++// Piece 41: docs/design-library.md, when the file exists. The bot reads it at
++// boot like the site, so a new style or colour is known after a restart.
++export const DOCS_FILE = 'docs/design-library.md';
++
++export function designEntry(markdown, { site = SITE_URL, at = Date.now() } = {}) {
++  const text = String(markdown ?? '');
++  const rows = text.split(/\r?\n/);
++  const heading = rows.find((row) => /^#\s+/.test(row)) ?? '# Design library';
++  const title = heading.replace(/^#\s+/, '').trim().slice(0, 90) || 'Design library';
++  const bullets = rows
++    .filter((row) => /^\s*[-*]\s+/.test(row))
++    .map((row) => row.replace(/^\s*[-*]\s+/, '').replace(/\*\*/g, '').trim())
++    .filter(Boolean)
++    .slice(0, 14);
++  const quoteRow = rows.find((row) => row.trim() && !/^#/.test(row.trim()) && !/^\s*[-*]/.test(row));
++  return {
++    id: 'design-library',
++    url: `${String(site ?? SITE_URL).replace(/\/+$/, '')}/#designs`,
++    title,
++    tags: 'design style styles farbe colour palette gold ink schrift font library',
++    quote: String(quoteRow ?? bullets[0] ?? title).trim().slice(0, 220),
++    lines: bullets,
++    de: {
++      title,
++      quote: String(quoteRow ?? bullets[0] ?? title).trim().slice(0, 220),
++      lines: bullets,
++    },
++    at,
++  };
++}
++
++export function readDesignLibrary({ file = DOCS_FILE, site = SITE_URL, at = Date.now() } = {}) {
++  try {
++    if (!fs.existsSync(file)) return null;
++    return designEntry(fs.readFileSync(file, 'utf8'), { site, at });
++  } catch {
++    return null;
++  }
++}
++
+ // At boot: the copy on disk first, then one read of the site. Never throws.
+-export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl = globalThis.fetch, now = Date.now(), perPageMs, totalMs } = {}) {
++export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl = globalThis.fetch, now = Date.now(), perPageMs, totalMs, docsFile = DOCS_FILE } = {}) {
+   let cached = null;
+   try {
+     cached = readCache(dir);
+@@ -76,9 +117,14 @@ export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl
+     mergeLive(fresh.pages);
+     writeCache(dir, { at: fresh.at, pages: fresh.pages });
+   }
++  // Piece 41: the design library of the repo, when it is there.
++  const docs = readDesignLibrary({ file: docsFile, site, at: now });
++  let docsCount = 0;
++  if (docs) docsCount = mergeExtra([docs], { source: 'docs' });
++
+   const report = knowledgeReport();
+   const failed = fresh.results.filter((row) => !row.ok).map((row) => `${row.id}: ${row.reason}`);
+-  last = { at: fresh.at || cached?.at || 0, failed };
++  last = { at: fresh.at || cached?.at || 0, failed, docs: docsCount };
+   return {
+     at: fresh.at || cached?.at || 0,
+     cachedAt: cached?.at ?? 0,
+@@ -86,6 +132,7 @@ export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl
+     cached: cached ? cached.pages.length : 0,
+     builtin: report.filter((entry) => entry.source === 'builtin').length,
+     failed,
++    docs: docsCount,
+     results: fresh.results,
+     report,
+   };
+diff --git a/src/knowledge/search.js b/src/knowledge/search.js
+index fd743ce..d44a7ae 100644
+--- a/src/knowledge/search.js
++++ b/src/knowledge/search.js
+@@ -108,6 +108,32 @@ export function mergeLive(pages = [], { at = Date.now() } = {}) {
+   return PAGES;
+ }
+ 
++// Piece 41: knowledge that is not a page of the site: the design library on
++// disk and the command list. It sits on top like a live page, with its source.
++export function mergeExtra(entries = [], { source = 'docs' } = {}) {
++  let count = 0;
++  for (const entry of Array.isArray(entries) ? entries : []) {
++    if (!entry?.id || !entry?.title) continue;
++    const de = entry.de ?? { title: entry.title, quote: entry.quote, lines: entry.lines ?? [] };
++    const found = PAGES.find((item) => item.id === entry.id);
++    const clean = {
++      id: entry.id,
++      url: entry.url ?? '',
++      title: entry.title,
++      tags: entry.tags ?? '',
++      quote: entry.quote ?? '',
++      lines: entry.lines ?? [],
++      de,
++      source,
++      at: Number(entry.at ?? Date.now()),
++    };
++    if (found) Object.assign(found, clean);
++    else PAGES.push(clean);
++    count += 1;
++  }
++  return count;
++}
++
+ export function pageById(id) {
+   return PAGES.find((entry) => entry.id === String(id)) ?? null;
+ }
