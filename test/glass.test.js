@@ -1,4 +1,4 @@
-// Piece 11 (v1.13.0): the glass theme, the panel builders with their plain-embed
+// Piece 11 (v1.14.0): the glass theme, the panel builders with their plain-embed
 // fallback, and the badge rules. No Discord connection and no network.
 
 import test from 'node:test';
@@ -37,7 +37,7 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
   assert.equal(ACCENT, C.gold);
   assert.equal(GLASS.soft, 0xd8b16a, 'the rule is a soft gold');
   assert.equal(FOOTER, `Uplift · v${VERSION}`);
-  assert.match(FOOTER, /v1\.13\.0/);
+  assert.match(FOOTER, /v1\.14\.0/);
 
   assert.equal(header('Profile'), `## ${S.mark} Profile`);
   assert.ok(softRule().length >= 3, 'the rule must draw something');
@@ -57,7 +57,7 @@ test('every container carries the gold accent, the header and one footer', () =>
     assert.equal(container.accent_color, ACCENT, `${lang}: the accent is not the theme gold`);
     const text = JSON.stringify(container);
     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
-    assert.match(text, /v1\.13\.0/, `${lang}: the footer has no version`);
+    assert.match(text, /v1\.14\.0/, `${lang}: the footer has no version`);
   }
 });
 
@@ -101,7 +101,7 @@ test('the fallback is a clean embed with the same colour and the same buttons', 
     assert.equal(plain.embeds.length, 1, `${lang}: the fallback has no embed`);
     assert.equal(plain.embeds[0].color, ACCENT, `${lang}: the fallback lost the gold`);
     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.13\.0/, `${lang}: the fallback lost the footer`);
+    assert.match(JSON.stringify(plain.embeds[0]), /v1\.14\.0/, `${lang}: the fallback lost the footer`);
     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
     assert.equal(plain.files?.[0]?.name, PICTURES.profile.name, `${lang}: the fallback lost the picture`);
   }
