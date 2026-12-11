@@ -22,6 +22,8 @@ import {
 import { GUESS_ROUNDS, guessPayload, startGuess } from '../features/guess.js';
 // v1.16.0: the daily card.
 import { digestNow } from '../features/daily-digest.js';
+// v1.21.0: the weekly report for the team.
+import { weeklyNow } from '../features/weekly-report.js';
 import { GUESS_MODAL } from '../features/guess.js';
 import { levelInfo } from '../features/levels.js';
 import {
@@ -205,6 +207,18 @@ async function digest(interaction, { lang, store, live }) {
   const view = await readStats(live, store, interaction.guildId);
   const data = view.data;
 
+  // v1.21.0: the staff can post the weekly report at once, without waiting for Sunday.
+  if (interaction.options?.getBoolean?.('weekly')) {
+    const result = await weeklyNow(interaction.guild, { store, lang });
+    const intro = result.ok
+      ? t(lang, 'weekly.posted', { day: result.day })
+      : t(lang, result.reason === 'posted' ? 'weekly.already' : 'weekly.noChannel', { day: result.day ?? '' });
+    return replyPanel(interaction, {
+      lang,
+      ephemeral: true,
+      pages: [page({ title: t(lang, 'weekly.title'), intro, sections: [] })],
+    });
+  }
   // v1.16.0: the staff can post the daily card at once, without waiting for 08:00.
   if (interaction.options?.getBoolean?.('post')) {
     const result = await digestNow(interaction.guild, {

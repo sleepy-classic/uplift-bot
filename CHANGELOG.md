@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.21.0 — 2026-12-11
+
+- Every Sunday at 18:00 Berlin the bot posts one short report for the team in `#staff-notes`.
+- It shows the tickets opened, closed and still open, the slowest first answer, the `/ask` answers and the share that got "Yes, it helped", the checks from #show-your-site and their average score, and the ideas of the week.
+- One closing line says the single biggest thing to fix next week, picked from those numbers. A thin week says "Not enough this week to pick one."
+- The Sunday guard works like the daily card: one card per Sunday, computed from Berlin time, also after a restart later that day, never twice.
+- Every number comes from the bot's own store or the site's feed. A missing number prints "-". Staff can post the card at once with `/digest weekly`.
+- The command count stays 81.
+
 ## 1.20.0 — 2026-12-11
 
 - A member drops a link in `#show-your-site` and the bot checks it by itself, in a private thread under the message.

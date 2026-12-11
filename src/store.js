@@ -48,6 +48,8 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.levels ??= {};
     entry.votes ??= {};
     entry.tickets ??= { opened: 0, closed: 0, closedToday: 0, closedWeek: [], day: '', answerMs: 0, answers: 0 };
+    // v1.21.0: the first answers of the last seven days, for the weekly report.
+    entry.tickets.answerWeek ??= [];
     entry.applications ??= [];
     entry.applied ??= {};
     entry.giveaways ??= [];
@@ -207,6 +209,10 @@ export function createStore({ dir = './data', memory = false } = {}) {
       const entry = this.tickets(guildId);
       entry.answerMs += ms;
       entry.answers += 1;
+      // The weekly report needs the slowest first answer of the week.
+      entry.answerWeek = [...(entry.answerWeek ?? []), { at: Date.now(), ms }].filter(
+        (row) => Date.now() - Number(row?.at ?? 0) < 7 * 86_400_000,
+      );
       save();
       return ms;
     },

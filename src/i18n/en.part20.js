@@ -1,0 +1,45 @@
+// English texts, part 20 (v1.21.0): one short report for the team, every Sunday.
+export default {
+  weekly: {
+    title: 'The week for the team',
+    intro: 'Week {week}. One card, from our own numbers.',
+    tickets: 'Tickets',
+    ticketLine: 'Opened {opened} · Closed {closed} · Still open {open}',
+    slowest: 'Slowest first answer: {wait}',
+    answers: 'Answers',
+    answersLine: '{count} `/ask` answers went out · {share} said "Yes, it helped"',
+    notQuite: 'Most "Not quite"',
+    room: 'The room',
+    roomLine: 'Checks from the room: {checks} · average score {average}',
+    ideas: 'Ideas',
+    ideasLine: '{count} ideas came in',
+    bestIdea: 'Best voted: {text} ({votes})',
+    noWinner: 'No clear winner',
+    closing: 'Next week',
+    none: '-',
+    hours: '{hours}h {minutes}m',
+    minutes: '{minutes}m',
+    advice: {
+      answers: 'The biggest thing to fix next week: the answers. Most "Not quite" were about {topic}.',
+      answersPlain: 'The biggest thing to fix next week: the answers. Too few said they helped.',
+      sites: 'The biggest thing to fix next week: the sites from the room. Their average score is {score}/100.',
+      slow: 'The biggest thing to fix next week: the first answer in tickets. The slowest took {hours} hours.',
+      notEnough: 'Not enough this week to pick one.',
+    },
+    posted: 'The weekly card for {day} is in #staff-notes.',
+    already: 'The weekly card for {day} already went out.',
+    noChannel: 'No `#staff-notes` room: the card could not go out.',
+  },
+  release: {
+    items: {
+      v1210: {
+        l1: 'Every Sunday at 18:00 Berlin the bot posts one short report for the team in `#staff-notes`.',
+        l2: 'It shows the tickets opened, closed and still open, the slowest first answer, the `/ask` answers and the share that got "Yes, it helped", the checks from #show-your-site and their average score, and the ideas of the week.',
+        l3: 'One closing line says the single biggest thing to fix next week, picked from those numbers. A thin week says "Not enough this week to pick one."',
+        l4: 'The Sunday guard works like the daily card: one card per Sunday, computed from Berlin time, also after a restart later that day, never twice.',
+        l5: 'Every number comes from the bot\'s own store or the site\'s feed. A missing number prints "-". Staff can post the card at once with `/digest weekly`.',
+        l6: 'The command count stays 81.',
+      },
+    },
+  },
+};

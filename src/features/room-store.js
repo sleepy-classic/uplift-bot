@@ -61,14 +61,33 @@ export function saveCheck({ store = null, guildId = null, url = '', score = null
 
   const weeks = read(store, guildId, WEEKS_KEY);
   const week = weekKey(at);
-  weeks[week] = Number(weeks[week] ?? 0) + 1;
+  // v1.21.0: a week keeps its count and the sum of its scores, so the weekly
+  // report can show a real average. An old entry was a bare number.
+  const before = weekOf(weeks, week);
+  weeks[week] = { count: before.count + 1, sum: before.sum + Number(score) };
   write(store, guildId, WEEKS_KEY, weeks);
-  return { week, count: weeks[week] };
+  return { week, count: before.count + 1 };
+}
+
+function weekOf(weeks, week) {
+  const entry = weeks[week];
+  if (typeof entry === 'number') return { count: entry, sum: 0 };
+  return { count: Number(entry?.count ?? 0), sum: Number(entry?.sum ?? 0) };
+}
+
+// How many checks ran this week. Zero when the week is real but empty.
+export function roomWeekCount({ store = null, guildId = null, now = Date.now() } = {}) {
+  return weekOf(read(store, guildId, WEEKS_KEY), weekKey(now)).count;
+}
+
+// The average score of this week's checks, or null when there is none.
+export function roomWeekScore({ store = null, guildId = null, now = Date.now() } = {}) {
+  const { count, sum } = weekOf(read(store, guildId, WEEKS_KEY), weekKey(now));
+  return count > 0 && sum > 0 ? Math.round(sum / count) : null;
 }
 
 // What the stats card shows: a real number, or null for a quiet week.
 export function roomWeek({ store = null, guildId = null, now = Date.now() } = {}) {
-  const weeks = read(store, guildId, WEEKS_KEY);
-  const count = Number(weeks[weekKey(now)] ?? 0);
+  const count = roomWeekCount({ store, guildId, now });
   return count > 0 ? count : null;
 }

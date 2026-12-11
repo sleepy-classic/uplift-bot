@@ -1,0 +1,45 @@
+// German texts, part 20 (v1.21.0): jede Woche ein kurzer Bericht fürs Team.
+export default {
+  weekly: {
+    title: 'Die Woche für das Team',
+    intro: 'Woche {week}. Eine Karte, aus unseren eigenen Zahlen.',
+    tickets: 'Tickets',
+    ticketLine: 'Geöffnet {opened} · Geschlossen {closed} · Noch offen {open}',
+    slowest: 'Langsamste erste Antwort: {wait}',
+    answers: 'Antworten',
+    answersLine: '{count} Antworten von `/ask` gingen raus · {share} sagten "Ja, hat geholfen"',
+    notQuite: 'Meiste "Nicht ganz"',
+    room: 'Der Raum',
+    roomLine: 'Prüfungen aus dem Raum: {checks} · Durchschnitt {average}',
+    ideas: 'Ideen',
+    ideasLine: '{count} Ideen kamen rein',
+    bestIdea: 'Bestbewertet: {text} ({votes})',
+    noWinner: 'Kein klarer Sieger',
+    closing: 'Nächste Woche',
+    none: '-',
+    hours: '{hours} Std. {minutes} Min.',
+    minutes: '{minutes} Min.',
+    advice: {
+      answers: 'Die größte Sache für nächste Woche: die Antworten. Die meisten "Nicht ganz" gingen um {topic}.',
+      answersPlain: 'Die größte Sache für nächste Woche: die Antworten. Zu wenige sagten, dass sie geholfen haben.',
+      sites: 'Die größte Sache für nächste Woche: die Seiten aus dem Raum. Ihr Durchschnitt ist {score}/100.',
+      slow: 'Die größte Sache für nächste Woche: die erste Antwort im Ticket. Die langsamste brauchte {hours} Stunden.',
+      notEnough: 'Diese Woche ist zu wenig da, um eine Sache zu wählen.',
+    },
+    posted: 'Die Wochenkarte für {day} ist in #staff-notes.',
+    already: 'Die Wochenkarte für {day} ist schon raus.',
+    noChannel: 'Kein Raum `#staff-notes`: die Karte konnte nicht raus.',
+  },
+  release: {
+    items: {
+      v1210: {
+        l1: 'Jeden Sonntag um 18:00 Uhr Berlin postet der Bot einen kurzen Bericht fürs Team in `#staff-notes`.',
+        l2: 'Er zeigt die Tickets geöffnet, geschlossen und noch offen, die langsamste erste Antwort, die `/ask`-Antworten und den Anteil mit "Ja, hat geholfen", die Prüfungen aus #show-your-site mit ihrem Durchschnitt und die Ideen der Woche.',
+        l3: 'Eine Schlusszeile nennt die eine größte Sache für nächste Woche, gewählt aus diesen Zahlen. Eine dünne Woche sagt: "Diese Woche ist zu wenig da, um eine Sache zu wählen."',
+        l4: 'Die Sonntags-Sperre arbeitet wie die Tageskarte: eine Karte pro Sonntag, nach Berliner Zeit berechnet, auch nach einem Neustart später am Tag, niemals zweimal.',
+        l5: 'Jede Zahl kommt aus dem eigenen Speicher des Bots oder vom Feed der Seite. Eine fehlende Zahl zeigt "-". Das Team kann die Karte sofort mit `/digest weekly` posten.',
+        l6: 'Die Zahl der Befehle bleibt 81.',
+      },
+    },
+  },
+};

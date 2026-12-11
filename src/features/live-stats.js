@@ -14,6 +14,8 @@ import { logError, logWarn } from '../logger.js';
 import { ensureWallPanel, normalizeSites } from './wall.js';
 // v1.16.0: the daily card rides on this loop.
 import { runDigestCheck } from './daily-digest.js';
+// v1.21.0: so does the weekly report for the team.
+import { runWeeklyCheck } from './weekly-report.js';
 
 export const STATS_CACHE_MS = 60 * 1000;
 export const STATS_REFRESH_MS = 5 * 60 * 1000;
@@ -457,6 +459,9 @@ export function startStatsLoop(client, { store, live, lang = 'en', log = () => {
 
     // v1.16.0: the daily card. One per Berlin day, at 08:00, also after a restart.
     await runDigestCheck({ store, guild, lang: store.language(guildId), data: view.data ?? null, now, log });
+
+    // v1.21.0: the weekly report. One per Sunday, from 18:00 Berlin.
+    await runWeeklyCheck({ store, guild, lang: store.language(guildId), now, log });
 
     const lang = store.language(guildId);
     try {

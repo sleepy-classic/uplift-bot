@@ -1,4 +1,4 @@
-// Piece 19 (v1.20.0): a link in #show-your-site is checked by itself.
+// Piece 19 (v1.21.0): a link in #show-your-site is checked by itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -46,8 +46,8 @@ const goodScore = (url) => ({
   data: { h1Count: 0, imagesWithoutAlt: 2 },
 });
 
-test('v1.20.0 and 81 commands', () => {
-  assert.equal(VERSION, '1.20.0');
+test('v1.21.0 and 81 commands', () => {
+  assert.equal(VERSION, '1.21.0');
   assert.equal(payloads.size, 81);
 });
 
