@@ -1,112 +1,123 @@
-diff --git a/test/piece26.test.js b/test/piece26.test.js
-index 90a199e..36affb2 100644
---- a/test/piece26.test.js
-+++ b/test/piece26.test.js
-@@ -1,2 +1,2 @@
--// Piece 26 (v1.24.0): the picture goes to the model once, and the ticket keeps
-+// Piece 26 (v1.25.0): the picture goes to the model once, and the ticket keeps
- // a small copy with the words "Picture attached".
-diff --git a/test/piece27.test.js b/test/piece27.test.js
-index 8e47773..378fd80 100644
---- a/test/piece27.test.js
-+++ b/test/piece27.test.js
-@@ -1,2 +1,2 @@
--// Piece 27 (v1.24.0): every command explains itself, and this test holds it.
-+// Piece 27 (v1.25.0): every command explains itself, and this test holds it.
- import test from 'node:test';
-diff --git a/test/piece30.test.js b/test/piece30.test.js
+diff --git a/src/i18n/en.part27.js b/src/i18n/en.part27.js
 new file mode 100644
-index 0000000..65b9b66
+index 0000000..08e5ef7
 --- /dev/null
-+++ b/test/piece30.test.js
-@@ -0,0 +1,71 @@
-+// Piece 30 (v1.25.0): the ranked cards and the price card, with their buttons.
-+import test from 'node:test';
-+import assert from 'node:assert/strict';
++++ b/src/i18n/en.part27.js
+@@ -0,0 +1,51 @@
++// English texts, part 27 (v1.26.0): grounded answers, votes, tickets, /answer.
++export default {
++  help: {
++    commands: {
++      answer: { example: '/answer words: price wall demo' },
++      unanswered: { example: '/unanswered', note: 'Staff only. The ten newest "Not quite" answers, with one button each.' },
++    },
++  },
++  ask: {
++    unknown: 'That is not in what I know, so I will not guess. I know the site pages, the price line and the commands here. Press "Open a ticket" and a person reads it.',
++    next: 'Next step: ask a second question, or open a ticket. Everything I say comes from {site}.',
++  },
++  answer: {
++    title: 'What the file says',
++    intro: 'The {count} closest pages, quoted word for word. No AI was used.',
++    wordsLabel: 'Your words',
++  },
++  unanswered: {
++    title: 'Answers that did not help',
++    intro: 'The last {count} questions where "Not quite" was pressed, newest first.',
++    when: 'Pressed {time}',
++    empty: 'No "Not quite" yet. Every answer did its job.',
++    notStaff: 'Only staff see the answers that did not help.',
++  },
++  assistant: {
++    vote: {
++      yes: 'That helped',
++      no: 'Not quite',
++      human: 'Open a ticket',
++    },
++  },
++  ticket: {
++    priorQuestion: 'What they asked before',
++    priorAnswer: 'The answer they got',
++    priorMessages: 'The three last messages',
++    roleMember: 'Member',
++    roleAssistant: 'Uplift assistant',
++  },
++  release: {
++    items: {
++      v1260: {
++        l1: '`/ask` now answers from a small local file of the site pages and the commands. Nothing else. No price, no time and no promise from anywhere else.',
++        l2: 'A question the file cannot answer gets one plain line and a ticket button. The bot does not guess.',
++        l3: 'Every answer ends with two buttons: "That helped" and "Not quite". One tap, counted on the server. "Not quite" offers "Open a ticket".',
++        l4: 'The ticket carries what they asked before: the question, the answer and the three last messages.',
++        l5: '`/unanswered` shows the ten newest "Not quite" questions for staff, each with one button. `/answer <words>` quotes the closest pages and uses no AI.',
++        l6: 'Two commands are new, so the count is 83.',
++      },
++    },
++  },
++};
+diff --git a/src/store.js b/src/store.js
+index 5dea51c..7867f10 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -713,2 +713,61 @@ export function createStore({ dir = './data', memory = false } = {}) {
+     },
 +
-+import { priceCard, rankCard } from '../src/ui/embeds.js';
-+import { SITE_ANCHORS, siteRows } from '../src/ui/components.js';
-+import { leaderboardSpec } from '../src/commands/profile.js';
-+import { t } from '../src/i18n.js';
-+
-+const text = (payload) => JSON.stringify(payload);
-+
-+function buttonsOf(rows = []) {
-+  return rows.flatMap((row) => (row.toJSON ? row.toJSON().components : row.components ?? []));
-+}
-+
-+test('the wall and the leaderboard: a ranked list with the bar and the own place', () => {
-+  const rows = Array.from({ length: 12 }, (_, index) => ({ id: `member${index}`, name: `member${index}`, value: 300 - index * 10 }));
-+  const cardJson = rankCard('en', { title: 'The wall', intro: 'Top ten.', rows: rows.slice(0, 10), mine: 'member3' }).toJSON();
-+  const list = cardJson.fields[0].value.split('\n');
-+  assert.equal(list.length, 10, 'the card shows the top ten');
-+  for (const line of list) assert.match(line, /[█░]{8}/, 'every place carries the bar');
-+  assert.match(list[3], /^▸ /, 'the own place is marked');
-+  assert.match(list[3], /\*\*member3\*\*/);
-+
-+  const board = leaderboardSpec('en', {
-+    entries: rows.map((row) => ({ id: row.id, xp: row.value })),
-+    nameOf: (id) => id,
-+    myPlace: 4,
-+    myTotal: 12,
-+    myId: 'member3',
-+  });
-+  const first = board.pages[0].sections[0].value.split('\n');
-+  assert.equal(first.length, 10, 'the leaderboard puts ten on a page');
-+  for (const line of first) assert.match(line, /[█░]{8}/, 'every place carries the bar');
-+  assert.match(first[3], /^▸ /, 'the own place is marked');
-+});
-+
-+test('the price card and the free page: one big price line, the promise, two buttons', () => {
-+  for (const [free, price] of [[false, '29 €'], [true, '0 €']]) {
-+    const json = priceCard('en', { free }).toJSON();
-+    const line = json.fields.find((field) => field.name.includes(t('en', 'card.priceField')));
-+    assert.ok(line.value.startsWith(`**${price}**`), `${price}: no big price line`);
-+    assert.doesNotMatch(line.value, /##/, 'a heading does not render inside a field');
-+    assert.match(text(json), /Free to look/);
-+    const rows = siteRows('en', ['free', 'code']);
-+    assert.equal(rows.length, 1, 'two buttons fit in one row');
-+    const buttons = buttonsOf(rows);
-+    assert.equal(buttons.length, 2);
-+    assert.deepEqual(buttons.map((button) => button.label), [t('en', 'action.free'), t('en', 'action.code')]);
-+  }
-+});
-+
-+test('the site buttons: four words, two per row, never more than five, with the site links', () => {
-+  const site = 'https://uplift.example';
-+  for (const lang of ['en', 'de']) {
-+    const rows = siteRows(lang, ['check', 'demo', 'free', 'code'], { site, lead: { toJSON: () => ({ components: [{ label: 'Lead' }] }) } });
-+    assert.ok(rows.length <= 3, `${lang}: too many rows`);
-+    const buttons = buttonsOf(rows);
-+    assert.ok(buttons.length <= 5, `${lang}: ${buttons.length} buttons`);
-+    assert.equal(buttons.length, 5);
-+    for (const row of rows) assert.ok(buttonsOf([row]).length <= 2, 'more than two in a row');
-+    const links = buttons.filter((button) => button.url).map((button) => button.url);
-+    assert.ok(links.includes(`${site}${SITE_ANCHORS.check}`));
-+    assert.ok(links.includes(`${site}${SITE_ANCHORS.demo}`));
-+    assert.ok(links.includes(`${site}${SITE_ANCHORS.code}`));
-+    assert.notEqual(t(lang, 'action.check'), 'action.check');
-+    assert.notEqual(t(lang, 'action.demo'), 'action.demo');
-+    assert.notEqual(t(lang, 'action.free'), 'action.free');
-+    assert.notEqual(t(lang, 'action.code'), 'action.code');
-+  }
-+});
-diff --git a/test/ui.test.js b/test/ui.test.js
-index 6f6f3cc..916b827 100644
---- a/test/ui.test.js
-+++ b/test/ui.test.js
-@@ -25,3 +25,3 @@ import { askConfirm, dangerButton, navRow, primaryButton, quietButton } from '..
- import { getPage, pageCount, paginate, registerPage } from '../src/ui/pages.js';
--import { DESIGNS, FOOTER, PALETTE, S, TONE, bar, hex, meter } from '../src/ui/theme.js';
-+import { DESIGNS, FOOTER, PALETTE, S, TONE, bar, divider, hex, meter } from '../src/ui/theme.js';
- import { strings, flattenKeys, t } from '../src/i18n.js';
-@@ -116,6 +116,7 @@ test('no card is a wall of text and no reply passes 4000 characters', () => {
- 
--test('every intro line is italic and every title keeps its mark', () => {
-+test('every card keeps the one shape: a marked title, a bold headline, a thin rule', () => {
-   const json = card({ title: 'Title', intro: 'Short intro.' }).toJSON();
-   assert.equal(json.title, '◆ Title');
--  assert.equal(json.description, '╱ *Short intro.*');
-+  assert.equal(json.description, `**Short intro.**\n${divider(18)}`);
-+  assert.match(divider(18), /^─+$/);
- });
++    // ---------------------------------------------------- v1.26.0 the answers
++    // One line per answer: who asked, the question, the answer and whether it
++    // helped. /unanswered reads the "not quite" lines; a ticket copies one.
++    answerLog(guildId) {
++      const entry = guild(guildId);
++      entry.meta.answers ??= [];
++      return entry.meta.answers;
++    },
++    logAnswer(guildId, { id, userId, question, answer, lang = 'en', at = Date.now() }) {
++      const list = this.answerLog(guildId);
++      const record = {
++        id: String(id),
++        userId: String(userId ?? ''),
++        question: String(question ?? '').slice(0, 500),
++        answer: String(answer ?? '').slice(0, 900),
++        lang: lang === 'de' ? 'de' : 'en',
++        at: Number(at),
++        notQuite: false,
++      };
++      list.push(record);
++      // The last hundred answers are enough for a week of tickets.
++      if (list.length > 100) list.splice(0, list.length - 100);
++      save();
++      return record;
++    },
++    answerEntry(guildId, id) {
++      return this.answerLog(guildId).find((entry) => entry.id === String(id)) ?? null;
++    },
++    noteNotQuite(guildId, id, { at = Date.now() } = {}) {
++      const entry = this.answerEntry(guildId, id);
++      if (!entry) return null;
++      entry.notQuite = true;
++      entry.notQuiteAt = Number(at);
++      save();
++      return entry;
++    },
++    // Newest first, ten at most: what staff read in /unanswered.
++    unanswered(guildId, { limit = 10 } = {}) {
++      return this.answerLog(guildId)
++        .filter((entry) => entry.notQuite)
++        .sort((a, b) => Number(b.notQuiteAt ?? b.at) - Number(a.notQuiteAt ?? a.at))
++        .slice(0, limit);
++    },
++    // The three last messages of one member, so a ticket carries the talk.
++    talkOf(guildId, userId) {
++      const entry = guild(guildId);
++      entry.meta.talks ??= {};
++      return entry.meta.talks[String(userId)] ?? [];
++    },
++    pushTalk(guildId, userId, { role = 'user', text = '', at = Date.now() }) {
++      const entry = guild(guildId);
++      entry.meta.talks ??= {};
++      const list = entry.meta.talks[String(userId)] ?? [];
++      list.push({ role: role === 'assistant' ? 'assistant' : 'user', text: String(text ?? '').slice(0, 400), at: Number(at) });
++      entry.meta.talks[String(userId)] = list.slice(-3);
++      save();
++      return entry.meta.talks[String(userId)];
++    },
+   };
