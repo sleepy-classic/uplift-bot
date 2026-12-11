@@ -214,17 +214,47 @@ function hostOf(url) {
 
 // ---------------------------------------------------------------- uplift pages
 
-export function helpCard(lang, groupKey, groups) {
+// v1.24.0: every command carries a line and an example, so one group can be
+// long. The lines are split at a line break, and a group may take two cards.
+function chunkLines(lines, limit = 900) {
+  const chunks = [];
+  let current = '';
+  for (const line of lines) {
+    const next = current ? `${current}\n${line}` : line;
+    if (current && next.length > limit) {
+      chunks.push(current);
+      current = line;
+    } else {
+      current = next;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+export function helpCards(lang, groupKey, groups) {
   const group = groups.find((entry) => entry.key === groupKey) ?? groups[0];
-  return card({
-    lang,
-    title: t(lang, 'help.title'),
-    intro: t(lang, 'help.intro'),
-    fields: [
-      field(t(lang, `help.groups.${group.key}`), bullets(group.lines).slice(0, 3900)),
-      field(t(lang, 'help.hintField'), t(lang, 'help.tip')),
-    ],
-  });
+  const label = t(lang, `help.groups.${group.key}`);
+  const chunks = chunkLines(group.lines);
+  // Two fields per card: a card stays under the reply limit, and the loop stays.
+  const pages = [];
+  for (let index = 0; index < chunks.length; index += 2) pages.push(chunks.slice(index, index + 2));
+  return pages.map((page, index) =>
+    card({
+      lang,
+      title: index === 0 ? t(lang, 'help.title') : `${label} · ${index + 1}`,
+      intro: index === 0 ? t(lang, 'help.intro') : '',
+      fields: [
+        ...page.map((value, part) => field(index === 0 && part === 0 ? label : `${label} · ${index * 2 + part + 1}`, value.slice(0, 1020))),
+        ...(index === pages.length - 1 ? [field(t(lang, 'help.hintField'), t(lang, 'help.tip'))] : []),
+      ],
+    }),
+  );
+}
+
+// One card, for a group that fits.
+export function helpCard(lang, groupKey, groups) {
+  return helpCards(lang, groupKey, groups)[0];
 }
 
 export function themeCard(lang, design, options = {}) {

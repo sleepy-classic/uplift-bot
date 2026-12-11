@@ -1,4 +1,4 @@
-// Piece 20 (v1.23.0): the honest line, the Remove button and the week count.
+// Piece 20 (v1.24.0): the honest line, the Remove button and the week count.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

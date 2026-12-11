@@ -185,11 +185,6 @@ async function support(interaction, { lang }) {
   return replyPanel(interaction, supportSpec(lang));
 }
 
-// The old /help, kept as a hidden alias: the same door, so nothing breaks.
-async function help(interaction, { lang }) {
-  return replyPanel(interaction, supportSpec(lang));
-}
-
 // v1.19.0: every support answer carries the small vote row.
 function withAnswerVotes(interaction, { lang, store, command, topic, spec }) {
   const answerId = recordAnswer({ store, guildId: interaction.guildId, command, topic, lang });
@@ -219,6 +214,7 @@ export async function openHuman(interaction, { lang }) {
   return sent;
 }
 
-export const handlers = { support, help };
+// v1.24.0: /help now shows the command list with examples (commands/general.js).
+export const handlers = { support };
 
 export { E };

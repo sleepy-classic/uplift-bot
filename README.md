@@ -26,6 +26,8 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
 | Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
 
+`/help` is the 81st: it is registered and works, but no list shows it.
+
 ## Score by DM
 
 There is no `/dm-score` command: the DM is the command. Send the bot a link in a private message and it answers with the score out of 100, the three best fixes and a button to the site. The same limit as `/ask` applies: ten scores per person per hour, three hundred per day. Anything that is not a link gets one polite line, and the bot does nothing else in a DM: no commands, no staff tools, no files. The path in `src/features/dm-score.js` never touches a guild, so it works with no server at all.
@@ -82,15 +84,51 @@ The tests use a fake guild and a fake model. They never contact Discord and neve
 
 `/build` and `/upgrade` call the site's own public functions (`upl-build`, `upl-upgrade`) with the anon key in `UPLIFT_STATS_KEY`; `UPLIFT_SITE_URL` overrides the base URL. Without the key both commands answer one line that the site connection is not set up yet, and every other command keeps working.
 
-The container reads `DISCORD_TOKEN`, `GUILD_ID`, `SITE_URL`, `DATA_DIR`, `GEMINI_API_KEY`, `SUPABASE_ANON_KEY` and `UPL_BOT_KEY` from the environment. `UPL_BOT_KEY` is the bot-only key of the account link function; without it `/link` says that linking is not set up and every other command keeps working. The anon key reads the public stats function; it is never a service key. Put a volume on `DATA_DIR` to keep warnings, ideas, XP and the assistant numbers over restarts.
+The keys are read in `src/config.js`, and a key is never logged:
+
+| Key | For | Without it |
+| --- | --- | --- |
+| `DISCORD_TOKEN` / `DISCORD_BOT_TOKEN` | The login | The bot does not start |
+| `GUILD_ID`, `DATA_DIR` | The server, the state files | The default server, `./data` |
+| `SITE_URL`, `DISCORD_INVITE_URL` | The links to the site | The Uplift site |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | The model behind `/ask` | Written answers only |
+| `SUPABASE_ANON_KEY` / `UPLIFT_STATS_KEY`, `UPLIFT_STATS_URL` | `/stats`, `/wall`, `/build`, `/upgrade` | Warming up |
+| `UPL_BOT_KEY`, `UPLIFT_LINK_URL` | `/link`, `/my-sites`, `/my-builds` | Linking is off |
+| `UPLIFT_SITE_URL` | The build and upgrade functions | The Uplift functions |
+| `ROADMAP_OWNER`, `ROADMAP_REPO`, `GITHUB_TOKEN` | `/roadmap` | The public shop repo |
+| `BOT_OWNER_ID` | One more member for `/server-reset` | Owner only |
+
+The anon key reads public functions only. Put a volume on `DATA_DIR` to keep warnings, ideas, XP, tickets, the roadmap copy and the assistant numbers over restarts.
+
+## The cards that go out by themselves
+
+| Card | Room | When |
+| --- | --- | --- |
+| Changelog card | `#changelog` | First start of a new version, once |
+| Stats panel (edited, not reposted) | `#stats` | Every five minutes |
+| Daily digest | `#stats` | Every day at 08:00 Berlin, window 08:00–08:04:59 |
+| Weekly report for the team | `#staff-notes` | Every Sunday from 18:00 Berlin, once that day |
+| Roadmap copy | `DATA_DIR/roadmap.json` | At most once every ten minutes |
+| Moderation and ticket log | `#mod-log` | On the action |
+
+The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.
+
+## Changes go through patches
+
+Every change lands on `main` as numbered parts in `patches/`:
+
+1. One part per file group, `patches/47.patch`, `48.patch` and so on, under 6000 bytes, split at a file boundary, in order, one context line per hunk.
+2. Every part is checked with `git apply --check` against a clean tree before the push, and against a fresh clone after it.
+3. `.github/workflows/apply-patch.yml` runs on a push that touches `patches/[0-9]*.patch`: it applies every numbered patch that still fits, runs `npm ci`, `npm test` and `npm run dry`, then commits as `Apply the patches in patches/ (v<version>)`.
+4. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`; `CHANGELOG.md` gets one section, and the changelog card reads it.
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.12.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.24.0`. Content cards are gold, a pass is green, an error is red.
 
 The look is gold on ink glass, and `src/ui/theme.js` holds it: the ink ground, the gold accent, the soft gold rule and the footer. A list or a choice panel is one container block with a gold accent, a header, its rows, a select menu and buttons. When a client cannot send a container, `src/ui/panel.js` sends the same page as a clean embed with the same colours, so a panel never fails to send.
 
-`/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button. `/help` is still registered as a hidden alias. `/profile` shows the member's gold card: joined date, linked Uplift account, the counts of sites and builds and the badges. The six badges come from real data only (early member, first site, first build, linked account, server booster, ten sites) and are kept in `DATA_DIR`.
+`/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button. `/help` is the command list: the same group menu, one card per group, two cards for a long group, and the example under every command. `/profile` shows the member's gold card: joined date, linked Uplift account, the counts of sites and builds and the badges. The six badges come from real data only (early member, first site, first build, linked account, server booster, ten sites) and are kept in `DATA_DIR`.
 
 ## Licence and token
 

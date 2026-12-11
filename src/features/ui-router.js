@@ -238,7 +238,7 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       return true;
     }
     if (id === 'help:group') {
-      await interaction.update(helpPayload(lang, interaction.values[0] ?? 'start'));
+      await interaction.update(helpPayload(lang, interaction.values[0] ?? 'start', { staff: isStaff(interaction.member) }));
       return true;
     }
     if (id === 'roles:toggle') {

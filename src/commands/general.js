@@ -10,7 +10,7 @@ import { config } from '../config.js';
 import { isStaff, permissionError } from '../guards.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
-import { card, errorCard, helpCard, okCard, scoreCard } from '../ui/embeds.js';
+import { card, errorCard, helpCards, okCard, scoreCard } from '../ui/embeds.js';
 import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow } from '../ui/components.js';
 import { dropPage, getPage, registerPage } from '../ui/pages.js';
 import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
@@ -18,21 +18,25 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
 import { levelInfo } from '../features/levels.js';
 // v1.22.0: the live roadmap, and its card for #roadmap.
 import { currentRoadmap } from '../features/roadmap-live.js';
+import { helpLines } from '../features/command-docs.js';
 import { postBuildingCard } from '../features/roadmap-post.js';
 
 const E = MessageFlags.Ephemeral;
 
-function helpGroups(lang) {
-  return SECTIONS.map((section) => ({
-    key: section.key,
-    lines: section.commands.map((name) => `**/${name}** — ${describe(name, lang)}`),
+// v1.24.0: every command carries a line, an example and a note. Staff also see
+// the permission word; a member never does.
+function helpGroups(lang, { staff = false } = {}) {
+  return SECTIONS.map((group) => ({
+    key: group.key,
+    lines: helpLines(group.key, lang, { staff }),
+    count: group.commands.length,
   }));
 }
 
-function helpPayload(lang, groupKey = 'start') {
-  const groups = helpGroups(lang);
+function helpPayload(lang, groupKey = 'start', options = {}) {
+  const groups = helpGroups(lang, options);
   return {
-    embeds: [helpCard(lang, groupKey, groups)],
+    embeds: helpCards(lang, groupKey, groups),
     components: [
       selectRow(
         'help:group',
@@ -40,7 +44,7 @@ function helpPayload(lang, groupKey = 'start') {
         groups.map((group) => ({
           label: t(lang, `help.groups.${group.key}`),
           value: group.key,
-          description: `${group.lines.length} ${t(lang, 'common.entries')}`,
+          description: `${group.count} ${t(lang, 'common.entries')}`,
         })),
       ),
     ],
@@ -48,7 +52,7 @@ function helpPayload(lang, groupKey = 'start') {
 }
 
 async function help(interaction, { lang }) {
-  return interaction.reply({ ...helpPayload(lang), flags: E });
+  return interaction.reply({ ...helpPayload(lang, 'start', { staff: isStaff(interaction.member) }), flags: E });
 }
 
 async function ping(interaction, { lang }) {

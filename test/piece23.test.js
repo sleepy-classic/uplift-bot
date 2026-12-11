@@ -1,4 +1,4 @@
-// Piece 23 (v1.23.0): the four groups in order, and a failed read.
+// Piece 23 (v1.24.0): the four groups in order, and a failed read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ function cache() {
       { number: 7, title: 'The next thing', labels: ['next'] },
       { number: 8, title: 'A question for the owner', labels: ['need-owner'] },
     ],
-    pulls: [{ number: 12, title: 'v1.23.0: the new wall', labels: [], version: '1.23.0' }],
+    pulls: [{ number: 12, title: 'v1.24.0: the new wall', labels: [], version: '1.24.0' }],
   };
 }
 
@@ -27,8 +27,8 @@ function text(payload) {
   return JSON.stringify(payload);
 }
 
-test('v1.23.0 and 81 commands', () => {
-  assert.equal(VERSION, '1.23.0');
+test('v1.24.0 and 81 commands', () => {
+  assert.equal(VERSION, '1.24.0');
   assert.equal(payloads.size, 81);
 });
 
@@ -48,7 +48,7 @@ test('the four groups keep their order, and so does the card', () => {
     'Planned (1 of 1)',
   ]);
   const body = text(roadmapLivePayload('en', cache()));
-  for (const line of ['#7 The next thing', '#12 v1.23.0', '#8 A question for the owner', '#9 A planned thing']) {
+  for (const line of ['#7 The next thing', '#12 v1.24.0', '#8 A question for the owner', '#9 A planned thing']) {
     assert.ok(body.includes(line), `${line} is missing`);
   }
 });
@@ -98,6 +98,6 @@ test('with no copy at all the card says so, and never shows an empty list', asyn
 });
 
 test('a version is read from the title, or nothing is', () => {
-  assert.equal(versionOf('v1.23.0 part 4: the wall'), '1.23.0');
+  assert.equal(versionOf('v1.24.0 part 4: the wall'), '1.24.0');
   assert.equal(versionOf('Fix the wall'), null);
 });

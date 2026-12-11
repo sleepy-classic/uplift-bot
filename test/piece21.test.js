@@ -1,4 +1,4 @@
-// Piece 21 (v1.23.0): the Sunday guard and a quiet week that still posts.
+// Piece 21 (v1.24.0): the Sunday guard and a quiet week that still posts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
