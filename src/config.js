@@ -78,6 +78,11 @@ export function readConfig(env = process.env, { strict = false } = {}) {
     // Optional: a user id that may always run /server-reset, next to the server
     // owner and the administrators.
     botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),
+    // v1.22.0: the shop repo behind /roadmap. The repo is public, so a token is
+    // optional; it only raises the rate limit. A token is never logged.
+    roadmapOwner: (env.ROADMAP_OWNER ?? '').trim() || 'sleepy-classic',
+    roadmapRepo: (env.ROADMAP_REPO ?? '').trim() || 'uplift',
+    githubToken: String(env.GITHUB_TOKEN ?? '').trim(),
     defaultLanguage: 'en',
   };
 }

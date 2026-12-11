@@ -16,6 +16,8 @@ import { ensureWallPanel, normalizeSites } from './wall.js';
 import { runDigestCheck } from './daily-digest.js';
 // v1.21.0: so does the weekly report for the team.
 import { runWeeklyCheck } from './weekly-report.js';
+// v1.22.0: and the small copy of the repo behind /roadmap.
+import { currentRoadmap } from './roadmap-live.js';
 
 export const STATS_CACHE_MS = 60 * 1000;
 export const STATS_REFRESH_MS = 5 * 60 * 1000;
@@ -462,6 +464,16 @@ export function startStatsLoop(client, { store, live, lang = 'en', log = () => {
 
     // v1.21.0: the weekly report. One per Sunday, from 18:00 Berlin.
     await runWeeklyCheck({ store, guild, lang: store.language(guildId), now, log });
+
+    // v1.22.0: the roadmap copy. A read at most every ten minutes; a failed read
+    // keeps the old copy.
+    await currentRoadmap({
+      dataDir: config.dataDir,
+      token: config.githubToken,
+      owner: config.roadmapOwner,
+      repo: config.roadmapRepo,
+      now: now(),
+    });
 
     const lang = store.language(guildId);
     try {

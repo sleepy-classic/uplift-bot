@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.21.0';
+export const VERSION = '1.22.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -239,9 +239,9 @@ export const builders = [
     .addStringOption((option) =>
       option
         .setName('text')
-        .setDescription('The announcement text.')
-        .setDescriptionLocalizations({ de: 'Der Text der Ankündigung.' })
-        .setRequired(true)
+        .setDescription('The announcement text. Not needed for the roadmap list.')
+        .setDescriptionLocalizations({ de: 'Der Text der Ankündigung. Nicht nötig für die Roadmap-Liste.' })
+        .setRequired(false)
         .setMaxLength(3800),
     )
     .addStringOption((option) =>
@@ -251,6 +251,14 @@ export const builders = [
         .setDescriptionLocalizations({ de: 'Ein Titel. Optional.' })
         .setRequired(false)
         .setMaxLength(250),
+    )
+    .addBooleanOption((option) =>
+      // v1.22.0: one option posts the "Being built now" list in #roadmap.
+      option
+        .setName('roadmap')
+        .setDescription('Post the "Being built now" list in #roadmap.')
+        .setDescriptionLocalizations({ de: 'Die Liste "Wird gerade gebaut" in #roadmap posten.' })
+        .setRequired(false),
     ),
   reasonOption(userOption(base('kick', 'Kicks a member. Mods only.', 'Kickt ein Mitglied. Nur Mods.', PermissionFlagsBits.KickMembers))),
   reasonOption(userOption(base('ban', 'Bans a member. Mods only.', 'Bannt ein Mitglied. Nur Mods.', PermissionFlagsBits.BanMembers))),

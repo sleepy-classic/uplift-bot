@@ -37,6 +37,9 @@ import { faqPayload, themePayload } from '../commands/studio.js';
 import { faqSpec, themeSpec } from '../commands/panels.js';
 import { leaderboardSpec, profileSpec } from '../commands/profile.js';
 import { roadmapSpec, suggestSpec } from '../commands/extras.js';
+// v1.22.0: the "Show more" step of the live roadmap.
+import { currentRoadmap } from './roadmap-live.js';
+import { config } from '../config.js';
 import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
 import { handleVote } from './answer-votes.js';
 import { AUDIT_ID, REMOVE_ID } from './room-cards.js';
@@ -158,6 +161,10 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id.startsWith('roadmap:vote:')) {
       await voteRoadmap(interaction, { lang, store, id });
+      return true;
+    }
+    if (id.startsWith('roadmap:more:')) {
+      await roadmapMore(interaction, { lang, page: Number(id.split(':')[2]) || 1 });
       return true;
     }
     if (id.startsWith('suggest:')) {
@@ -692,6 +699,17 @@ async function profileButton(interaction, { lang, store, id }) {
     targetId: member.id,
     linked: store.isLinked(guild.id, member.id),
   });
+  await interaction.update(buildPanelPayload(spec, 0, null));
+}
+
+async function roadmapMore(interaction, { lang, page }) {
+  const live = await currentRoadmap({
+    dataDir: config.dataDir,
+    token: config.githubToken,
+    owner: config.roadmapOwner,
+    repo: config.roadmapRepo,
+  });
+  const spec = roadmapSpec(lang, null, interaction.guildId, live.cache, { page, failed: live.failed });
   await interaction.update(buildPanelPayload(spec, 0, null));
 }
 

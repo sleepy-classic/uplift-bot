@@ -16,6 +16,9 @@ import { dropPage, getPage, registerPage } from '../ui/pages.js';
 import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
 import { levelInfo } from '../features/levels.js';
+// v1.22.0: the live roadmap, and its card for #roadmap.
+import { currentRoadmap } from '../features/roadmap-live.js';
+import { postBuildingCard } from '../features/roadmap-post.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -210,9 +213,27 @@ export function pollSpec(lang, poll) {
 }
 
 // v1.6.0: the preview comes first. Post or Cancel, nothing goes out by accident.
-export async function announce(interaction, { lang }) {
+export async function announce(interaction, { lang, store }) {
   const denied = permissionError(interaction.member, 'ManageGuild', lang);
   if (denied) return interaction.reply({ embeds: [errorCard(lang, denied)], flags: E });
+
+  // v1.22.0: the "Being built now" list, one quiet card in #roadmap. It posts
+  // nothing when the list has not changed since the last card.
+  if (interaction.options?.getBoolean?.('roadmap')) {
+    const live = await currentRoadmap({
+      dataDir: config.dataDir,
+      token: config.githubToken,
+      owner: config.roadmapOwner,
+      repo: config.roadmapRepo,
+    });
+    const result = await postBuildingCard(interaction.guild, { store, lang, cache: live.cache });
+    const reason = { unchanged: 'unchanged', empty: 'emptyList', channel: 'noChannel' }[result.reason] ?? 'noCopyPost';
+    const line = result.posted ? t(lang, 'roadmap.live.posted') : t(lang, `roadmap.live.${reason}`);
+    return interaction.reply({
+      embeds: [okCard(lang, t(lang, 'roadmap.live.building'), line)],
+      flags: E,
+    });
+  }
 
   const text = (interaction.options.getString('text') ?? '').trim();
   if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.needText'))], flags: E });

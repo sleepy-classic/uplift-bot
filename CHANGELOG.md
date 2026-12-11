@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.22.0 — 2026-12-11
+
+- The bot reads the open issues and the open pull requests of the shop repo every ten minutes and keeps a small copy.
+- `/roadmap` shows "In the next version", "Being built now", "Waiting for you" and "Planned", straight from that copy.
+- When the read fails, the card keeps the last good copy and says when it was last read. With no copy it says the list cannot be read right now.
+- A new option on `/announce` posts the "Being built now" list in #roadmap. It posts nothing when the list has not changed.
+- Every line is the number, a short title, and the label or the version. "Planned" shows ten lines and a button for more.
+- The command count stays 81.
+
 ## 1.21.0 — 2026-12-11
 
 - Every Sunday at 18:00 Berlin the bot posts one short report for the team in `#staff-notes`.

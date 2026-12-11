@@ -13,6 +13,9 @@ import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { BADGE_KEYS } from './profile.js';
 import { changelogSpec, postRelease } from '../features/changelog.js';
+// v1.22.0: the live roadmap of the shop repo.
+import { currentRoadmap } from '../features/roadmap-live.js';
+import { roadmapLiveSpec } from '../features/roadmap-card.js';
 import { VERSION } from '../ui/theme.js';
 
 const SITE = config.siteUrl;
@@ -58,33 +61,21 @@ async function changelog(interaction, { lang, store }) {
   return replyPanel(interaction, changelogSpec(lang));
 }
 
-export function roadmapSpec(lang, store, guildId) {
-  return {
-    lang,
-    image: 'commands',
-    pages: [
-      page({
-        title: t(lang, 'roadmap.title'),
-        intro: t(lang, 'roadmap.intro'),
-        sections: ROADMAP.map((key) => {
-          const counts = store.voteCount(guildId, `roadmap:${key}`);
-          return section(
-            `${key}. ${t(lang, `roadmap.item${key}.title`)}`,
-            `${t(lang, `roadmap.item${key}.body`)}\n${mono(`▲ ${counts.up}  ▼ ${counts.down}`)}`,
-          );
-        }),
-      }),
-    ],
-    buttons: [
-      buttonRow(
-        ...ROADMAP.map((key) => quietButton(`roadmap:vote:${key}`, `▲ ${t(lang, `roadmap.item${key}.title`).slice(0, 40)}`)),
-      ),
-    ],
-  };
+// v1.22.0: the list comes from the repo, not from a written list. The last two
+// arguments keep the old call places working; a missing copy shows the honest
+// line, not an empty roadmap.
+export function roadmapSpec(lang, store, guildId, live = null, options = {}) {
+  return roadmapLiveSpec(lang, live, options);
 }
 
 async function roadmap(interaction, { lang, store }) {
-  return replyPanel(interaction, roadmapSpec(lang, store, interaction.guildId));
+  const live = await currentRoadmap({
+    dataDir: config.dataDir,
+    token: config.githubToken,
+    owner: config.roadmapOwner,
+    repo: config.roadmapRepo,
+  });
+  return replyPanel(interaction, roadmapSpec(lang, store, interaction.guildId, live.cache, { failed: live.failed }));
 }
 
 // The suggestion card, shared by /suggest and the vote buttons.
