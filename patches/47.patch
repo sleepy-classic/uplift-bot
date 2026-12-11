@@ -89,4 +89,4 @@ index 858b4ca..3246ee4 100644
 +        .setRequired(false),
      ),
    reasonOption(userOption(base('kick', 'Kicks a member. Mods only.', 'Kickt ein Mitglied. Nur Mods.', PermissionFlagsBits.KickMembers))),
-   reasonOption(userOption(base('ban', 'Bans a member. Only mods.', 'Bannt ein Mitglied. Nur Mods.', PermissionFlagsBits.BanMembers))),
+   reasonOption(userOption(base('ban', 'Bans a member. Mods only.', 'Bannt ein Mitglied. Nur Mods.', PermissionFlagsBits.BanMembers))),
