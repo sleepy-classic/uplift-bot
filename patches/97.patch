@@ -1,0 +1,12 @@
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 15f0471..89ee3be 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -699,2 +711,3 @@ export const SECTIONS = [
+     commands: [
++      'start',
+       'support',
+@@ -789,2 +802,3 @@ export const SECTIONS = [
+       'assistant-stats',
++      'knowledge',
+       'milestone',
