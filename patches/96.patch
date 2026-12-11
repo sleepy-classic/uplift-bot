@@ -1,0 +1,109 @@
+diff --git a/src/commands/definitions.js b/src/commands/definitions.js
+index 15f0471..89ee3be 100644
+--- a/src/commands/definitions.js
++++ b/src/commands/definitions.js
+@@ -6,3 +6,3 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+ export const POLL_MAX_OPTIONS = 5;
+-export const VERSION = '1.26.0';
++export const VERSION = '1.27.0';
+ 
+@@ -100,4 +100,4 @@ export const builders = [
+     'build',
+-    'Builds a site from one line: a style, what the business does, and the language.',
+-    'Baut eine Seite aus einer Zeile: ein Stil, was das Geschäft macht, und die Sprache.',
++    'Builds a site from one line: a style, the business, the language.',
++    'Baut eine Seite aus einer Zeile: Stil, Geschäft, Sprache.',
+   ),
+@@ -105,4 +105,4 @@ export const builders = [
+     'upgrade',
+-    'Upgrades a site: the score before and after, the facts kept and the code.',
+-    'Upgradet eine Seite: die Punktzahl vorher und nachher, die behaltenen Fakten und den Code.',
++    'Upgrades a site: the score before and after, and the code.',
++    'Upgradet eine Seite: Punktzahl vorher und nachher, und den Code.',
+   ),
+@@ -115,4 +115,4 @@ export const builders = [
+     'links',
+-    'All Uplift links, plus the badge, the share card and your referral code.',
+-    'Alle Uplift-Links, dazu Abzeichen, Share-Karte und dein Empfehlungscode.',
++    'All Uplift links, a badge, a share card and your code.',
++    'Alle Uplift-Links, Abzeichen, Share-Karte und dein Code.',
+   )
+@@ -241,4 +241,4 @@ export const builders = [
+         .setName('text')
+-        .setDescription('The announcement text. Not needed for the roadmap list.')
+-        .setDescriptionLocalizations({ de: 'Der Text der Ankündigung. Nicht nötig für die Roadmap-Liste.' })
++        .setDescription('The text. Not needed for the roadmap list.')
++        .setDescriptionLocalizations({ de: 'Der Text. Nicht nötig für die Roadmap-Liste.' })
+         .setRequired(false)
+@@ -355,3 +355,3 @@ export const builders = [
+     'Open tickets, closed today and the average time. Staff only.',
+-    'Offene Tickets, heute geschlossen und die Durchschnittszeit. Nur Team.',
++    'Offene Tickets, heute geschlossen, Durchschnittszeit. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -373,4 +373,4 @@ export const builders = [
+         .setName('start')
+-        .setDescription('2026-12-20 18:00 (UTC) or 20.12.2026 18:00.')
+-        .setDescriptionLocalizations({ de: '2026-12-20 18:00 (UTC) oder 20.12.2026 18:00.' })
++        .setDescription('2026-12-20 18:00 (UTC)')
++        .setDescriptionLocalizations({ de: '2026-12-20 18:00 (UTC)' })
+         .setRequired(true)
+@@ -381,4 +381,4 @@ export const builders = [
+         .setName('place')
+-        .setDescription('A voice room, a place or a link.')
+-        .setDescriptionLocalizations({ de: 'Ein Sprachraum, ein Ort oder ein Link.' })
++        .setDescription('A room, a place or a link.')
++        .setDescriptionLocalizations({ de: 'Ein Ort oder ein Link.' })
+         .setRequired(true)
+@@ -452,4 +452,4 @@ export const builders = [
+     'ticket-stats',
+-    'Open, closed today, closed this week and the first answer time. Staff only.',
+-    'Offen, heute geschlossen, diese Woche geschlossen und die erste Antwortzeit. Nur Team.',
++    'Open, closed today, this week and first answer time. Staff only.',
++    'Offen, heute und diese Woche geschlossen, erste Antwortzeit. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -458,3 +458,3 @@ export const builders = [
+   // v1.23.0: one picture is allowed, so the question can be left out.
+-  base('ask', 'Asks the Uplift assistant, in private.', 'Fragt den Uplift-Assistenten, privat.')
++  base('ask', 'Asks the assistant, in private.', 'Fragt den Assistenten, privat.')
+     .addStringOption((option) =>
+@@ -483,2 +483,14 @@ export const builders = [
+   ),
++  // v1.27.0: the front door, and a new read of the site for staff.
++  base(
++    'start',
++    'The front door: a check, the best, the wall, tickets.',
++    'Die Tür: prüfen, das Beste, die Wand, Tickets.',
++  ),
++  base(
++    'knowledge',
++    'Reads the site again and shows each source. Staff.',
++    'Liest die Website neu, zeigt jede Quelle. Nur Team.',
++    PermissionFlagsBits.ManageMessages,
++  ),
+   base(
+@@ -541,3 +553,3 @@ export const builders = [
+   base('visits', 'Visitors per day for the last seven days.', 'Besucher pro Tag für die letzten sieben Tage.'),
+-  base('wall', 'Sites other people had upgraded, before and after.', 'Seiten, die andere upgraden ließen, vorher und nachher.')
++  base('wall', 'Sites others upgraded, before and after.', 'Seiten anderer, vorher und nachher.')
+     .addSubcommand((sub) =>
+@@ -551,4 +563,4 @@ export const builders = [
+         .setName('top')
+-        .setDescription('The ten best upgrades by score gain.')
+-        .setDescriptionLocalizations({ de: 'Die zehn besten Upgrades nach Punkten.' }),
++        .setDescription('The ten best upgrades by gain.')
++        .setDescriptionLocalizations({ de: 'Die zehn besten Upgrades.' }),
+     )
+@@ -573,4 +585,4 @@ export const builders = [
+     'digest',
+-    'The weekly summary for the team. Staff only.',
+-    'Die Wochen-Zusammenfassung fürs Team. Nur Team.',
++    'The weekly summary. Staff only.',
++    'Die Wochen-Zusammenfassung. Nur Team.',
+     PermissionFlagsBits.ManageMessages,
+@@ -636,4 +648,4 @@ export const builders = [
+     'link',
+-    'Links your Discord account to your Uplift account with a six-digit code.',
+-    'Verbindet dein Discord-Konto mit deinem Uplift-Konto, mit einem sechsstelligen Code.',
++    'Links Discord to your Uplift account with a six-digit code.',
++    'Verbindet Discord mit deinem Uplift-Konto, mit einem sechsstelligen Code.',
+   ),
