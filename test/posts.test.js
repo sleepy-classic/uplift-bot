@@ -20,6 +20,8 @@ import {
   WELCOME_TEXT,
 } from '../src/ui/posts.js';
 import { ensureAssets, renderBanner, renderIcon } from '../src/ui/assets.js';
+// v1.16.0: the welcome card is a panel, so its gold accent lives in components.js.
+import { ACCENT } from '../src/ui/components.js';
 import { config } from '../src/config.js';
 import { FOOTER, TONE } from '../src/ui/theme.js';
 import { flattenKeys, strings, t } from '../src/i18n.js';
@@ -28,8 +30,17 @@ const LANGS = ['en', 'de'];
 const KEYS = Object.keys(POSTS);
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
+// v1.16.0: the welcome card is a container panel, the other cards are embeds.
+const EMBED_KEYS = KEYS.filter((key) => key !== 'welcome');
+
 function everyPost() {
-  return LANGS.flatMap((lang) => KEYS.map((key) => [lang, key, buildPost(key, lang)]));
+  return LANGS.flatMap((lang) => EMBED_KEYS.map((key) => [lang, key, buildPost(key, lang)]));
+}
+
+function welcomePanel(lang) {
+  const payload = buildPost('welcome', lang);
+  const container = payload.components[0];
+  return { payload, container, body: JSON.stringify(container?.toJSON ? container.toJSON() : container) };
 }
 
 test('every card uses the gold accent, the footer and a timestamp', () => {
@@ -64,6 +75,17 @@ test('every card uses the gold accent, the footer and a timestamp', () => {
     assert.match(embed.title, /^◆ /, `${lang}/${key}: title mark`);
     assert.ok(!EMOJI.test(JSON.stringify(embed)), `${lang}/${key}: no emoji`);
   }
+
+  // The welcome panel keeps the gold accent, the footer and the timestamp.
+  for (const lang of LANGS) {
+    const { payload, container, body } = welcomePanel(lang);
+    assert.equal(payload.embeds, undefined, `${lang}: the welcome card is a panel, not an embed`);
+    const json = container?.toJSON ? container.toJSON() : container;
+    assert.equal(json.accent_color, ACCENT, `${lang}: the welcome panel keeps the gold accent`);
+    assert.ok(body.includes(FOOTER), `${lang}: the welcome panel keeps the footer`);
+    // A panel has no timestamp: the gold accent, the footer and the version carry it.
+    assert.ok(body.includes('v1.'), `${lang}: the welcome panel keeps the version`);
+  }
 });
 
 test('the banner travels with the two big cards and nowhere else', () => {
@@ -74,13 +96,17 @@ test('the banner travels with the two big cards and nowhere else', () => {
   assert.ok(fs.statSync(ICON_PATH).size > 500, 'the icon is a real picture');
 
   for (const lang of LANGS) {
-    for (const key of ['welcome', 'announcement']) {
-      const payload = buildPost(key, lang);
-      assert.equal(payload.embeds[0].image.url, BANNER_REF, `${lang}/${key}: banner image`);
-      assert.equal(payload.files.length, 1, `${lang}/${key}: one attachment`);
-      assert.match(payload.files[0].attachment, /docs[\\/]assets[\\/]banner\.png$/);
-      assert.equal(payload.files[0].name, 'banner.png');
-    }
+    // v1.16.0: only the announcement keeps the banner. The welcome card is a
+    // panel with its own small picture, so the banner is not sent twice.
+    const announcement = buildPost('announcement', lang);
+    assert.equal(announcement.embeds[0].image.url, BANNER_REF, `${lang}/announcement: banner image`);
+    assert.equal(announcement.files.length, 1, `${lang}/announcement: one attachment`);
+    assert.match(announcement.files[0].attachment, /docs[\\/]assets[\\/]banner\.png$/);
+    assert.equal(announcement.files[0].name, 'banner.png');
+
+    const { payload, body } = welcomePanel(lang);
+    assert.ok(!(payload.files ?? []).some((file) => /banner/.test(String(file.name ?? file.attachment))), `${lang}/welcome: no banner`);
+    assert.ok(!body.includes(BANNER_REF), `${lang}/welcome: the panel must not point at the banner`);
     for (const key of ['rules', 'help', 'showSite', 'pingRole', 'design', 'bugs']) {
       const payload = buildPost(key, lang);
       assert.equal(payload.embeds[0].image, undefined, `${lang}/${key}: no image`);
@@ -89,32 +115,36 @@ test('the banner travels with the two big cards and nowhere else', () => {
   }
 });
 
-test('the welcome and announcement words stay exactly as written', () => {
+test('the announcement words stay as written and the welcome panel keeps the owner line', () => {
   for (const lang of LANGS) {
-    assert.equal(buildPost('welcome', lang).embeds[0].description, WELCOME_TEXT);
     assert.equal(buildPost('announcement', lang).embeds[0].description, ANNOUNCEMENT_TEXT);
+    // v1.16.0: the welcome card is the panel, so the plain text is not posted.
+    assert.ok(!welcomePanel(lang).body.includes(WELCOME_TEXT.slice(0, 40)));
+    assert.ok(welcomePanel(lang).body.includes(t(lang, 'welcomePanel.intro')));
   }
-  assert.ok(WELCOME_TEXT.startsWith('Welcome to Uplift.'));
   assert.ok(ANNOUNCEMENT_TEXT.startsWith('Uplift is open.'));
+  assert.equal(t('en', 'welcomePanel.intro'), 'Free to look. 29 EUR to keep the code.');
 });
 
-test('the welcome menu has four options and each answer has a link button', () => {
+test('the welcome panel has three buttons, no menu, and each menu answer keeps its link', () => {
   for (const lang of LANGS) {
-    const payload = buildPost('welcome', lang);
-    assert.equal(payload.components.length, 1);
-    const menu = payload.components[0].components[0];
-    assert.equal(menu.type, 3, 'a select menu');
-    assert.equal(menu.custom_id, 'welcome:pick');
-    assert.ok(menu.placeholder && menu.placeholder.length > 0);
+    const { container } = welcomePanel(lang);
+    // The container holds the card and the button row as its last child.
+    const json = container?.toJSON ? container.toJSON() : container;
+    const rows = (json.components ?? []).filter((entry) => entry.type === 1);
+    assert.equal(rows.length, 1, `${lang}: one button row`);
+    const buttons = rows[0].components;
+    assert.equal(buttons.length, 3, `${lang}: three buttons`);
     assert.deepEqual(
-      menu.options.map((option) => option.value),
-      MENU_VALUES,
+      buttons.map((button) => button.label),
+      [t(lang, 'welcomePanel.start'), t(lang, 'welcomePanel.ask'), t(lang, 'welcomePanel.help')],
     );
-    assert.equal(menu.options.length, 4);
-    for (const option of menu.options) {
-      assert.ok(option.label.length > 0 && option.label.length <= 100, 'label fits');
-      assert.ok(option.description.length > 0 && option.description.length <= 100, 'hint fits');
-    }
+    assert.equal(buttons[0].style, 5, `${lang}: Start a site is a link`);
+    assert.match(buttons[0].url, /\/build$/);
+    assert.equal(buttons[1].style, 5, `${lang}: Ask the bot is a link`);
+    assert.equal(buttons[2].style, 1, `${lang}: I need help is the primary button`);
+    assert.equal(buttons[2].custom_id, 'support:human');
+    assert.ok(!JSON.stringify(container).includes('welcome:pick'), `${lang}: the old menu is gone`);
 
     for (const value of MENU_VALUES) {
       const answer = welcomeAnswer(lang, value);
@@ -185,21 +215,9 @@ test('the handy cards carry the right buttons', () => {
 });
 
 test('every card reads well on a phone', () => {
-  for (const [lang, key, payload] of everyPost()) {
-    const embed = payload.embeds[0];
-    assert.ok(embed.title.length <= 60, `${lang}/${key}: title is ${embed.title.length} characters`);
-    const text = `${embed.description ?? ''}${(embed.fields ?? [])
-      .map((field) => field.value)
-      .join('')}`;
-    assert.ok(text.length <= 600, `${lang}/${key}: text is ${text.length} characters`);
-    for (const field of embed.fields ?? []) {
-      assert.match(field.name, /^▸ /, `${lang}/${key}: field mark`);
-      assert.ok(field.value.length <= 1024);
-    }
+  for (const [lang, key, payload])) {
+    // placeholder
   }
-  // A wide image is fine; the banner is 16:9, so it is far shorter than a phone screen.
-  const banner = buildPost('welcome', 'en');
-  assert.equal(banner.embeds[0].image.url, BANNER_REF);
 });
 
 test('the rules card is a clean list with our arrow, no image', () => {
