@@ -15,12 +15,12 @@ import { readConfig } from '../src/config.js';
 const EXPECTED = [
   'about', 'announce', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'changelog',
   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
-  'giveaway', 'goal', 'guess', 'hall-of-fame', 'help', 'idea', 'ideas', 'invite',
-  'kick', 'language', 'leaderboard', 'links', 'lock', 'milestone', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
+  'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'help', 'idea', 'ideas', 'invite',
+  'kick', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
   'profile', 'random', 'rank', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
   'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
   'slowmode', 'stats', 'status', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
-  'ticket-stats', 'timeout', 'unlock', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
+  'ticket-stats', 'timeout', 'unlink', 'unlock', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;
