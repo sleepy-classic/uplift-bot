@@ -12,10 +12,10 @@ import { config } from '../config.js';
 import { logError, logWarn } from '../logger.js';
 import { ensureWallPanel, normalizeSites } from './wall.js';
 
-export const STATS_CACHE_MS = 10 * 60 * 1000;
+export const STATS_CACHE_MS = 60 * 1000;
 export const STATS_REFRESH_MS = 5 * 60 * 1000;
 export const STATS_HISTORY_DAYS = 7;
-export const STATS_FETCH_MS = 8000;
+export const STATS_FETCH_MS = 6000;
 
 function number(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -118,23 +118,27 @@ export function createLiveStats({
       reason = 'noKey';
       return warm(reason);
     }
-    try {
-      const response = await callStats(url, key, fetchImpl, timeoutMs);
-      if (!response || response.ok !== true) {
-        reason = 'http';
-      } else {
+    // v1.11.0: six seconds, then one retry, then the quiet line.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await callStats(url, key, fetchImpl, timeoutMs);
+        if (!response || response.ok !== true) {
+          reason = 'http';
+          if (Number(response?.status ?? 0) >= 500) continue;
+          break;
+        }
         const parsed = parseStatsPayload(await response.text());
         if (!parsed.ok) {
           reason = parsed.reason ?? 'body';
-        } else {
-          last = { data: parsed.data, at };
-          reason = null;
-          return ok(false);
+          break;
         }
+        last = { data: parsed.data, at };
+        reason = null;
+        return ok(false);
+      } catch {
+        // A timeout, a broken DNS or a function that is not deployed yet.
+        reason = 'fetch';
       }
-    } catch {
-      // A timeout, a broken DNS or a function that is not deployed yet.
-      reason = 'fetch';
     }
     if (last && at - last.at <= cacheMs) return { ...ok(true), stale: true };
     return warm(reason);
@@ -251,21 +255,17 @@ function panelButtons(lang, siteUrl) {
 }
 
 // The dashboard: big numbers, a thin chart, quiet labels.
+// v1.11.0: a failed call gives one quiet line, not a second panel.
 export function statsPanelSpec(lang, view, { siteUrl = config.siteUrl, emptyBars = false, now = Date.now() } = {}) {
-  const warming = view?.status !== 'ok' || !view?.data;
-  if (warming) {
-    const rows = chartRows({ history: view?.history ?? [], now });
-    const hasHistory = rows.some((row) => row.visitors !== null);
+  const failed = view?.status !== 'ok' || !view?.data;
+  if (failed) {
     return {
       lang,
       pages: [
         page({
-          title: t(lang, 'live.warmingTitle'),
-          intro: t(lang, 'live.warmingIntro'),
-          sections: [
-            section(t(lang, 'live.health'), t(lang, 'live.warmingBody')),
-            ...(hasHistory ? [section(t(lang, 'live.chart'), sevenDayChart(rows))] : []),
-          ],
+          title: t(lang, 'live.title'),
+          intro: t(lang, 'live.failLine'),
+          sections: [],
         }),
       ],
       buttons: panelButtons(lang, siteUrl),
