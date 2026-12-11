@@ -275,6 +275,10 @@ test('the changelog posts once and never twice, even after a restart', async () 
   const dir = tempDir();
   const { client, channel } = changelogClient();
 
+  // v1.17.0: a first boot with no stored version is quiet, so start from an old one.
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(statePath(dir), JSON.stringify({ version: '1.9.0', at: 1, entries: [] }));
+
   const first = await postRelease(client, { dir, now: Date.UTC(2026, 11, 10), say: () => {} });
   assert.equal(first.posted, true);
   assert.equal(channel.store.size, 1, 'the first start must post one card');

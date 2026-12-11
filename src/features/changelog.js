@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
-export const VERSION_ITEMS = { '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+export const VERSION_ITEMS = { '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
 
 // ------------------------------------------------------------------ the file
 
@@ -134,7 +134,7 @@ export function releaseCard(lang, { version = VERSION, at = Date.now(), lines = 
   return {
     content: '',
     embeds: [embed.toJSON()],
-    components: [row(linkButton(t(lang, 'links.site'), config.siteUrl)).toJSON()],
+    components: [row(linkButton(t(lang, 'release.seeAll'), config.siteUrl)).toJSON()],
     files: [],
   };
 }
@@ -149,6 +149,12 @@ export async function postRelease(client, options = {}) {
   if (inFlight) return { posted: false, reason: 'busy' };
 
   const state = readState(dir);
+  // v1.17.0: a first boot saves the version and says nothing. A new bot must not
+  // post the history of every version to an empty server.
+  if (!force && state.version === null) {
+    writeState({ version: VERSION, at: now, entries: state.entries }, dir);
+    return { posted: false, reason: 'first', version: VERSION };
+  }
   if (!force && state.version === VERSION) return { posted: false, reason: 'current', version: VERSION };
 
   const guildId = String(config.guildId ?? '');

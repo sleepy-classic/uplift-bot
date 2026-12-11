@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.16.0';
+export const VERSION = '1.17.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -315,7 +315,15 @@ export const builders = [
       .setRequired(false),
   ),
   base('about', 'What Uplift is, in three short pages.', 'Was Uplift ist, in drei kurzen Seiten.'),
-  base('changelog', 'What changed in the bot, newest first.', 'Was sich am Bot geändert hat, das Neueste zuerst.'),
+  base('changelog', 'What changed in the bot, newest first.', 'Was sich am Bot geändert hat, das Neueste zuerst.').addBooleanOption(
+    (option) =>
+      // v1.17.0: staff post the card of this version at once.
+      option
+        .setName('post')
+        .setDescription('Posts the card of this version now. Staff only.')
+        .setDescriptionLocalizations({ de: 'Postet die Karte dieser Version jetzt. Nur Team.' })
+        .setRequired(false),
+  ),
   base('roadmap', 'What comes next. Vote for the one you want.', 'Was als Nächstes kommt. Stimme ab.'),
   base('suggest', 'Posts your suggestion with a vote card and a thread.', 'Postet deinen Vorschlag mit Abstimmung und Thread.').addStringOption((option) =>
     option

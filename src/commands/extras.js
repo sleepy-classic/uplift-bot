@@ -12,7 +12,8 @@ import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { BADGE_KEYS } from './profile.js';
-import { changelogSpec } from '../features/changelog.js';
+import { changelogSpec, postRelease } from '../features/changelog.js';
+import { VERSION } from '../ui/theme.js';
 
 const SITE = config.siteUrl;
 const ROADMAP = ['1', '2', '3'];
@@ -41,7 +42,19 @@ async function about(interaction, { lang }) {
 }
 
 // v1.10.0: the last five versions, read from the same file the bot posts from.
-async function changelog(interaction, { lang }) {
+async function changelog(interaction, { lang, store }) {
+  // v1.17.0: staff can post the card of this version at once.
+  if (interaction.options?.getBoolean?.('post')) {
+    const release = await postRelease(interaction.client, { store, force: true });
+    const line = release.posted
+      ? t(lang, 'release.postedNow', { version: VERSION })
+      : t(lang, release.reason === 'channel' ? 'release.noChannel' : 'release.notPosted');
+    return replyPanel(interaction, {
+      lang,
+      ephemeral: true,
+      pages: [page({ title: t(lang, 'release.title'), intro: line, sections: [] })],
+    });
+  }
   return replyPanel(interaction, changelogSpec(lang));
 }
 
