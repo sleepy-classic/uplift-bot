@@ -1,0 +1,61 @@
+diff --git a/test/piece26.test.js b/test/piece26.test.js
+index 36affb2..2dc0692 100644
+--- a/test/piece26.test.js
++++ b/test/piece26.test.js
+@@ -1,2 +1,2 @@
+-// Piece 26 (v1.25.0): the picture goes to the model once, and the ticket keeps
++// Piece 26 (v1.26.0): the picture goes to the model once, and the ticket keeps
+ // a small copy with the words "Picture attached".
+diff --git a/test/piece27.test.js b/test/piece27.test.js
+index 378fd80..22aed5b 100644
+--- a/test/piece27.test.js
++++ b/test/piece27.test.js
+@@ -1,2 +1,2 @@
+-// Piece 27 (v1.25.0): every command explains itself, and this test holds it.
++// Piece 27 (v1.26.0): every command explains itself, and this test holds it.
+ import test from 'node:test';
+@@ -14,6 +14,6 @@ const text = (payload) => JSON.stringify(payload);
+ 
+-test('81 commands, and the count is part of the check', () => {
+-  assert.equal(COMMAND_COUNT, 81);
+-  assert.equal(payloads.size, 81);
+-  assert.equal(names.length, 81);
++test('83 commands, and the count is part of the check', () => {
++  assert.equal(COMMAND_COUNT, 83);
++  assert.equal(payloads.size, 83);
++  assert.equal(names.length, 83);
+ });
+diff --git a/test/piece28.test.js b/test/piece28.test.js
+index 465869d..a82b21b 100644
+--- a/test/piece28.test.js
++++ b/test/piece28.test.js
+@@ -1,2 +1,2 @@
+-// Piece 28 (v1.25.0): the bot looks like the site. One accent, one shape, four
++// Piece 28 (v1.26.0): the bot looks like the site. One accent, one shape, four
+ // cards, the site buttons and one header picture. No Discord connection.
+@@ -53,3 +53,3 @@ test('one shape: a marked title, a bold headline and a thin rule of box characte
+   assert.equal(json.footer.text, FOOTER);
+-  assert.match(FOOTER, /^Uplift · v1\.25\.0$/);
++  assert.match(FOOTER, /^Uplift · v1\.26\.0$/);
+   for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
+diff --git a/test/piece29.test.js b/test/piece29.test.js
+index c5dc224..f6ad4e0 100644
+--- a/test/piece29.test.js
++++ b/test/piece29.test.js
+@@ -1,2 +1,2 @@
+-// Piece 29 (v1.25.0): the header picture, the panels on a phone and /status.
++// Piece 29 (v1.26.0): the header picture, the panels on a phone and /status.
+ import test from 'node:test';
+@@ -58,3 +58,3 @@ test('/support, /status and the help panel carry the header picture', () => {
+     assert.equal(payload.files?.[0]?.name, HEADER_NAME);
+-    assert.match(text(payload), /v1\.25\.0/, '/status must say the version');
++    assert.match(text(payload), /v1\.26\.0/, '/status must say the version');
+   });
+diff --git a/test/piece30.test.js b/test/piece30.test.js
+index 65b9b66..aa0a32f 100644
+--- a/test/piece30.test.js
++++ b/test/piece30.test.js
+@@ -1,2 +1,2 @@
+-// Piece 30 (v1.25.0): the ranked cards and the price card, with their buttons.
++// Piece 30 (v1.26.0): the ranked cards and the price card, with their buttons.
+ import test from 'node:test';
