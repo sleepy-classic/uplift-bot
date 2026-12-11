@@ -12,6 +12,7 @@ import part9 from './de.part9.js';
 import part10 from './de.part10.js';
 import part11 from './de.part11.js';
 import part12 from './de.part12.js';
+import part13 from './de.part13.js';
 
 function merge(base, extra) {
   const out = { ...base };
@@ -25,7 +26,7 @@ function merge(base, extra) {
 
 export { merge };
 
-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12].reduce(
+export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13].reduce(
   (all, part) => merge(all, part),
   {},
 );
