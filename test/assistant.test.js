@@ -160,7 +160,7 @@ test('a pasted link gets the ten checks, the score and the top three fixes', asy
   assert.equal(result.url, 'https://example.com/');
   assert.ok(Number.isInteger(result.score) && result.score >= 0 && result.score <= 100);
   assert.match(result.text, /100/);
-  const fixes = (result.text.match(/✕/g) ?? []).length;
+  const fixes = (result.text.match(/○/g) ?? []).length;
   assert.ok(fixes >= 1 && fixes <= 3, `the answer must show at most three fixes, not ${fixes}`);
 
   const spec = answerSpec('en', result, { humanTarget: 'chan-1' });

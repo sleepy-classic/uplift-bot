@@ -108,6 +108,32 @@ export function mergeLive(pages = [], { at = Date.now() } = {}) {
   return PAGES;
 }
 
+// Piece 41: knowledge that is not a page of the site: the design library on
+// disk and the command list. It sits on top like a live page, with its source.
+export function mergeExtra(entries = [], { source = 'docs' } = {}) {
+  let count = 0;
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!entry?.id || !entry?.title) continue;
+    const de = entry.de ?? { title: entry.title, quote: entry.quote, lines: entry.lines ?? [] };
+    const found = PAGES.find((item) => item.id === entry.id);
+    const clean = {
+      id: entry.id,
+      url: entry.url ?? '',
+      title: entry.title,
+      tags: entry.tags ?? '',
+      quote: entry.quote ?? '',
+      lines: entry.lines ?? [],
+      de,
+      source,
+      at: Number(entry.at ?? Date.now()),
+    };
+    if (found) Object.assign(found, clean);
+    else PAGES.push(clean);
+    count += 1;
+  }
+  return count;
+}
+
 export function pageById(id) {
   return PAGES.find((entry) => entry.id === String(id)) ?? null;
 }

@@ -73,7 +73,7 @@ test('no network at all: the built-in file answers, and nothing throws', async (
   const summary = await loadKnowledge({ site: SITE, dir: tempDir(), fetchImpl: network({ fails: true }), now: 7_000 });
   assert.equal(summary.live, 0);
   assert.equal(summary.at, 0);
-  assert.equal(summary.builtin, PAGES.length);
+  assert.equal(summary.builtin + summary.docs, PAGES.length);
   assert.equal(summary.failed.length, 9);
   assert.ok(searchKnowledge('what does it cost').length > 0, 'the built-in copy answers the price');
 });
@@ -102,5 +102,5 @@ test('a broken copy on disk is ignored, not fatal', async () => {
   fs.writeFileSync(cachePath(dir), '{not json');
   const summary = await loadKnowledge({ site: SITE, dir, fetchImpl: network({ fails: true }) });
   assert.equal(summary.cached, 0);
-  assert.equal(summary.builtin, PAGES.length);
+  assert.equal(summary.builtin + summary.docs, PAGES.length);
 });

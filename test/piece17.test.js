@@ -37,10 +37,10 @@ function lines(payload) {
     .split('\n');
 }
 
-test('v1.28.0, 87 commands and a check option on /health', () => {
+test('v1.28.0, 86 commands and a check option on /health', () => {
   assert.equal(VERSION, '1.28.0');
   assert.equal(THEME, '1.28.0');
-  assert.equal(payloads.size, 87);
+  assert.equal(payloads.size, 86);
   const options = (payloads.get('health').options ?? []).map((option) => option.name);
   assert.ok(options.includes('check'), '/health has no check option');
 });

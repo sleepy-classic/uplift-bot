@@ -17,6 +17,8 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
 // The ticket form hangs on this id; /support, /open-a-ticket and the tour all
 // open the same door.
 export const TICKET_ID = 'support:human';
+// Piece 41: the third path of a new member. The router opens the team form.
+export const JOIN_STAFF_ID = 'join:staff';
 
 // The room of the standing panel, in this order.
 export const WELCOME_ROOMS = ['start-here', 'welcome'];
@@ -39,12 +41,13 @@ export function askRoomUrl(guild) {
 }
 
 export function welcomeSpec(lang, { guildName = 'Uplift', siteUrl = config.siteUrl, askUrl = null } = {}) {
-  const buttons = [linkButton(t(lang, 'welcomePanel.start'), `${siteUrl}/build`)];
-  // The ask room, when its id is known. Otherwise the server itself, one tap
-  // away from the room. The standing panel in #start-here uses the fallback.
-  const ask = askUrl ?? (config.guildId ? `https://discord.com/channels/${config.guildId}` : null);
-  if (ask) buttons.push(linkButton(t(lang, 'welcomePanel.ask'), ask));
-  buttons.push(actionButton(TICKET_ID, t(lang, 'welcomePanel.help'), ButtonStyle.Primary));
+  // Piece 41: one message, three ways in. Each path ends in the right place:
+  // a real ticket, the site itself, or the team application.
+  const buttons = [
+    actionButton(TICKET_ID, t(lang, 'join.help'), ButtonStyle.Primary),
+    linkButton(t(lang, 'join.site'), `${siteUrl}/build`),
+    actionButton(JOIN_STAFF_ID, t(lang, 'join.staff'), ButtonStyle.Secondary),
+  ];
   return {
     lang,
     image: 'sites',
@@ -53,7 +56,10 @@ export function welcomeSpec(lang, { guildName = 'Uplift', siteUrl = config.siteU
       page({
         title: t(lang, 'welcomePanel.title', { server: guildName }),
         intro: t(lang, 'welcomePanel.intro'),
-        sections: [section(t(lang, 'welcomePanel.tourLabel'), tourLines(lang))],
+        sections: [
+          section(t(lang, 'join.help'), t(lang, 'join.helpLine')),
+          section(t(lang, 'welcomePanel.tourLabel'), tourLines(lang)),
+        ],
       }),
     ],
     buttons: [buttonRow(...buttons)],

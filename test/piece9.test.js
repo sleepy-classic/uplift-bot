@@ -148,19 +148,20 @@ async function readyGuild() {
 
 // ------------------------------------------------------------------- layout
 
-test('the layout has four categories and the 25 rooms of 1.10.0', () => {
+test('the layout has four categories and the 26 rooms of 1.10.0 and piece 41', () => {
   assert.deepEqual(
     LAYOUT.categories.map((entry) => entry.name),
     ['Support', 'Uplift', 'Community', 'Staff'],
   );
-  assert.equal(LAYOUT.channels.length, 25);
+  assert.equal(LAYOUT.channels.length, 26);
   const text = LAYOUT.channels.filter((entry) => entry.type !== 'voice');
   const voice = LAYOUT.channels.filter((entry) => entry.type === 'voice');
-  assert.equal(text.length, 24);
+  assert.equal(text.length, 25);
   assert.deepEqual(voice.map((entry) => entry.name), ['Lounge']);
 
   const inCategory = (key) => text.filter((entry) => entry.category === key).map((entry) => entry.name);
   assert.deepEqual(inCategory('support'), [
+    'panel',
     'start-here',
     'rules',
     'announcements',

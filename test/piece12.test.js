@@ -430,10 +430,12 @@ test('closing asks for one of three reasons, then DMs the person', async () => {
   assert.equal(log.get(entry.id).reason, 'duplicate');
   assert.ok(log.get(entry.id).closedAt);
   assert.equal(guild.thread.locked, true, 'the room is locked, not deleted');
-  assert.equal(client.dms.length, 1, 'no DM to the person');
+  // Piece 41: two DMs. The reason first, then the one-tap rating.
+  assert.equal(client.dms.length, 2, 'no DM to the person');
   const dm = JSON.stringify(client.dms[0]);
   assert.match(dm, /#1|\b1\b/);
   assert.match(dm, /Duplicate/);
+  assert.match(JSON.stringify(client.dms[1]), /rate:/, 'the rating card is missing');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

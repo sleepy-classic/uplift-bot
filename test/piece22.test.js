@@ -27,9 +27,9 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
   };
 }
 
-test('v1.28.0, 87 commands and one more option on /digest', () => {
+test('v1.28.0, 86 commands and one more option on /digest', () => {
   assert.equal(VERSION, '1.28.0');
-  assert.equal(payloads.size, 87);
+  assert.equal(payloads.size, 86);
   const options = (payloads.get('digest').options ?? []).map((option) => option.name);
   assert.ok(options.includes('weekly'), '/digest has no weekly option');
   assert.ok(options.includes('post'), '/digest lost its post option');

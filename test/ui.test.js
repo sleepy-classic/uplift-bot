@@ -244,9 +244,9 @@ test('the audit card shows all ten checks, ticked or crossed', () => {
   const json = auditCard('en', good).toJSON();
   const checks = json.fields.find((field) => field.name.includes('Every check'));
   assert.ok(checks, 'no check field');
-  const lines = checks.value.split('\n').filter((line) => line.startsWith('✓') || line.startsWith('✕'));
+  const lines = checks.value.split('\n').filter((line) => line.startsWith('✓') || line.startsWith('○'));
   assert.equal(lines.length, 10, `found ${lines.length} checks`);
-  assert.ok(lines.some((line) => line.startsWith('✕')), 'a broken page must show crosses');
+  assert.ok(lines.some((line) => line.startsWith('○')), 'a broken page must show hollow circles');
 });
 
 test('German has every key and every card renders in German', () => {

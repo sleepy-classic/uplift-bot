@@ -58,7 +58,8 @@ function urlOption(builder, describe, describeDe) {
 
 export const builders = [
   // ------------------------------------------------------------ start here
-  base('help', 'Shows what I can do, group by group.', 'Zeigt, was ich kann — Gruppe für Gruppe.'),
+  // Piece 41: /help is gone. /support is the one door, and the whole command
+  // list sits behind a button on that panel.
   base('ping', 'Checks that I am awake.', 'Prüft, ob ich wach bin.'),
   base('status', 'Uptime, latency and what I am doing.', 'Laufzeit, Latenz und was ich tue.'),
   base('rules', 'Shows the rules.', 'Zeigt die Regeln.'),
@@ -718,9 +719,9 @@ export function describe(name, lang = 'en') {
   return payload.description_localizations?.[lang] ?? payload.description ?? '';
 }
 
-// v1.12.0: the commands that still work but no list shows. /help is the alias of
-// the /support door.
-export const HIDDEN_ALIASES = ['help'];
+// Piece 41: there is no hidden alias any more. /support is the one door, and
+// /help is not a command at all. The list stays, so an older check still runs.
+export const HIDDEN_ALIASES = [];
 
 // The groups behind /help. The order is the order in the menu.
 // v1.12.0: /support is the main door. /help stays registered as a hidden alias,

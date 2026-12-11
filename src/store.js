@@ -83,6 +83,58 @@ export function createStore({ dir = './data', memory = false } = {}) {
       save();
       return guild(guildId).language;
     },
+    // Piece 41: a member may pick a language for their own replies. The server
+    // setting still decides everything the room sees.
+    memberLanguage(guildId, userId) {
+      return guild(guildId).meta?.['lang.member']?.[String(userId)] ?? null;
+    },
+    setMemberLanguage(guildId, userId, lang) {
+      const entry = guild(guildId);
+      entry.meta['lang.member'] ??= {};
+      entry.meta['lang.member'][String(userId)] = normalizeLang(lang);
+      save();
+      return entry.meta['lang.member'][String(userId)];
+    },
+    languageFor(guildId, userId) {
+      return this.memberLanguage(guildId, userId) ?? this.language(guildId);
+    },
+    // Piece 41: the rating after a closed ticket. One per ticket and member.
+    ticketRatings(guildId) {
+      const entry = guild(guildId);
+      entry.meta.ratings ??= [];
+      return entry.meta.ratings;
+    },
+    addTicketRating(guildId, { ticketId, stars, by = '', staffId = '' } = {}) {
+      const list = this.ticketRatings(guildId);
+      const key = String(ticketId ?? '');
+      const id = String(by ?? '');
+      if (!key || !id) return { ok: false, reason: 'bad' };
+      const found = list.find((row) => String(row.ticketId) === key && String(row.by) === id);
+      if (found) return { ok: false, reason: 'once', record: found };
+      const record = {
+        ticketId: key,
+        stars: Math.max(1, Math.min(5, Number(stars) || 0)),
+        by: id,
+        staffId: String(staffId ?? ''),
+        at: Date.now(),
+      };
+      list.push(record);
+      // The last five hundred are enough for a month of tickets.
+      if (list.length > 500) list.splice(0, list.length - 500);
+      save();
+      return { ok: true, record };
+    },
+    // Piece 41: every ticket room, for the SLA timer and the staff view.
+    ticketRoomList(guildId) {
+      return guild(guildId).ticketRooms;
+    },
+    ticketSlaMark(guildId, channelId, at = Date.now()) {
+      const room = guild(guildId).ticketRooms[String(channelId)];
+      if (!room) return null;
+      room.slaAt = Number(at);
+      save();
+      return room;
+    },
     warns(guildId, userId) {
       return guild(guildId).warns[String(userId)] ?? [];
     },

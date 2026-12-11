@@ -370,7 +370,7 @@ test('the health page shows names and ticks, never a value', () => {
 
   const text = JSON.stringify(spec);
   assert.match(text, /UPL_BOT_KEY/);
-  assert.ok(text.includes('✕ `UPL_BOT_KEY`'), 'a missing name must show a cross');
+  assert.ok(text.includes('○ `UPL_BOT_KEY`'), 'a missing name must show a cross');
   assert.ok(text.includes('✓ `DISCORD_TOKEN`'), 'a set name must show a tick');
   assert.match(text, /\/link/);
   assert.match(text, /never/);

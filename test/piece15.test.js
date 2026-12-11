@@ -103,9 +103,11 @@ test('the welcome panel has the server name, the line, three buttons and the tou
     assert.ok(body.includes(t(lang, 'welcomePanel.title', { server: 'Uplift' })), `${lang}: no server name`);
     assert.ok(body.includes(t(lang, 'welcomePanel.intro')), `${lang}: no line about Uplift`);
     assert.ok(body.includes('https://x/build'), `${lang}: no build page`);
-    assert.ok(body.includes(t(lang, 'welcomePanel.start')), `${lang}: no Start a site`);
-    assert.ok(body.includes(t(lang, 'welcomePanel.ask')), `${lang}: no Ask the bot`);
-    assert.ok(body.includes(t(lang, 'welcomePanel.help')), `${lang}: no I need help`);
+    // Piece 41: three paths, one message.
+    assert.ok(body.includes(t(lang, 'join.help')), `${lang}: no I need help`);
+    assert.ok(body.includes(t(lang, 'join.site')), `${lang}: no I want to try the site`);
+    assert.ok(body.includes(t(lang, 'join.staff')), `${lang}: no I am staff`);
+    assert.ok(body.includes('join:staff'), `${lang}: the staff path is missing`);
     assert.ok(body.includes(TICKET_ID), `${lang}: the help button does not open the ticket form`);
     for (const key of ['tour1', 'tour2', 'tour3']) {
       assert.ok(body.includes(t(lang, `welcomePanel.${key}`)), `${lang}: ${key} is missing`);
@@ -334,7 +336,7 @@ test('the card shows the numbers it knows, and the newest site with a link', () 
 });
 
 test('the command count stays 87', () => {
-  assert.equal(COMMAND_NAMES.length, 87);
+  assert.equal(COMMAND_NAMES.length, 86);
   assert.ok(COMMAND_NAMES.includes('roles'));
   for (const lang of LANGS) {
     assert.notEqual(t(lang, 'welcomePanel.help'), 'welcomePanel.help');

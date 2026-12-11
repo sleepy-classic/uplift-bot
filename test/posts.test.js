@@ -135,15 +135,17 @@ test('the welcome panel has three buttons, no menu, and each menu answer keeps i
     assert.equal(rows.length, 1, `${lang}: one button row`);
     const buttons = rows[0].components;
     assert.equal(buttons.length, 3, `${lang}: three buttons`);
+    // Piece 41: the three paths of a new member, in this order.
     assert.deepEqual(
       buttons.map((button) => button.label),
-      [t(lang, 'welcomePanel.start'), t(lang, 'welcomePanel.ask'), t(lang, 'welcomePanel.help')],
+      [t(lang, 'join.help'), t(lang, 'join.site'), t(lang, 'join.staff')],
     );
-    assert.equal(buttons[0].style, 5, `${lang}: Start a site is a link`);
-    assert.match(buttons[0].url, /\/build$/);
-    assert.equal(buttons[1].style, 5, `${lang}: Ask the bot is a link`);
-    assert.equal(buttons[2].style, 1, `${lang}: I need help is the primary button`);
-    assert.equal(buttons[2].custom_id, 'support:human');
+    assert.equal(buttons[0].style, 1, `${lang}: I need help is the primary button`);
+    assert.equal(buttons[0].custom_id, 'support:human');
+    assert.equal(buttons[1].style, 5, `${lang}: the site path is a link`);
+    assert.match(buttons[1].url, /\/build$/);
+    assert.equal(buttons[2].style, 2, `${lang}: the staff path is a quiet button`);
+    assert.equal(buttons[2].custom_id, 'join:staff');
     assert.ok(!JSON.stringify(container).includes('welcome:pick'), `${lang}: the old menu is gone`);
 
     for (const value of MENU_VALUES) {

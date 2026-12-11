@@ -16,6 +16,8 @@ import { page, replyPanel } from '../ui/panel.js';
 import { pictureFile } from './ask-picture.js';
 // v1.28.0: the four short close reasons.
 import { CLOSE_REASONS } from './ticket-log.js';
+// Piece 41: the rating card after a close.
+import { ratingPayload } from './ticket-rating.js';
 
 const E = MessageFlags.Ephemeral;
 export const TICKET_CLOSE_ID = 'ticket:close';
@@ -334,10 +336,15 @@ export async function finishClose(interaction, { lang, store, reason = '', key =
 
   if (openerId) {
     const opener = await guild.members.fetch(openerId).catch(() => null);
-    await opener
+    const user = opener?.user ?? (await interaction.client?.users?.fetch?.(openerId).catch(() => null));
+    await user
       ?.send({
         embeds: [okCard(lang, t(lang, 'ticket.theEndTitle'), t(lang, 'ticket.dmClosed', { reason: reason.slice(0, 300) }))],
       })
+      .catch(() => {});
+    // Piece 41: the rating, one tap, 1 to 5, in the same DM.
+    await user
+      ?.send(ratingPayload(lang, { ticketId: channel.id, number: String(channel.name ?? '').replace(/^ticket-/, '') }))
       .catch(() => {});
   }
 

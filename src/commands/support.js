@@ -64,6 +64,8 @@ export function supportSpec(lang) {
         primaryButton('support:human', t(lang, 'support.ticket')),
         quietButton('support:assistant', t(lang, 'assistant.start')),
       ),
+      // Piece 41: the whole command list lives behind this button, never /help.
+      buttonRow(quietButton('support:cmds', t(lang, 'main.commands'))),
     ],
     // The question menu belongs to the second page.
     pageMenus: {

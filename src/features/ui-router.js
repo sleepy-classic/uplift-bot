@@ -3,8 +3,8 @@
 // the theme picker, the FAQ, the fix page, the setup fix and tickets.
 
 import { MessageFlags } from 'discord.js';
-import { t } from '../i18n.js';
-import { DESIGNS, bar, designByKey } from '../ui/theme.js';
+import { langLabel, normalizeLang, t } from '../i18n.js';
+import { DESIGNS, VERSION, bar, designByKey } from '../ui/theme.js';
 import { errorCard, fixCard, okCard } from '../ui/embeds.js';
 import { askConfirm } from '../ui/components.js';
 import { getPage, handlePageButton } from '../ui/pages.js';
@@ -71,6 +71,12 @@ import { statsPanelSpec } from './live-stats.js';
 import { feedbackStatsPage, readStats, styleVoteSpec } from '../commands/live.js';
 import { LINK_MODAL, LINK_OPEN_MODAL, linkModal, linkWithCode, showLinkHint, showMyBuilds, showMySites } from './link.js';
 import { logError } from '../logger.js';
+// Piece 41: the main panel, the rating after a close, and the staff week.
+import { commandsSpec, linksSpec, staffSpec, statusSpec } from './main-panel.js';
+import { leaderboardSpec as weekBoardSpec, ratingPayload, ratingSummary, staffOfWeek, takeRating } from './ticket-rating.js';
+import { createTicketLog } from './ticket-log.js';
+import { savedCount } from './learn.js';
+import { applyModal } from '../commands/apply.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -164,6 +170,37 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id.startsWith('assistant:human')) {
       await assistantHuman(interaction, { lang, store, id });
+      return true;
+    }
+    // Piece 41: the six buttons of the one main panel.
+    if (id === 'main:status') {
+      await mainStatus(interaction, { lang, store });
+      return true;
+    }
+    if (id === 'main:links') {
+      await replyPanel(interaction, { ...linksSpec(lang), ephemeral: true });
+      return true;
+    }
+    if (id === 'support:cmds') {
+      await replyPanel(interaction, { ...commandsSpec(lang), ephemeral: true });
+      return true;
+    }
+    if (id === 'main:staff' || id === 'staff:refresh') {
+      await mainStaff(interaction, { lang, store });
+      return true;
+    }
+    if (id === 'staff:board') {
+      await staffBoard(interaction, { lang });
+      return true;
+    }
+    // Piece 41: the third path of a new member ends at the team form.
+    if (id === 'join:staff') {
+      await interaction.showModal(applyModal(lang));
+      return true;
+    }
+    // Piece 41: one tap, 1 to 5, right under the closed ticket.
+    if (id.startsWith('rate:')) {
+      await mainRating(interaction, { lang, store, id });
       return true;
     }
     if (id === 'support:done') {
@@ -288,6 +325,17 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'help:group') {
       await interaction.update(helpPayload(lang, interaction.values[0] ?? 'start', { staff: isStaff(interaction.member) }));
+      return true;
+    }
+    // Piece 41: the command list of the main panel, and the member language.
+    if (id === 'main:group') {
+      await interaction
+        .update(buildPanelPayload(commandsSpec(lang, interaction.values[0] ?? 'start'), 0, null))
+        .catch((error) => logError('command list', error));
+      return true;
+    }
+    if (id === 'main:lang') {
+      await mainLanguage(interaction, { store });
       return true;
     }
     if (id === 'roles:toggle') {
@@ -817,6 +865,98 @@ async function suggestButton(interaction, { lang, store, id }) {
     guildId: interaction.guildId,
   });
   await interaction.update(buildPanelPayload(spec, 0, null));
+}
+
+// ------------------------------------------------------ piece 41 main panel
+
+function namesOf(guild) {
+  const names = {};
+  for (const member of guild?.members?.cache?.values?.() ?? []) names[member.id] = member.displayName;
+  return names;
+}
+
+function staffView(store, guild, lang) {
+  const tickets = store.tickets(guild.id);
+  const rooms = store.ticketRoomList(guild.id) ?? {};
+  const list = Object.values(rooms).filter(Boolean);
+  const board = staffOfWeek(createTicketLog().all(), { names: namesOf(guild) });
+  const top = board[0];
+  return {
+    open: list.length,
+    waiting: list.filter((room) => !room.answered).length,
+    avgFirstMs: tickets.answers > 0 ? tickets.answerMs / tickets.answers : 0,
+    rating: ratingSummary(store.ticketRatings(guild.id)),
+    saved: savedCount(),
+    boardLine: top
+      ? t(lang, 'main.boardLine', { place: 1, name: top.name, closed: top.closed, claimed: top.claimed })
+      : '',
+  };
+}
+
+async function mainStatus(interaction, { lang, store }) {
+  const info = {
+    uptimeMs: interaction.client?.uptime ?? 0,
+    pingMs: interaction.client?.ws?.ping ?? 0,
+    version: VERSION,
+    ticketsOpen: Object.keys(store.ticketRoomList(interaction.guildId) ?? {}).length,
+  };
+  await replyPanel(interaction, { ...statusSpec(lang, info), ephemeral: true });
+}
+
+async function mainStaff(interaction, { lang, store }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'main.staffOnly'))], flags: E });
+    return;
+  }
+  const view = staffView(store, interaction.guild, lang);
+  await replyPanel(interaction, { ...staffSpec(lang, view), ephemeral: true });
+}
+
+async function staffBoard(interaction, { lang }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'main.staffOnly'))], flags: E });
+    return;
+  }
+  const rows = staffOfWeek(createTicketLog().all(), { names: namesOf(interaction.guild) });
+  await replyPanel(interaction, { ...weekBoardSpec(lang, rows), ephemeral: true });
+}
+
+async function mainRating(interaction, { lang, store, id }) {
+  const press = takeRating({ id });
+  if (!press.ok) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+    return;
+  }
+  const result = store.addTicketRating(interaction.guildId, {
+    ticketId: press.ticketId,
+    stars: press.stars,
+    by: interaction.user.id,
+  });
+  if (!result.ok) {
+    await interaction.reply({ embeds: [okCard(lang, t(lang, 'rate.title'), t(lang, 'rate.already'))], flags: E });
+    return;
+  }
+  await interaction
+    .update(ratingPayload(lang, { ticketId: press.ticketId, stars: press.stars }))
+    .catch((error) => logError('ticket rating', error));
+}
+
+async function mainLanguage(interaction, { store }) {
+  const value = normalizeLang(interaction.values?.[0] ?? 'en');
+  store.setMemberLanguage(interaction.guildId, interaction.user.id, value);
+  await replyPanel(interaction, {
+    lang: value,
+    image: 'header',
+    picture: 'small',
+    ephemeral: true,
+    pages: [
+      page({
+        title: t(value, 'main.title'),
+        intro: t(value, 'main.languageSet', { lang: langLabel(value) }),
+        sections: [],
+      }),
+    ],
+  });
 }
 
 async function showFix(interaction, lang, customId) {

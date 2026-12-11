@@ -165,13 +165,16 @@ test('/support is the door: categories, an answer with back and close, a ticket'
   }
 });
 
-test('/help stays registered as a hidden alias', () => {
-  assert.ok(COMMAND_NAMES.includes('help'), '/help must keep working');
-  assert.ok(COMMAND_NAMES.includes('support'));
+test('/support is the one door, and /help is gone', () => {
+  assert.ok(COMMAND_NAMES.includes('support'), '/support must exist');
+  assert.ok(!COMMAND_NAMES.includes('help'), '/help must not be a command any more');
   const listed = SECTIONS.flatMap((entry) => entry.commands);
   assert.ok(listed.includes('support'), '/support is in a list');
-  assert.ok(!listed.includes('help'), '/help is hidden from the lists');
-  assert.equal(COMMAND_NAMES.length, 87);
+  assert.ok(!listed.includes('help'), '/help is in no list');
+  // Piece 41: the command list lives behind a button of the support panel.
+  const text = JSON.stringify(json(buildPanelPayload(supportSpec('en'), 0, null)).components);
+  assert.match(text, /support:cmds/, 'the support panel has no command list button');
+  assert.equal(COMMAND_NAMES.length, 86);
 });
 
 // --------------------------------------------------------------- the badges

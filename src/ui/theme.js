@@ -36,7 +36,8 @@ export const S = {
   on: '█',
   off: '░',
   tick: '✓',
-  cross: '✕',
+  // Piece 41: no cross anywhere. A check that did not pass gets a hollow circle.
+  cross: '○',
   dot: '·',
   half: '▌',
 };

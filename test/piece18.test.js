@@ -32,9 +32,9 @@ function fakeStore() {
 
 const GUILD = 'g1';
 
-test('v1.19.0 and 87 commands', () => {
+test('v1.19.0 and 86 commands', () => {
   assert.equal(VERSION, '1.28.0');
-  assert.equal(payloads.size, 87);
+  assert.equal(payloads.size, 86);
 });
 
 test('the row has two quiet buttons under an answer', () => {

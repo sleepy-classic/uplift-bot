@@ -31,7 +31,7 @@ function cache(pulls) {
 }
 
 test('/announce has the roadmap option, and the count stays 87', () => {
-  assert.equal(payloads.size, 87);
+  assert.equal(payloads.size, 86);
   const options = (payloads.get('announce').options ?? []).map((option) => option.name);
   assert.ok(options.includes('roadmap'), '/announce has no roadmap option');
   assert.ok(options.includes('text'), '/announce lost its text option');

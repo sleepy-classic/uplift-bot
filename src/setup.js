@@ -12,6 +12,8 @@ import { ensureHeader } from './ui/header.js';
 import { postFile } from './features/post-sync.js';
 import { ensureStatsPanel } from './features/live-stats.js';
 import { ensureWallPanel } from './features/wall.js';
+// Piece 41: the one main panel, posted once and edited on every boot.
+import { ensureMainPanel } from './features/main-panel.js';
 import {
   BANNER_PATH,
   ICON_PATH,
@@ -62,6 +64,8 @@ export const LAYOUT = {
   // room instead of posting a second one.
   channels: [
     // ---------------------------------------------------------------- SUPPORT
+    // Piece 41: one room holds the one panel of the whole bot.
+    { name: 'panel', category: 'support', readOnly: true, topicKey: 'panel' },
     {
       name: 'start-here',
       category: 'support',
@@ -455,6 +459,15 @@ export async function setupGuild(guild, options = {}) {
         sites: store?.meta?.(guild.id)?.['wall.sites'] ?? [],
       }),
     );
+  }
+  // Piece 41: the main panel in #panel. One message, edited and never doubled.
+  if (summary.channels.panel) {
+    const result = await safe('main panel', () =>
+      ensureMainPanel(summary.channels.panel, { store, guildId: guild.id, lang }),
+    );
+    if (result?.status === 'posted') summary.created.push('main panel in #panel');
+    else if (result?.status === 'edited') summary.edited.push('main panel in #panel');
+    else if (result?.status === 'skipped') summary.skipped.push('main panel in #panel');
   }
 
   // 5) The server icon. A banner needs boost level 2, so we do not touch it.

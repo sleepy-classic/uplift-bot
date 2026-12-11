@@ -28,6 +28,8 @@ import { logAction } from './log.js';
 import { createTicketLog, REASONS } from './ticket-log.js';
 import { S, clamp, mono } from '../ui/theme.js';
 import { okCard } from '../ui/embeds.js';
+// Piece 41: the rating after a close, one tap.
+import { ratingPayload } from './ticket-rating.js';
 import {
   actionButton,
   buttonRow,
@@ -44,7 +46,7 @@ import {
 const E = MessageFlags.Ephemeral;
 
 export const TICKET_CATEGORIES = ['apply', 'help', 'bug', 'billing', 'idea', 'other'];
-export const ICONS = { apply: '✦', help: '?', bug: '✕', billing: '€', idea: '✧', other: '·' };
+export const ICONS = { apply: '✦', help: '?', bug: '!', billing: '€', idea: '✧', other: '·' };
 export const STEPS = ['what', 'details', 'link'];
 export const MAX = { what: 100, details: 1500, link: 200 };
 export const THREAD_TAG = '[';
@@ -534,7 +536,7 @@ async function onShutForm(interaction, { lang, log, client }) {
     })
     .catch(() => {});
 
-  // The person who asked hears why, in a DM.
+  // The person who asked hears why, in a DM, and may rate the ticket.
   const opener = await (client?.users ?? interaction.client?.users)?.fetch?.(ticket.userId).catch(() => null);
   await opener
     ?.send({
@@ -550,6 +552,9 @@ async function onShutForm(interaction, { lang, log, client }) {
         ),
       ],
     })
+    .catch(() => {});
+  await opener
+    ?.send(ratingPayload(lang, { ticketId: String(ticket.channelId ?? interaction.channelId ?? ticket.id), number: ticket.id }))
     .catch(() => {});
   return undefined;
 }

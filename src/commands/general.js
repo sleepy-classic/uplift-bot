@@ -58,10 +58,6 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
   return payload;
 }
 
-async function help(interaction, { lang }) {
-  return interaction.reply({ ...helpPayload(lang, 'start', { staff: isStaff(interaction.member) }), flags: E });
-}
-
 async function ping(interaction, { lang }) {
   const roundTrip = Math.max(0, Date.now() - interaction.createdTimestamp);
   const gateway = Math.round(interaction.client.ws.ping);
@@ -459,5 +455,5 @@ async function invite(interaction, { lang, client }) {
   });
 }
 
-export const handlers = { help, ping, status, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
+export const handlers = { ping, status, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
 export { helpPayload };

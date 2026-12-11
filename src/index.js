@@ -39,6 +39,10 @@ import { handleFlow, startFlow } from './features/flow.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 // v1.27.0: one short read of the site at boot, and the copy on disk.
 import { loadKnowledge } from './knowledge/live.js';
+// Piece 41: the command list is knowledge too, and so is the design library.
+import { mergeExtra } from './knowledge/search.js';
+import { commandKnowledge } from './knowledge/commands.js';
+import { slaPass, SLA_TICK_MS } from './features/sla.js';
 // v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
 import { initAnswers } from './features/learn.js';
 import { offerLearnSave } from './features/learn-offer.js';
@@ -127,7 +131,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
 
     readyClient.user.setPresence({
       status: 'online',
-      activities: [{ name: `${commands.size} commands · /help`, type: ActivityType.Watching }],
+      activities: [{ name: `${commands.size} commands · /support`, type: ActivityType.Watching }],
     });
 
     // Giveaways that were running before a restart get their timer again.
@@ -182,10 +186,21 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     };
     careTick().catch((error) => logError('ticket care', error));
     setInterval(() => careTick().catch((error) => logError('ticket care', error)), 30 * 60 * 1000).unref?.();
+
+    // Piece 41: the SLA timer. A ticket that waits too long gets one ping.
+    const slaTick = async () => {
+      for (const guild of readyClient.guilds.cache.values()) {
+        await slaPass({ guild, store, lang: store.language(guild.id) });
+      }
+    };
+    slaTick().catch((error) => logError('sla', error));
+    setInterval(() => slaTick().catch((error) => logError('sla', error)), SLA_TICK_MS).unref?.();
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
-    const lang = interaction.guildId ? store.language(interaction.guildId) : config.defaultLanguage;
+    const lang = interaction.guildId
+      ? store.languageFor(interaction.guildId, interaction.user?.id)
+      : config.defaultLanguage;
     try {
       if (interaction.isChatInputCommand()) {
         if (!interaction.inGuild()) {
@@ -480,8 +495,18 @@ export async function main() {
       `Knowledge: ${knowledge.live} pages read from the site, ${knowledge.cached} from the saved copy, ${knowledge.builtin} built-in.`,
     );
     if (knowledge.failed.length > 0) logWarn(`Knowledge: no answer from ${knowledge.failed.join(', ')}.`);
+    if (knowledge.docs > 0) log('Knowledge: docs/design-library.md read.');
   } catch (error) {
     logError('knowledge', error);
+  }
+
+  // Piece 41: the command list answers questions about the bot itself.
+  try {
+    const pages = commandKnowledge(commandPayloads());
+    mergeExtra(pages, { source: 'commands' });
+    log(`Knowledge: ${pages[0]?.lines?.length ?? 0} commands added to the answers.`);
+  } catch (error) {
+    logError('knowledge commands', error);
   }
 
   // v1.28.0: the facts the team saved, read at boot like the site copy.
