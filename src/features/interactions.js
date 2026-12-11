@@ -6,6 +6,8 @@ import { t } from '../i18n.js';
 import { findRole, findInCache } from '../setup.js';
 import { logError } from '../logger.js';
 import { errorCard, okCard } from '../ui/embeds.js';
+// v1.16.0: the four ping buttons of /roles.
+import { TOGGLE_PREFIX, toggleRoleButton } from '../commands/roles.js';
 import { MessageFlags } from 'discord.js';
 
 const HELP_BUTTON = 'help:open';
@@ -24,6 +26,9 @@ export async function handleButton(interaction, { store }) {
     if (id.startsWith(PING_ROLE_BUTTON)) {
       await togglePingRole(interaction, { store, lang });
       return true;
+    }
+    if (id.startsWith(TOGGLE_PREFIX)) {
+      return await toggleRoleButton(interaction, { lang });
     }
     return false;
   } catch (error) {
