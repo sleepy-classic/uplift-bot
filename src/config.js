@@ -9,6 +9,9 @@ export const DEFAULT_SITE_URL = 'https://uplift-nro00c.freebuff.site';
 export const DEFAULT_STATS_URL = 'https://lwxtgbleoysggleccprd.supabase.co/functions/v1/upl-stats';
 // v1.11.0: the bot-only function that links a member to a site account.
 export const DEFAULT_LINK_URL = 'https://lwxtgbleoysggleccprd.supabase.co/functions/v1/upl-link';
+// v1.15.0: the two public functions behind /build and /upgrade. UPLIFT_SITE_URL
+// overrides this base.
+export const DEFAULT_FUNCTIONS_URL = 'https://lwxtgbleoysggleccprd.supabase.co/functions/v1';
 
 function bool(value, fallback = false) {
   if (value === undefined || value === null || value === '') return fallback;
@@ -68,6 +71,10 @@ export function readConfig(env = process.env, { strict = false } = {}) {
     // v1.11.0: the account link API. The key stays in the environment only.
     uplUrl: ((env.UPLIFT_LINK_URL ?? '').trim() || DEFAULT_LINK_URL).replace(/\/+$/, ''),
     uplBotKey: String(env.UPL_BOT_KEY ?? '').trim(),
+    // v1.15.0: the public functions of the site. The anon key is the same one the
+    // stats function reads, and it is never logged.
+    siteBase: ((env.UPLIFT_SITE_URL ?? '').trim() || DEFAULT_FUNCTIONS_URL).replace(/\/+$/, ''),
+    siteKey: String(env.UPLIFT_STATS_KEY ?? env.SUPABASE_ANON_KEY ?? '').trim(),
     // Optional: a user id that may always run /server-reset, next to the server
     // owner and the administrators.
     botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),
@@ -87,9 +94,7 @@ export function assertConfig(cfg = config) {
     );
   }
   if (cfg.token.split('.').length !== 3) {
-    throw new Error(
-      'DISCORD_TOKEN does not look like a bot token (three parts, separated by dots). Copy it again from the Developer Portal.',
-    );
+    throw new Error('DISCORD_TOKEN does not look like a bot token (three parts, separated by dots). Copy it again from the Developer Portal.');
   }
   return cfg;
 }
