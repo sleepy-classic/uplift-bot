@@ -1,12 +1,16 @@
-// Welcomes new members in #welcome and gives them the Member role.
+// v1.16.0: a new member gets the Member role and the welcome panel by DM.
+// The panel in #start-here is the standing copy the setup keeps in step, so a
+// join never posts a second one in the room.
 
-import { findChannel, findRole } from '../setup.js';
-import { welcomeCard } from '../ui/embeds.js';
+import { findRole } from '../setup.js';
 import { logError } from '../logger.js';
+import { sendWelcomePanel } from './welcome.js';
 
 export async function onMemberAdd(member, { store }) {
   if (!member?.guild) return;
   const guild = member.guild;
+  // A bot gets neither a role nor a welcome.
+  if (member.user?.bot) return;
   const lang = store.language(guild.id);
 
   const memberRole = findRole(guild, 'Member');
@@ -16,14 +20,6 @@ export async function onMemberAdd(member, { store }) {
     });
   }
 
-  const channel = await findChannel(guild, 'welcome');
-  if (!channel) return;
-
-  await channel
-    .send({
-      content: `<@${member.id}>`,
-      embeds: [welcomeCard(lang, member)],
-      allowedMentions: { users: [member.id] },
-    })
-    .catch((error) => logError('welcome post', error));
+  // A closed DM is skipped quietly: no error line and no log noise.
+  await sendWelcomePanel(member, { lang });
 }
