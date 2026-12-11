@@ -1,0 +1,112 @@
+diff --git a/src/features/tickets.js b/src/features/tickets.js
+index 9169fce..1944aef 100644
+--- a/src/features/tickets.js
++++ b/src/features/tickets.js
+@@ -13,4 +13,5 @@ import { card, errorCard, okCard, ticketCard } from '../ui/embeds.js';
+ import { dangerButton, row } from '../ui/components.js';
+-import { mono } from '../ui/theme.js';
++import { S, mono } from '../ui/theme.js';
+ import { page, replyPanel } from '../ui/panel.js';
++import { pictureFile } from './ask-picture.js';
+ 
+@@ -33,3 +34,3 @@ export function isTicketChannel(channel) {
+ 
+-export async function openTicket(interaction, { lang, store = null, transcript = '' }) {
++export async function openTicket(interaction, { lang, store = null, transcript = '', picture = null }) {
+   store?.ticketOpened?.(interaction.guildId);
+@@ -103,9 +104,13 @@ export async function openTicket(interaction, { lang, store = null, transcript =
+     // A handover from the assistant brings the conversation with it.
+-    if (transcript) {
++    // v1.23.0: and the picture, so staff see what the member saw.
++    if (transcript || picture) {
++      const copy = pictureFile(picture);
++      const content = transcript
++        ? [t(lang, 'assistant.transcript'), copy ? S.dot : '', copy ? t(lang, 'ask.picture.attached') : ''].filter(Boolean).join(' ')
++        : t(lang, 'ask.picture.attached');
++      const files = [];
++      if (transcript) files.push({ attachment: Buffer.from(String(transcript), 'utf8'), name: `${name}-conversation.txt` });
++      if (copy) files.push(copy);
+       await channel
+-        .send({
+-          content: t(lang, 'assistant.transcript'),
+-          files: [{ attachment: Buffer.from(String(transcript), 'utf8'), name: `${name}-conversation.txt` }],
+-          allowedMentions: { parse: [] },
+-        })
++        .send({ content, files, allowedMentions: { parse: [] } })
+         .catch((error) => logError('ticket transcript', error));
+diff --git a/src/features/ui-router.js b/src/features/ui-router.js
+index b8a24f4..59f5811 100644
+--- a/src/features/ui-router.js
++++ b/src/features/ui-router.js
+@@ -481,2 +481,3 @@ async function assistantHuman(interaction, { lang, store, id }) {
+   let transcript = '';
++  let picture = null;
+ 
+@@ -489,3 +490,6 @@ async function assistantHuman(interaction, { lang, store, id }) {
+   } else if (target) {
+-    transcript = getPage(target)?.data?.transcript ?? '';
++    const data = getPage(target)?.data ?? {};
++    transcript = data.transcript ?? '';
++    // v1.23.0: the picture rides along to the ticket, and nowhere else.
++    picture = data.picture ?? null;
+   }
+@@ -499,3 +503,3 @@ async function assistantHuman(interaction, { lang, store, id }) {
+ 
+-  const sent = await openTicket(interaction, { lang, store, transcript });
++  const sent = await openTicket(interaction, { lang, store, transcript, picture });
+   store?.assistantHandover?.(interaction.guildId);
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index d611b79..276f4cd 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -23,2 +23,3 @@ import part20 from './de.part20.js';
+ import part21 from './de.part21.js';
++import part22 from './de.part22.js';
+ 
+@@ -36,3 +37,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/de.part22.js b/src/i18n/de.part22.js
+new file mode 100644
+index 0000000..2c5ed56
+--- /dev/null
++++ b/src/i18n/de.part22.js
+@@ -0,0 +1,23 @@
++// German texts, part 22 (v1.23.0): ein Bild zur Frage.
++export default {
++  ask: {
++    picture: {
++      reject: 'Ein Bild, höchstens 8 MB, und nur png, jpg oder webp. Es wurde nichts gesendet.',
++      failed: 'Ich konnte das Bild nicht lesen. Versuch es mit einem kleineren.',
++      only: 'Ich kann ein Kundenbild ansehen und sagen, was darauf ist: eine Seite, Farben, Text oder ein kaputtes Layout. Einen Link im Bild kann ich nicht öffnen, eine Seite daraus nicht bewerten und das Bild nicht behalten. Was willst du dazu wissen?',
++      attached: 'Bild angehängt',
++    },
++  },
++  release: {
++    items: {
++      v1230: {
++        l1: '`/ask` nimmt ein Bild: png, jpg oder webp, höchstens 8 MB. Der Bot liest zuerst Größe und Typ und sagt in einer Zeile, was erlaubt ist.',
++        l2: 'Mit einem Bild antwortet der Bot zu den Worten und zum Bild zusammen. Ein Bild ohne Worte bekommt eine kurze Antwort und eine Frage.',
++        l3: 'Das Bild gilt für diese eine Antwort. Nichts schreibt es auf die Platte.',
++        l4: 'Die Karte im Ticket sagt "Bild angehängt" und trägt eine kleine Kopie, damit das Team sieht, was das Mitglied gesehen hat.',
++        l5: 'Der Prompt nennt das Bild "ein Kundenbild". Der Bot wiederholt keinen privaten Text aus einem Bild und nie eine Telefonnummer oder eine E-Mail-Adresse.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index e8b7aaf..ecd59f7 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -23,2 +23,3 @@ import part20 from './en.part20.js';
+ import part21 from './en.part21.js';
++import part22 from './en.part22.js';
+ 
+@@ -36,3 +37,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22].reduce(
+   (all, part) => merge(all, part),
