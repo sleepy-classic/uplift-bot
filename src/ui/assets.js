@@ -15,7 +15,7 @@ export const SUPPORT_FILE = path.join(ASSET_DIR, 'support.png');
 export const COMMANDS_FILE = path.join(ASSET_DIR, 'commands.png');
 export const SITES_FILE = path.join(ASSET_DIR, 'sites.png');
 export const PROFILE_FILE = path.join(ASSET_DIR, 'profile.png');
-// v1.25.0: the one header picture, 1200 x 300, gold glass on ink.
+// v1.26.0: the one header picture, 1200 x 300, gold glass on ink.
 export const HEADER_FILE = path.join(ASSET_DIR, 'header.png');
 
 // ------------------------------------------------------------------ PNG out

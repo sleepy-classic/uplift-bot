@@ -1,4 +1,4 @@
-// Piece 30 (v1.25.0): the ranked cards and the price card, with their buttons.
+// Piece 30 (v1.26.0): the ranked cards and the price card, with their buttons.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

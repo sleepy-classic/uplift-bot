@@ -129,7 +129,7 @@ async function demos(interaction, { lang }) {
   return interaction.reply({ embeds: [embed], components: [row(...buttons)] });
 }
 
-// v1.25.0: one big price line, the free promise, two buttons.
+// v1.26.0: one big price line, the free promise, two buttons.
 async function price(interaction, { lang }) {
   const embed = priceCard(lang, { extra: [{ name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') }] });
   return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });

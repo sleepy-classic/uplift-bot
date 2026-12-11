@@ -49,7 +49,7 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
       ),
     ],
   };
-  // v1.25.0: the header picture on top of the first help card.
+  // v1.26.0: the header picture on top of the first help card.
   const file = headerFile();
   if (file) {
     payload.embeds[0].setImage(`attachment://${file.name}`);
@@ -99,7 +99,7 @@ async function status(interaction, { lang, client, stats }) {
       { name: t(lang, 'status.memory'), value: mono(`${Math.round(memory / 1024 / 1024)} MB`), inline: true },
       { name: t(lang, 'common.note'), value: t(lang, 'status.note') },
     ],
-    // v1.25.0: the header picture, and the version in the footer.
+    // v1.26.0: the header picture, and the version in the footer.
     header: true,
   });
   const file = headerFile();
@@ -430,7 +430,7 @@ async function score(interaction, { lang }) {
   });
 }
 
-// v1.25.0: the free page. One big price line, the free promise, two buttons.
+// v1.26.0: the free page. One big price line, the free promise, two buttons.
 async function site(interaction, { lang }) {
   const embed = priceCard(lang, {
     free: true,

@@ -26,7 +26,7 @@ import {
 import { t } from '../i18n.js';
 import { HEADER_FILE } from './assets.js';
 
-// v1.25.0: the one header picture of the bot, drawn once and kept in the repo.
+// v1.26.0: the one header picture of the bot, drawn once and kept in the repo.
 export const HEADER_NAME = 'header.png';
 export const HEADER_REF = `attachment://${HEADER_NAME}`;
 
@@ -59,7 +59,7 @@ export function card(options = {}) {
     .setFooter({ text: FOOTER })
     .setTimestamp();
 
-  // v1.25.0: one shape for every reply. The bold headline, a thin rule of box
+  // v1.26.0: one shape for every reply. The bold headline, a thin rule of box
   // characters, then the content. The gold trim is the accent and the title mark.
   const line = divider(18);
   embed.setDescription(intro ? `${headline(intro)}\n${line}` : line);
@@ -373,12 +373,34 @@ export function welcomeCard(lang, member) {
   return embed;
 }
 
-export function ticketCard(lang, member) {
+// v1.26.0: a room opened from an answer starts with what was asked before.
+export function priorFields(lang, prior = null) {
+  if (!prior) return [];
+  const out = [];
+  if (prior.question) out.push(field(t(lang, 'ticket.priorQuestion'), String(prior.question).slice(0, 400)));
+  if (prior.answer) out.push(field(t(lang, 'ticket.priorAnswer'), String(prior.answer).slice(0, 700)));
+  const messages = (prior.messages ?? []).slice(-3);
+  if (messages.length > 0) {
+    out.push(
+      field(
+        t(lang, 'ticket.priorMessages'),
+        messages
+          .map((entry) => `${entry.role === 'assistant' ? t(lang, 'ticket.roleAssistant') : t(lang, 'ticket.roleMember')}: ${String(entry.text ?? '').slice(0, 180)}`)
+          .join('\n')
+          .slice(0, 900),
+      ),
+    );
+  }
+  return out;
+}
+
+export function ticketCard(lang, member, prior = null) {
   return card({
     lang,
     title: t(lang, 'ticket.cardTitle'),
     intro: t(lang, 'ticket.cardIntro', { user: member?.toString?.() ?? String(member ?? '') }),
     fields: [
+      ...priorFields(lang, prior),
       field(t(lang, 'ticket.fieldHow'), t(lang, 'ticket.cardHow')),
       field(t(lang, 'ticket.fieldClose'), t(lang, 'ticket.cardClose')),
     ],

@@ -6,13 +6,13 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.25.0';
+export const VERSION = '1.26.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
   ink: 0x0b0b0c,
   cream: 0xf4f2ee,
-  // v1.25.0: the site's gold glass. The page ground is ink, so the gold is light.
+  // v1.26.0: the site's gold glass. The page ground is ink, so the gold is light.
   gold: 0xe6d6b8,
   warm: 0x82622a,
   red: 0xb04a3f,
@@ -69,7 +69,7 @@ export function header(text) {
   return `## ${S.mark} ${String(text ?? '').trim()}`.slice(0, 100);
 }
 
-// v1.25.0: the one shape of every reply. A gold-trimmed title line, one bold
+// v1.26.0: the one shape of every reply. A gold-trimmed title line, one bold
 // headline, a thin rule of box characters, the content, the footer.
 export function headline(text) {
   return `**${String(text ?? '').trim()}**`.slice(0, 950);

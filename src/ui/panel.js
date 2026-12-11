@@ -40,7 +40,7 @@ export const PICTURES = {
   commands: { file: COMMANDS_FILE, name: 'commands.png', ref: 'attachment://commands.png' },
   sites: { file: SITES_FILE, name: 'sites.png', ref: 'attachment://sites.png' },
   profile: { file: PROFILE_FILE, name: 'profile.png', ref: 'attachment://profile.png' },
-  // v1.25.0: the one header picture, gold glass on ink, 1200 x 300.
+  // v1.26.0: the one header picture, gold glass on ink, 1200 x 300.
   header: { file: HEADER_FILE, name: 'header.png', ref: 'attachment://header.png' },
   // v1.12.0: the three badge chips, 64 px and under 40 KB each.
   badge1: { file: BADGE_FILES.badge1, name: 'badge1.png', ref: 'attachment://badge1.png' },

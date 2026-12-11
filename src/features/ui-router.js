@@ -22,6 +22,8 @@ import {
   TICKET_REASON_MODAL,
 } from './tickets.js';
 import { openAssistantThread } from './assistant.js';
+// v1.26.0: the ticket of an answer, with the question and the answer inside.
+import { openAnswerTicket } from '../commands/assistant.js';
 import { isConfirmWord, performReset, resetPlanSpec, resetReportSpec, resetThrottle, resetWordModal, RESET_WORD_MODAL } from './server-reset.js';
 import { mayReset, resetNoticeSpec } from '../commands/reset.js';
 import { buildResetPlan } from './server-reset.js';
@@ -117,8 +119,14 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       return true;
     }
     // v1.19.0: the small vote row under an answer, and its door to a human.
+    // v1.26.0: "Not quite" opens the ticket with the question and the answer.
     if (id.startsWith('vote:')) {
-      await handleVote(interaction, { store, lang, openHuman });
+      await handleVote(interaction, { store, lang, openTicket: openAnswerTicket });
+      return true;
+    }
+    // v1.26.0: one button per line in /unanswered, staff only.
+    if (id.startsWith('unanswered:ticket:')) {
+      await unansweredTicket(interaction, { lang, store, id });
       return true;
     }
     if (id === 'support:assistant') {
@@ -504,6 +512,24 @@ async function assistantHuman(interaction, { lang, store, id }) {
   const sent = await openTicket(interaction, { lang, store, transcript, picture });
   store?.assistantHandover?.(interaction.guildId);
   return sent;
+}
+
+// ----------------------------------------------------------- v1.26.0 unanswered
+
+async function unansweredTicket(interaction, { lang, store, id }) {
+  if (!isStaff(interaction.member)) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+  }
+  const answerId = String(id).split(':')[2] ?? '';
+  const entry = store.answerEntry?.(interaction.guildId, answerId) ?? null;
+  if (!entry) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+  }
+  const owner = await interaction.guild?.members?.fetch?.(entry.userId).catch(() => null);
+  if (!owner) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+  }
+  return openAnswerTicket(interaction, { lang, store, answerId, owner });
 }
 
 // ------------------------------------------------------------- v1.6.0 handlers

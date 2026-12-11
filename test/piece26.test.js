@@ -1,4 +1,4 @@
-// Piece 26 (v1.25.0): the picture goes to the model once, and the ticket keeps
+// Piece 26 (v1.26.0): the picture goes to the model once, and the ticket keeps
 // a small copy with the words "Picture attached".
 import test from 'node:test';
 import assert from 'node:assert/strict';

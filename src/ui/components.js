@@ -33,7 +33,7 @@ export function linkButton(label, url) {
   return new ButtonBuilder().setLabel(String(label).slice(0, 80)).setStyle(ButtonStyle.Link).setURL(url);
 }
 
-// v1.25.0: the four site links of a card. Two per row, never more than five
+// v1.26.0: the four site links of a card. Two per row, never more than five
 // buttons, and the site's own anchors carry the words.
 export const SITE_ANCHORS = { check: '/#check', demo: '/#examples', free: '/#check', code: '/#price' };
 

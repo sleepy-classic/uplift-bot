@@ -32,10 +32,13 @@ export function isTicketChannel(channel) {
   return typeof channel?.name === 'string' && channel.name.startsWith(PREFIX);
 }
 
-export async function openTicket(interaction, { lang, store = null, transcript = '', picture = null }) {
+// v1.26.0: `prior` carries the question, the answer and the three last messages
+// of the person the room is for. `owner` lets staff open a room for a member.
+export async function openTicket(interaction, { lang, store = null, transcript = '', picture = null, prior = null, owner = null }) {
   store?.ticketOpened?.(interaction.guildId);
   const guild = interaction.guild;
-  const name = ticketName(interaction.user);
+  const who = owner ?? interaction.user;
+  const name = ticketName(who);
   const existing = [...(guild.channels?.cache?.values?.() ?? [])].find((channel) => channel.name === name);
   if (existing) {
     return interaction.reply({
@@ -50,7 +53,7 @@ export async function openTicket(interaction, { lang, store = null, transcript =
     const overwrites = [
       { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
       {
-        id: interaction.user.id,
+        id: who.id,
         allow: [
           PermissionFlagsBits.ViewChannel,
           PermissionFlagsBits.SendMessages,
@@ -85,17 +88,17 @@ export async function openTicket(interaction, { lang, store = null, transcript =
       name,
       type: ChannelType.GuildText,
       parent: staff?.id,
-      topic: t(lang, 'ticket.cardIntro', { user: interaction.user.tag }),
+      topic: t(lang, 'ticket.cardIntro', { user: who.tag ?? who.username ?? who.id }),
       permissionOverwrites: overwrites,
-      reason: `Ticket from ${interaction.user.tag}`,
+      reason: `Ticket from ${who.tag ?? who.username ?? who.id}`,
     });
 
     // Remembered for the first answer time and the DM when it closes.
-    store?.ticketRoomOpened?.(guild.id, channel.id, interaction.user.id);
+    store?.ticketRoomOpened?.(guild.id, channel.id, who.id);
 
     await channel
       .send({
-        embeds: [ticketCard(lang, interaction.member)],
+        embeds: [ticketCard(lang, owner ?? interaction.member, prior)],
         components: [row(dangerButton(TICKET_CLOSE_ID, t(lang, 'ticket.button')))],
         allowedMentions: { parse: [] },
       })

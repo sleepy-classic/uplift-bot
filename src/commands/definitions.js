@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.25.0';
+export const VERSION = '1.26.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -472,6 +472,21 @@ export const builders = [
         .setDescriptionLocalizations({ de: 'Ein Bild: png, jpg oder webp, höchstens 8 MB. Optional.' })
         .setRequired(false),
     ),
+  // v1.26.0: the same knowledge file, quoted, with no model and no network.
+  base('answer', 'Searches the knowledge file and quotes the closest pages. No AI.', 'Durchsucht die Wissensdatei und zitiert die nächsten Seiten. Ohne KI.').addStringOption((option) =>
+    option
+      .setName('words')
+      .setDescription('A few words: price, wall, demo, AI chat, ticket.')
+      .setDescriptionLocalizations({ de: 'Ein paar Worte: Preis, Wand, Demo, KI-Chat, Ticket.' })
+      .setRequired(true)
+      .setMaxLength(200),
+  ),
+  base(
+    'unanswered',
+    'The last answers that did not help, newest first. Staff only.',
+    'Die letzten Antworten, die nicht halfen, neueste zuerst. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
   base(
     'assistant-stats',
     'Questions, answers and handovers from today. Staff only.',
@@ -684,6 +699,7 @@ export const SECTIONS = [
     commands: [
       'support',
       'ask',
+      'answer',
       'profile',
       'ping',
       'status',
@@ -769,6 +785,7 @@ export const SECTIONS = [
       'setup-check',
       'support-stats',
       'ticket-stats',
+      'unanswered',
       'assistant-stats',
       'milestone',
       'site-of-the-week',

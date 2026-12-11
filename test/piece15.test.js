@@ -334,7 +334,7 @@ test('the card shows the numbers it knows, and the newest site with a link', () 
 });
 
 test('the command count stays 81', () => {
-  assert.equal(COMMAND_NAMES.length, 81);
+  assert.equal(COMMAND_NAMES.length, 83);
   assert.ok(COMMAND_NAMES.includes('roles'));
   for (const lang of LANGS) {
     assert.notEqual(t(lang, 'welcomePanel.help'), 'welcomePanel.help');

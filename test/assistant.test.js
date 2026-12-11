@@ -108,7 +108,7 @@ test('the knowledge file holds every fact the assistant needs', () => {
   assert.ok(text.includes(SITE_URL));
 });
 
-test('without a key the assistant answers from its notes, in the member\'s language', async () => {
+test('without a key the assistant answers from the knowledge file, in the member\'s language', async () => {
   const german = await askAssistant({ question: 'Wie viel kostet das?', env: {}, store: null });
   assert.equal(german.ok, true);
   assert.equal(german.lang, 'de');
@@ -125,7 +125,14 @@ test('without a key the assistant answers from its notes, in the member\'s langu
   assert.match(styles.text, /Quiet/);
 
   const demos = await askAssistant({ question: 'Can I see an example?', env: {}, store: null });
-  assert.match(demos.text, /Bäckerei Sommer/);
+  assert.match(demos.text, /Sommer/);
+
+  // v1.26.0: a question outside the file gets one plain line, never a number.
+  const unknown = await askAssistant({ question: 'Do you offer refunds?', env: {}, store: null });
+  assert.equal(unknown.ok, true);
+  assert.equal(unknown.source, 'unknown');
+  assert.match(unknown.text, /not in what I know/);
+  assert.doesNotMatch(unknown.text, /\d/);
 
   // A written answer never touches the network.
   const offline = await askAssistant({
@@ -371,16 +378,19 @@ test('the panels keep the house look in both languages', () => {
 
 test('the written answers stay short and always give one next step', () => {
   for (const lang of LANGS) {
-    for (const question of ['price', 'styles', 'demos', 'score', 'waitlist', 'human', 'site']) {
+    for (const question of ['price', 'styles', 'demos', 'score', 'wall', 'build', 'ai chat', 'ticket']) {
       const answer = fallbackAnswer(lang, question);
       assert.ok(answer.length > 40 && answer.length <= MAX_ANSWER, `${lang}/${question}: ${answer.length} characters`);
-      assert.notEqual(t(lang, `assistant.fallback.${question}`, { price: 'x', count: '7', names: 'a', demos: 'b', site: 'c' }), `assistant.fallback.${question}`);
       assert.match(
         answer,
-        /\/score|\/theme|\/support|\/audit|Next step|Nächster Schritt|Talk to a human|Menschen/,
+        /\/score|\/theme|\/demos|\/support|\/audit|\/ticket|Next step|Nächster Schritt/,
         `${lang}/${question}: no next step`,
       );
     }
+    // Outside the file the answer says so and offers a person.
+    const unknown = fallbackAnswer(lang, 'Do you offer refunds?');
+    assert.match(unknown, lang === 'de' ? /rate ich nicht/ : /will not guess/);
+    assert.match(unknown, lang === 'de' ? /Ticket/ : /ticket/);
   }
   assert.equal(cleanAnswer('## Title\n\n**bold** text'), 'Title\n\nbold text');
 });

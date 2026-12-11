@@ -1,4 +1,4 @@
-// v1.25.0: the one header picture of the bot. Gold glass on ink, 1200 x 300,
+// v1.26.0: the one header picture of the bot. Gold glass on ink, 1200 x 300,
 // drawn once by the same code as the other pictures, then kept in the repo.
 // No sign and no letter: the material carries the look.
 

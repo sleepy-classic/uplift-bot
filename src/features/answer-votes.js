@@ -14,12 +14,17 @@ import { VOTE_NO, VOTE_YES, recordVote, VOTE_HUMAN } from './vote-store.js';
 export { META_KEY, recordAnswer, recordVote, voteStats, weekKey } from './vote-store.js';
 
 // ------------------------------------------------------------- the vote row
+// v1.26.0: two buttons on every answer. A person comes after "Not quite".
 export function voteRow(lang, answerId) {
   return buttonRow(
     quietButton(`vote:${VOTE_YES}:${answerId}`, t(lang, 'assistant.vote.yes')),
     quietButton(`vote:${VOTE_NO}:${answerId}`, t(lang, 'assistant.vote.no')),
-    quietButton(`vote:${VOTE_HUMAN}:${answerId}`, t(lang, 'assistant.vote.human')),
   );
+}
+
+// The door that opens after "Not quite": one tap, one ticket with the talk.
+export function voteTicketRow(lang, answerId) {
+  return buttonRow(quietButton(`vote:${VOTE_HUMAN}:${answerId}`, t(lang, 'assistant.vote.human')));
 }
 
 // The same answer card, with the vote row under its last page.
@@ -48,7 +53,7 @@ function isVoteRow(row) {
 }
 
 // The card after a vote: the same pages, the row gone, one short line added.
-export function thankSpec(spec, lang, result = {}) {
+export function thankSpec(spec, lang, result = {}, { ticket = false, answerId = '' } = {}) {
   const line = thanksLine(lang, result);
   const pages = (spec.pages ?? []).map((entry) => ({
     ...entry,
@@ -56,6 +61,11 @@ export function thankSpec(spec, lang, result = {}) {
     sections: [...(entry.sections ?? []), section(t(lang, 'assistant.vote.label'), line)],
   }));
   const buttons = (spec.buttons ?? []).filter((row) => !isVoteRow(row));
+  // "Not quite" offers a person at once: the question travels with the ticket.
+  if (ticket && answerId) {
+    if (pages.length > 0) pages[pages.length - 1].buttons = [...(pages[pages.length - 1].buttons ?? []), voteTicketRow(lang, answerId)];
+    else buttons.push(voteTicketRow(lang, answerId));
+  }
   return { ...spec, pages, buttons };
 }
 
@@ -84,12 +94,13 @@ export function resetAnswers() {
 
 // -------------------------------------------------------------- the handler
 // A vote updates the card in place. "Get a human" hands over to the ticket flow.
-export async function handleVote(interaction, { store = null, lang = 'en', openHuman = null, now = Date.now() } = {}) {
+export async function handleVote(interaction, { store = null, lang = 'en', openHuman = null, openTicket = null, now = Date.now() } = {}) {
   const parts = String(interaction.customId ?? '').split(':');
   const kind = parts[1];
   const answerId = parts[2] ?? '';
 
   if (kind === VOTE_HUMAN) {
+    if (openTicket) return openTicket(interaction, { lang, store, answerId });
     if (openHuman) return openHuman(interaction, { lang });
     return undefined;
   }
@@ -102,9 +113,11 @@ export async function handleVote(interaction, { store = null, lang = 'en', openH
     vote: kind,
     at: now,
   });
+  // The server keeps the line: /unanswered reads the "not quite" answers.
+  if (result.ok && result.vote === VOTE_NO) store?.noteNotQuite?.(interaction.guildId, answerId, { at: now });
   const spec = specOf(answerId);
   if (spec) {
-    const next = thankSpec(spec, lang, result);
+    const next = thankSpec(spec, lang, result, { ticket: result.vote === VOTE_NO, answerId });
     rememberAnswer(answerId, next);
     return interaction.update(buildPanelPayload(next, 0, null));
   }

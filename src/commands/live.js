@@ -115,7 +115,7 @@ async function wall(interaction, { lang, store, live }) {
   }
 
   if (view === 'top') {
-    // v1.25.0: the wall as a ranked card: place, name, the score bar, the number.
+    // v1.26.0: the wall as a ranked card: place, name, the score bar, the number.
     const best = wallTop(sites, 10);
     const embed = rankCard(lang, {
       title: t(lang, 'wall.topTitle'),

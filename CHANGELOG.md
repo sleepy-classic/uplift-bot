@@ -4,6 +4,17 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.26.0 — 2026-12-11
+
+- `/ask` answers only from a small local file of the site pages and the commands here, in `src/knowledge/`. No price, time, limit or promise from anywhere else.
+- A question the file cannot answer gets one plain line and a ticket button. The bot does not guess.
+- Every answer ends with two buttons: "That helped" and "Not quite". One tap, counted on the server. "Not quite" offers "Open a ticket".
+- A ticket opened from an answer carries what they asked before: the question, the answer and the three last messages.
+- `/unanswered` shows staff the ten newest "Not quite" questions, newest first, each with one button for the ticket.
+- `/answer <words>` quotes the closest pages of the same file and uses no AI.
+- New tests cover the grounding, the buttons and their counts, the handover card, the order of `/unanswered`, the `/answer` matches and both languages.
+- Two commands are new, so the count is 83.
+
 ## 1.25.0 — 2026-12-11
 
 - One look everywhere: gold `#E6D6B8` on ink, a gold-trimmed title, one bold headline, a thin rule of box characters and the footer with the version.

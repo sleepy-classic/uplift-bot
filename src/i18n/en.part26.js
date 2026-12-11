@@ -1,4 +1,4 @@
-// English texts, part 26 (v1.25.0): the one look, the four cards and its buttons.
+// English texts, part 26 (v1.26.0): the one look, the four cards and its buttons.
 export default {
   action: {
     check: 'Check my site',

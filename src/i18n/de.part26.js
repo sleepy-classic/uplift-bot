@@ -1,4 +1,4 @@
-// German texts, part 26 (v1.25.0): der eine Look, die vier Karten und ihre Buttons.
+// German texts, part 26 (v1.26.0): der eine Look, die vier Karten und ihre Buttons.
 export default {
   action: {
     check: 'Meine Seite prüfen',

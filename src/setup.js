@@ -199,7 +199,7 @@ export async function setupGuild(guild, options = {}) {
 
   // The pictures are drawn here if the checkout does not carry them yet.
   await safe('draw the pictures', async () => ensureAssets());
-  // v1.25.0: the header picture ships with the repo; this fills a gap only.
+  // v1.26.0: the header picture ships with the repo; this fills a gap only.
   await safe('draw the header picture', async () => ensureHeader());
 
   const everyoneId = guild.roles?.everyone?.id ?? guild.id;

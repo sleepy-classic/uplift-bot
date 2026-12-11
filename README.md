@@ -17,22 +17,24 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (81)
+## Commands (83)
 
 | Group | Commands |
 | --- | --- |
-| Start here | `/support` `/ask` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
+| Start here | `/support` `/ask` `/answer` `/profile` `/ping` `/status` `/stats` `/visits` `/link` `/my-sites` `/my-builds` `/unlink` `/rules` `/language` `/site` `/invite` `/docs` `/about` `/badges` |
 | Studio | `/score` `/audit` `/compare` `/build` `/upgrade` `/theme` `/colors` `/demos` `/price` `/links` `/faq` `/changelog` `/roadmap` |
 | Community | `/poll` `/serverinfo` `/userinfo` `/idea` `/ideas` `/suggest` `/report` `/rank` `/leaderboard` `/remind` `/ticket` `/close` `/wall` `/goal` `/hall-of-fame` `/guess` `/streak` `/style-vote` `/random` `/my-stats` `/subscribe` `/digest` `/welcome-preview` `/roles` `/apply` `/event` `/events` `/giveaway` `/feedback` |
-| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/assistant-stats` `/health` |
+| Staff | `/announce` `/kick` `/ban` `/timeout` `/warn` `/clean` `/slowmode` `/lock` `/unlock` `/note` `/permissions` `/milestone` `/site-of-the-week` `/server-reset` `/server-reset-cancel` `/setup-check` `/support-stats` `/ticket-stats` `/unanswered` `/assistant-stats` `/health` |
 
-`/help` is the 81st: it is registered and works, but no list shows it.
+`/help` is still a hidden alias: it is registered and works, but no list shows it.
 
 ## Score by DM
 
 There is no `/dm-score` command: the DM is the command. Send the bot a link in a private message and it answers with the score out of 100, the three best fixes and a button to the site. The same limit as `/ask` applies: ten scores per person per hour, three hundred per day. Anything that is not a link gets one polite line, and the bot does nothing else in a DM: no commands, no staff tools, no files. The path in `src/features/dm-score.js` never touches a guild, so it works with no server at all.
 
 ## Share tools
+
+`/answer` quotes the knowledge file your answers come from, and `/unanswered` shows staff the answers that did not help. Both are in the lists above.
 
 `/links` carries the three share tools as options, so the command count stays at 81:
 

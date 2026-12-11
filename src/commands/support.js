@@ -27,7 +27,7 @@ const E = MessageFlags.Ephemeral;
 export function supportSpec(lang) {
   return {
     lang,
-    // v1.25.0: the one header picture, full width on the first page.
+    // v1.26.0: the one header picture, full width on the first page.
     image: 'header',
     picture: 'big',
     footer: `${t(lang, 'support.responseTime')} ${S.dot} ${SITE.replace(/^https?:\/\//, '')}`,

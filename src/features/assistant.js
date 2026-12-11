@@ -13,6 +13,8 @@ import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
 import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
+// v1.26.0: every answer comes from this small file, never from a guess.
+import { knowledgeFor, linesOf, searchKnowledge, titleOf } from '../knowledge/search.js';
 
 // ---------------------------------------------------------------- the limits
 export const MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
@@ -112,7 +114,7 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { pi
     ...GUARDRAILS.map((rule, index) => `${index + 1}. ${rule}`),
     ...(picture ? ['', ...picturePrompt()] : []),
     '',
-    'WHAT YOU KNOW (the only source of facts)',
+    'WHAT YOU KNOW (the only source of facts, the pages that match this question)',
     knowledge,
     '',
     'HOW TO ANSWER',
@@ -120,6 +122,7 @@ export function buildSystemPrompt(lang = 'en', knowledge = knowledgeText(), { pi
     '- Warm and plain. Say "you" and "I". No corporate tone, no emoji.',
     '- Always end with one clear next step: /score with their link, /theme, /demos, /price, or the "Talk to a human" button.',
     '- If the member pastes a link, say what the score checks look at and that the check runs right here.',
+    '- Use only the facts above. Never add a price, a time, a limit or a promise that is not there. If a fact is missing, say in one line that you do not know it and offer the ticket button.',
   ].join('\n');
 }
 
@@ -128,6 +131,10 @@ function demoList(lang) {
   return FACTS.demos
     .map((demo) => `${demo.name}: ${SITE_URL}${demo.path}`)
     .join(lang === 'de' ? ' · ' : ' · ');
+}
+
+export function quoteForLine(entry, lang = 'en') {
+  return (lang === 'de' ? entry.de.quote : entry.quote).replace(/^"|"$/g, '');
 }
 
 export function knowledgeVars(lang = 'en') {
@@ -155,10 +162,34 @@ export function intentOf(text) {
   return found ? found.key : 'site';
 }
 
+// What we know about this question, or nothing. Two hits are needed, so a
+// stray word never pulls an answer out of the file.
+export function groundAnswer(question) {
+  const matches = searchKnowledge(question);
+  return { ok: matches.length > 0, matches, entry: matches[0]?.entry ?? null };
+}
+
+// The written answer: the lines of the matched page and a next step. When the
+// file has no page for the question, it says so in plain words.
+export function groundedAnswer(lang = 'en', text = '') {
+  const ground = groundAnswer(text);
+  if (!ground.ok) return { ok: false, matches: [], text: clamp(t(lang, 'ask.unknown'), MAX_ANSWER) };
+  const { entry } = ground;
+  const lines = linesOf(entry, lang).slice(0, 3);
+  return {
+    ok: true,
+    matches: ground.matches,
+    entry,
+    text: clamp(
+      [`${titleOf(entry, lang)} — ${quoteForLine(entry, lang)}`, ...lines, t(lang, 'ask.next', { site: SITE_URL })].join('\n'),
+      MAX_ANSWER,
+    ),
+  };
+}
+
 // The written answer. Used without a key, and when the model call fails.
 export function fallbackAnswer(lang = 'en', text = '') {
-  const key = intentOf(text);
-  return clamp(t(lang, `assistant.fallback.${key}`, knowledgeVars(lang)), MAX_ANSWER);
+  return groundedAnswer(lang, text).text;
 }
 
 // ------------------------------------------------------------ the handover
@@ -191,6 +222,7 @@ export async function callGemini({
   timeoutMs = TIMEOUT_MS,
   model = MODEL,
   picture = null,
+  knowledge = null,
 } = {}) {
   if (!key) throw new Error('assistant call failed: no key');
   const controller = new AbortController();
@@ -201,7 +233,7 @@ export async function callGemini({
       headers: { 'content-type': 'application/json', 'x-goog-api-key': String(key) },
       signal: controller.signal,
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledgeText(), { picture: Boolean(picture) }) }] },
+        system_instruction: { parts: [{ text: buildSystemPrompt(lang, knowledge || knowledgeText(), { picture: Boolean(picture) }) }] },
         contents: [
           ...history
             .slice(-HISTORY_LIMIT)
@@ -292,13 +324,39 @@ export async function askAssistant(options = {}) {
   const limit = takeLimit({ store, guildId, userId, now });
   if (!limit.ok) return { ok: false, reason: 'limit', limit: limit.reason, lang, text: limitText(lang, limit), source: 'written', handover: true, retryAfterMs: limit.retryAfterMs };
 
+  // v1.26.0: the search runs first. Nothing matches, nothing is invented.
+  const ground = groundedAnswer(lang, text);
+  // A picture is its own question: the model may describe it, and a missing
+  // page in the file is no reason to refuse. Words alone stay grounded.
+  if (!ground.ok && !picture) {
+    return {
+      ok: true,
+      lang,
+      source: 'unknown',
+      grounded: false,
+      matches: [],
+      text: ground.text,
+      elapsedMs: 0,
+      handover: true,
+    };
+  }
+
   const key = readKey(env);
   const started = Date.now();
   let source = 'written';
   let answer = '';
   if (key) {
     try {
-      const result = await callGemini({ question: text, history, lang, key, fetchImpl, timeoutMs, picture });
+      const result = await callGemini({
+        question: text,
+        history,
+        lang,
+        key,
+        fetchImpl,
+        timeoutMs,
+        picture,
+        knowledge: ground.ok ? knowledgeFor(ground.matches, lang) : null,
+      });
       answer = result.text;
       source = 'model';
     } catch (error) {
@@ -306,7 +364,7 @@ export async function askAssistant(options = {}) {
       logWarn(`assistant: model call failed (${safeReason(error)}), using the written answer`);
     }
   }
-  if (!answer) answer = fallbackAnswer(lang, text);
+  if (!answer) answer = ground.ok ? ground.text : t(lang, 'ask.unknown');
   const elapsedMs = Date.now() - started;
   store?.assistantAnswered?.(guildId, elapsedMs);
 
@@ -317,6 +375,8 @@ export async function askAssistant(options = {}) {
     text: clamp(cleanAnswer(answer), MAX_ANSWER),
     elapsedMs,
     keyed: Boolean(key),
+    grounded: ground.ok,
+    matches: ground.matches.map(({ entry }) => entry.id),
     handover: shouldOfferHuman({ text, answers }),
   };
 }

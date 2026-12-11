@@ -25,8 +25,12 @@ import {
   welcomeCard,
 } from '../src/ui/embeds.js';
 import { siteRows } from '../src/ui/components.js';
+// v1.26.0: an answer from the knowledge file, with its two buttons.
+import { voteRow, voteTicketRow } from '../src/features/answer-votes.js';
+import { groundedAnswer } from '../src/features/assistant.js';
+import { t } from '../src/i18n.js';
 import { SECTIONS } from '../src/commands/definitions.js';
-import { C, DESIGNS, FOOTER, hex } from '../src/ui/theme.js';
+import { C, DESIGNS, FOOTER, S, hex } from '../src/ui/theme.js';
 
 const OUT_DIR = path.join(process.cwd(), 'docs', 'preview');
 const HTML_FILE = path.join(OUT_DIR, 'uplift-bot-cards.html');
@@ -62,7 +66,32 @@ const groups = SECTIONS.map((section) => ({
 
 const member = { displayName: 'Nora', toString: () => '@Nora', user: { username: 'nora' } };
 
+const answer = groundedAnswer('en', 'What does it cost?');
+
+// The /ask card as the panel sends it: a marked title, one italic block, the footer.
+function panelCard(title, body) {
+  return {
+    toJSON: () => ({
+      color: C.gold,
+      title: `${S.mark} ${title}`,
+      description: `${S.slash} *${body}*`,
+      fields: [],
+      footer: { text: FOOTER },
+    }),
+  };
+}
+
 const cards = [
+  [
+    '/ask — an answer, and the two buttons under it',
+    panelCard(t('en', 'assistant.title'), answer.text),
+    [voteRow('en', 'a1')],
+  ],
+  [
+    '/ask — a question the file cannot answer',
+    panelCard(t('en', 'assistant.title'), groundedAnswer('en', 'Do you offer refunds?').text),
+    [voteRow('en', 'a2'), voteTicketRow('en', 'a2')],
+  ],
   ['/score — the check card, with the site buttons', scoreCard('en', broken), siteRows('en', ['demo', 'code'])],
   ['/compare — before and after', beforeAfterCard('en', { host: 'sommer.example', before: broken.score, after: 96 }), siteRows('en', ['check', 'demo'])],
   [

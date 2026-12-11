@@ -711,5 +711,64 @@ export function createStore({ dir = './data', memory = false } = {}) {
       save();
       return thread.answers;
     },
+
+    // ---------------------------------------------------- v1.26.0 the answers
+    // One line per answer: who asked, the question, the answer and whether it
+    // helped. /unanswered reads the "not quite" lines; a ticket copies one.
+    answerLog(guildId) {
+      const entry = guild(guildId);
+      entry.meta.answers ??= [];
+      return entry.meta.answers;
+    },
+    logAnswer(guildId, { id, userId, question, answer, lang = 'en', at = Date.now() }) {
+      const list = this.answerLog(guildId);
+      const record = {
+        id: String(id),
+        userId: String(userId ?? ''),
+        question: String(question ?? '').slice(0, 500),
+        answer: String(answer ?? '').slice(0, 900),
+        lang: lang === 'de' ? 'de' : 'en',
+        at: Number(at),
+        notQuite: false,
+      };
+      list.push(record);
+      // The last hundred answers are enough for a week of tickets.
+      if (list.length > 100) list.splice(0, list.length - 100);
+      save();
+      return record;
+    },
+    answerEntry(guildId, id) {
+      return this.answerLog(guildId).find((entry) => entry.id === String(id)) ?? null;
+    },
+    noteNotQuite(guildId, id, { at = Date.now() } = {}) {
+      const entry = this.answerEntry(guildId, id);
+      if (!entry) return null;
+      entry.notQuite = true;
+      entry.notQuiteAt = Number(at);
+      save();
+      return entry;
+    },
+    // Newest first, ten at most: what staff read in /unanswered.
+    unanswered(guildId, { limit = 10 } = {}) {
+      return this.answerLog(guildId)
+        .filter((entry) => entry.notQuite)
+        .sort((a, b) => Number(b.notQuiteAt ?? b.at) - Number(a.notQuiteAt ?? a.at))
+        .slice(0, limit);
+    },
+    // The three last messages of one member, so a ticket carries the talk.
+    talkOf(guildId, userId) {
+      const entry = guild(guildId);
+      entry.meta.talks ??= {};
+      return entry.meta.talks[String(userId)] ?? [];
+    },
+    pushTalk(guildId, userId, { role = 'user', text = '', at = Date.now() }) {
+      const entry = guild(guildId);
+      entry.meta.talks ??= {};
+      const list = entry.meta.talks[String(userId)] ?? [];
+      list.push({ role: role === 'assistant' ? 'assistant' : 'user', text: String(text ?? '').slice(0, 400), at: Number(at) });
+      entry.meta.talks[String(userId)] = list.slice(-3);
+      save();
+      return entry.meta.talks[String(userId)];
+    },
   };
 }

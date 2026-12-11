@@ -162,7 +162,7 @@ export function profileSpec(
 
 export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10, myId = null }) {
   const pages = [];
-  // v1.25.0: every place carries the score bar, and the own place is marked.
+  // v1.26.0: every place carries the score bar, and the own place is marked.
   const best = Math.max(1, Number(entries[0]?.xp ?? 1));
   for (let index = 0; index < entries.length; index += perPage) {
     const chunk = entries.slice(index, index + perPage);
