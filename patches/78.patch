@@ -1,0 +1,106 @@
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index ecafa9c..e41361e 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -27,2 +27,3 @@ import part24 from './de.part24.js';
+ import part25 from './de.part25.js';
++import part26 from './de.part26.js';
+ 
+@@ -40,3 +41,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/de.part26.js b/src/i18n/de.part26.js
+new file mode 100644
+index 0000000..e581140
+--- /dev/null
++++ b/src/i18n/de.part26.js
+@@ -0,0 +1,34 @@
++// German texts, part 26 (v1.25.0): der eine Look, die vier Karten und ihre Buttons.
++export default {
++  action: {
++    check: 'Meine Seite prüfen',
++    demo: 'Demo ansehen',
++    free: 'Kostenlos testen',
++    code: 'Code holen',
++  },
++  card: {
++    score: 'Note',
++    threeFixes: 'Die drei größten Korrekturen',
++    before: 'Vorher',
++    after: 'Nach den drei Korrekturen',
++    rankList: 'Die Liste',
++    rankNote: 'Dein eigener Platz trägt das Zeichen ▸.',
++    priceField: 'Preis',
++    pricePaid: '29 €',
++    priceFree: '0 €',
++    promise: 'Das Gratis-Versprechen',
++    freePromise: 'Kostenlos ansehen: der ganze Check, alle vier Designs und die drei Demos. 29 € zahlst du erst, wenn du den Code behältst.',
++  },
++  release: {
++    items: {
++      v1250: {
++        l1: 'Ein Look überall: Gold #E6D6B8 auf Tinte, ein goldener Titelstrich, eine fette Zeile, eine dünne Linie und die Fußzeile mit der Version.',
++        l2: 'Vier echte Karten: die Check-Karte mit dem Balken aus zehn Blöcken und den drei größten Korrekturen, die Karte vorher und nachher, Wand und Rangliste als geordnete Listen, Preis und Gratis-Seite.',
++        l3: 'Jede Karte mit einer Aktion trägt die Buttons der Website: Seite prüfen, Demo ansehen, kostenlos testen, Code holen. Zwei pro Zeile, nie mehr als fünf.',
++        l4: 'Ein Header-Bild, Goldglas auf Tinte, 1200 x 300 und unter 120 KB. Es steht auf `/support`, `/status` und im Hilfe-Panel.',
++        l5: 'Jede Antwort behält eine Form, auf Englisch und auf Deutsch, ohne Emoji-Flut und ohne Textwand. Die Panels bleiben auf dem Handy lesbar.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index a405329..2ee45a3 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -27,2 +27,3 @@ import part24 from './en.part24.js';
+ import part25 from './en.part25.js';
++import part26 from './en.part26.js';
+ 
+@@ -40,3 +41,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/en.part26.js b/src/i18n/en.part26.js
+new file mode 100644
+index 0000000..0db3999
+--- /dev/null
++++ b/src/i18n/en.part26.js
+@@ -0,0 +1,34 @@
++// English texts, part 26 (v1.25.0): the one look, the four cards and its buttons.
++export default {
++  action: {
++    check: 'Check my site',
++    demo: 'See the demo',
++    free: 'Try it free',
++    code: 'Get the code',
++  },
++  card: {
++    score: 'Score',
++    threeFixes: 'The three biggest fixes',
++    before: 'Before',
++    after: 'After the three fixes',
++    rankList: 'The list',
++    rankNote: 'Your own place carries the ▸ mark.',
++    priceField: 'Price',
++    pricePaid: '29 €',
++    priceFree: '0 €',
++    promise: 'The free promise',
++    freePromise: 'Free to look: the whole check, all four designs and the three demos. You pay 29 € only when you keep the code.',
++  },
++  release: {
++    items: {
++      v1250: {
++        l1: 'One look everywhere: gold #E6D6B8 on ink, a gold-trimmed title, one bold headline, a thin rule and the footer with the version.',
++        l2: 'Four real cards: the check card with the ten-block bar and the three biggest fixes, the before-and-after card, the wall and the leaderboard as ranked lists, the price and the free page.',
++        l3: 'Every card with an action carries the site buttons: check my site, see the demo, try it free, get the code. Two per row, never more than five.',
++        l4: 'One header picture, gold glass on ink, 1200 x 300 and under 120 KB. It sits on `/support`, `/status` and the help panel.',
++        l5: 'Every reply keeps one shape, in English and in German, with no emoji and no wall of text. The panels stay readable on a phone.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
