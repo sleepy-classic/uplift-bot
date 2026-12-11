@@ -1,0 +1,30 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 972f95b..606519c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,2 +6,11 @@ bot follows.
+ 
++## 1.27.0 — 2026-12-11
++
++- At boot the bot reads the real site pages once, with a 2 s timeout per page and 3 s in total, and answers from those words.
++- A page that answers replaces the built-in copy and is marked `live`. A 404, a slow page or no network keeps the built-in copy and leaves a note.
++- `/knowledge` (staff) reads the site again without a restart and shows each page's source, size and the last good read.
++- The last good copy waits in `DATA_DIR/knowledge.json` and is used first at the next boot.
++- `/start` is the front door: one gold card, the name, one line and rows of two buttons to the site, the wall, help and tickets.
++- `/help` matches the code, group by group, one line per command. Two commands are new, so the count is 85.
++
+ ## 1.26.0 — 2026-12-11
+diff --git a/DEPLOY.md b/DEPLOY.md
+index fdd1a08..b45de71 100644
+--- a/DEPLOY.md
++++ b/DEPLOY.md
+@@ -62,3 +62,3 @@ npm start
+ 
+-The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from `src/knowledge.js`, so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
++The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from the site words in `src/knowledge/` (`DATA_DIR/knowledge.json` holds the last good read), so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
+ 
+@@ -138,3 +138,3 @@ Fly.io has a Free plan with $5 of usage per month (card needed). A `shared-cpu-1
+ 4. Try `/score https://uplift-nro00c.freebuff.site` and `/status`.
+-5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the written notes in `src/knowledge.js`.
++5. Press **Ask the assistant** in `#support`, or run `/ask question:what does it cost`, and check the answer. With `GEMINI_API_KEY` set the answer comes from the model; without it, from the site words in `src/knowledge/`. Run `/knowledge` to see where each page came from.
+ 6. Send the bot a link in a private message (no `/dm-score` command exists: the DM is the command). It answers with the score and the three best fixes, ten times per person per hour. Nothing else happens in a DM.
