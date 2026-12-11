@@ -1,0 +1,105 @@
+diff --git a/src/index.js b/src/index.js
+index 3b92333..58a46d3 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -41,2 +41,7 @@ import { handleAssistantMessage, isAssistantThread } from './features/assistant.
+ import { loadKnowledge } from './knowledge/live.js';
++// v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
++import { initAnswers } from './features/learn.js';
++import { offerLearnSave } from './features/learn-offer.js';
++import { carePass } from './features/ticket-care.js';
++import { runRecapCheck } from './features/recap.js';
+ import { isStaff } from './guards.js';
+@@ -168,2 +173,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+     setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
++
++    // v1.28.0: every 30 minutes, the quiet tickets and the Monday recap.
++    const careTick = async () => {
++      for (const guild of readyClient.guilds.cache.values()) {
++        const lang = store.language(guild.id);
++        await carePass({ guild, store, lang });
++        await runRecapCheck({ guild, store, lang, log });
++      }
++    };
++    careTick().catch((error) => logError('ticket care', error));
++    setInterval(() => careTick().catch((error) => logError('ticket care', error)), 30 * 60 * 1000).unref?.();
+   });
+@@ -245,5 +261,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
+       if (message.member) awardXp(store, message.guild.id, message.author.id);
+-      // The first staff answer sets the ticket answer time once.
+-      if (message.member && isTicketChannel(message.channel) && isStaff(message.member)) {
+-        store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
++      // v1.28.0: a message in a ticket room resets its quiet clock. A staff
++      // reply gets the three buttons that save it as an answer.
++      if (message.member && isTicketChannel(message.channel)) {
++        store.ticketTouch?.(message.guild.id, message.channel.id, message.createdTimestamp || Date.now());
++        if (isStaff(message.member)) {
++          store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
++          await offerLearnSave(message, {
++            lang: store.language(message.guild.id),
++            staffName: message.member.displayName || message.author.username,
++          });
++        }
+       }
+@@ -462,2 +486,10 @@ export async function main() {
+ 
++  // v1.28.0: the facts the team saved, read at boot like the site copy.
++  try {
++    const saved = initAnswers(config.dataDir);
++    log(`Answers: ${saved} saved by the team.`);
++  } catch (error) {
++    logError('answers', error);
++  }
++
+   const client = attachHandlers(createClient(), store, stats, manifest, live);
+diff --git a/src/knowledge/live.js b/src/knowledge/live.js
+index 964aa74..c4daf15 100644
+--- a/src/knowledge/live.js
++++ b/src/knowledge/live.js
+@@ -52,2 +52,8 @@ export function knowledgeReport() {
+ 
++// v1.28.0: the last read, so /recap can name the pages that failed.
++let last = { at: 0, failed: [] };
++export function lastRead() {
++  return last;
++}
++
+ // At boot: the copy on disk first, then one read of the site. Never throws.
+@@ -73,2 +79,4 @@ export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl
+   const report = knowledgeReport();
++  const failed = fresh.results.filter((row) => !row.ok).map((row) => `${row.id}: ${row.reason}`);
++  last = { at: fresh.at || cached?.at || 0, failed };
+   return {
+@@ -79,3 +87,3 @@ export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl
+     builtin: report.filter((entry) => entry.source === 'builtin').length,
+-    failed: fresh.results.filter((row) => !row.ok).map((row) => `${row.id}: ${row.reason}`),
++    failed,
+     results: fresh.results,
+diff --git a/src/store.js b/src/store.js
+index 7867f10..21211eb 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -174,2 +174,4 @@ export function createStore({ dir = './data', memory = false } = {}) {
+       entry.opened += 1;
++      // v1.28.0: the week keeps its openings, so /recap can count them.
++      entry.openedWeek = [...(entry.openedWeek ?? []), Date.now()].filter((at) => Date.now() - at < 7 * 86_400_000);
+       save();
+@@ -222,2 +224,18 @@ export function createStore({ dir = './data', memory = false } = {}) {
+     },
++    // v1.28.0: a message in the room resets the quiet clock.
++    ticketTouch(guildId, channelId, at = Date.now()) {
++      const room = guild(guildId).ticketRooms[String(channelId)];
++      if (!room) return null;
++      room.lastAt = Number(at);
++      save();
++      return room;
++    },
++    // The one calm line after seven quiet days goes out once.
++    ticketNudged(guildId, channelId, at = Date.now()) {
++      const room = guild(guildId).ticketRooms[String(channelId)];
++      if (!room) return null;
++      room.nudged = Number(at);
++      save();
++      return room;
++    },
+ 

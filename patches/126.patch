@@ -1,0 +1,18 @@
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index 0a71dd1..b959089 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -8,3 +8,3 @@ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.27.0';
++export const VERSION = '1.28.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+diff --git a/test/assistant.test.js b/test/assistant.test.js
+index 3aa9c59..f37d411 100644
+--- a/test/assistant.test.js
++++ b/test/assistant.test.js
+@@ -129,3 +129,3 @@ test('without a key the assistant answers from the knowledge file, in the member
+ 
+-  // v1.27.0: a question outside the file gets one plain line, never a number.
++  // v1.28.0: a question outside the file gets one plain line, never a number.
+   const unknown = await askAssistant({ question: 'Do you offer refunds?', env: {}, store: null });
