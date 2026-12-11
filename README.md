@@ -17,7 +17,7 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (85)
+## Commands (87)
 
 | Group | Commands |
 | --- | --- |
@@ -49,6 +49,10 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
 The words live in `src/knowledge/`: `site.en.js` and `site.de.js` hold the built-in copy of every page, and `search.js` finds the pages a question is about. Edit those files, not the prompt.
 
 At boot the bot reads the real site pages once: `/`, `/ai/`, `/build/`, `/best`, `/wall`, `/for/`, `/numbers`, `/status` and `/support`. A page that answers replaces its built-in copy and is marked `live`. A 404, a page that takes longer than 2 s (3 s for the whole read) or no network at all keeps the built-in copy and leaves a note, so the bot always starts. `/knowledge` (staff) reads the site again without a restart and shows the source, the size and the time of the last good read. The last good copy waits in `DATA_DIR/knowledge.json` and is used first at the next boot.
+
+In a ticket room every staff reply gets three buttons: **Save as an answer**, **Save as FAQ** and **Never mind**. A saved fact keeps the question as the member asked it, the reply, the language, the staff name and the date, in `DATA_DIR/answers.json`, read at boot like the site copy. A later question uses a saved fact first, and only when the words match well: three shared words, almost the whole saved question and most of the new one. A weak match uses no fact. `/answers` (staff) lists the facts, newest first, ten per page, each with a Remove button and a plain confirm. A fact saved as FAQ also appears in `/faq`. The rule is shown once, with the first fact: saved answers come from staff only, and a member can never teach the bot.
+
+Ticket care: a ticket with no message for 7 days gets one calm line, and after 14 quiet days it closes itself. A staff close picks one of four reasons (solved, no reply, made by hand, wrong place) and keeps it in the log. `/recap` (staff) shows the week in one card, and the bot posts the same card in `#staff-notes` on Monday at 09:00 Berlin.
 
 - **Key.** The bot reads `GEMINI_API_KEY` from the environment only, sends it in a header, never logs it and never puts it in an error. Without a key it still answers: every written answer comes from the same knowledge file.
 - **Limits.** Ten questions per member per hour, three hundred per day for the server, twelve seconds per call, five hundred tokens per answer, nine hundred characters per reply. The DM score uses the same counter, under the bucket `direct-message`.
@@ -114,6 +118,7 @@ The anon key reads public functions only. Put a volume on `DATA_DIR` to keep war
 | Weekly report for the team | `#staff-notes` | Every Sunday from 18:00 Berlin, once that day |
 | Roadmap copy | `DATA_DIR/roadmap.json` | At most once every ten minutes |
 | Site words | `DATA_DIR/knowledge.json` | At boot and on `/knowledge`, only after a good read |
+| Saved answers | `DATA_DIR/answers.json` | When staff saves a reply in a ticket |
 | Moderation and ticket log | `#mod-log` | On the action |
 
 The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.

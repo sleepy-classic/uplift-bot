@@ -1,4 +1,4 @@
-// Piece 32 (v1.27.0): two buttons, the counts, the ticket and /unanswered.
+// Piece 32 (v1.28.0): two buttons, the counts, the ticket and /unanswered.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -83,7 +83,7 @@ test('a ticket from an answer carries the question, the answer and three message
   assert.match(text(json), /29 €/);
   assert.match(text(json), /Member: What does it cost\?/);
   assert.match(text(json), /Uplift assistant: Free to look/);
-  assert.match(json.footer.text, /^Uplift · v1\.27\.0$/);
+  assert.match(json.footer.text, /^Uplift · v1\.28\.0$/);
 
   const german = priorFields('de', prior);
   assert.match(text(german), /Was vorher gefragt wurde/);

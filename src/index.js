@@ -39,6 +39,11 @@ import { handleFlow, startFlow } from './features/flow.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 // v1.27.0: one short read of the site at boot, and the copy on disk.
 import { loadKnowledge } from './knowledge/live.js';
+// v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
+import { initAnswers } from './features/learn.js';
+import { offerLearnSave } from './features/learn-offer.js';
+import { carePass } from './features/ticket-care.js';
+import { runRecapCheck } from './features/recap.js';
 import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
@@ -166,6 +171,17 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     }
 
     setInterval(() => sweepPages(), 10 * 60 * 1000).unref?.();
+
+    // v1.28.0: every 30 minutes, the quiet tickets and the Monday recap.
+    const careTick = async () => {
+      for (const guild of readyClient.guilds.cache.values()) {
+        const lang = store.language(guild.id);
+        await carePass({ guild, store, lang });
+        await runRecapCheck({ guild, store, lang, log });
+      }
+    };
+    careTick().catch((error) => logError('ticket care', error));
+    setInterval(() => careTick().catch((error) => logError('ticket care', error)), 30 * 60 * 1000).unref?.();
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
@@ -243,9 +259,17 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       }
       stats.message();
       if (message.member) awardXp(store, message.guild.id, message.author.id);
-      // The first staff answer sets the ticket answer time once.
-      if (message.member && isTicketChannel(message.channel) && isStaff(message.member)) {
-        store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
+      // v1.28.0: a message in a ticket room resets its quiet clock. A staff
+      // reply gets the three buttons that save it as an answer.
+      if (message.member && isTicketChannel(message.channel)) {
+        store.ticketTouch?.(message.guild.id, message.channel.id, message.createdTimestamp || Date.now());
+        if (isStaff(message.member)) {
+          store.ticketFirstAnswer(message.guild.id, message.channel.id, message.author.id);
+          await offerLearnSave(message, {
+            lang: store.language(message.guild.id),
+            staffName: message.member.displayName || message.author.username,
+          });
+        }
       }
       // An assistant thread answers in the same panel look, and skips automod:
       // the assistant never moderates.
@@ -458,6 +482,14 @@ export async function main() {
     if (knowledge.failed.length > 0) logWarn(`Knowledge: no answer from ${knowledge.failed.join(', ')}.`);
   } catch (error) {
     logError('knowledge', error);
+  }
+
+  // v1.28.0: the facts the team saved, read at boot like the site copy.
+  try {
+    const saved = initAnswers(config.dataDir);
+    log(`Answers: ${saved} saved by the team.`);
+  } catch (error) {
+    logError('answers', error);
   }
 
   const client = attachHandlers(createClient(), store, stats, manifest, live);

@@ -1,4 +1,4 @@
-// Piece 29 (v1.27.0): the header picture, the panels on a phone and /status.
+// Piece 29 (v1.28.0): the header picture, the panels on a phone and /status.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -56,7 +56,7 @@ test('/support, /status and the help panel carry the header picture', () => {
     const payload = sent[0];
     assert.equal(payload.embeds[0].toJSON().image.url, `attachment://${HEADER_NAME}`, 'status has no header');
     assert.equal(payload.files?.[0]?.name, HEADER_NAME);
-    assert.match(text(payload), /v1\.27\.0/, '/status must say the version');
+    assert.match(text(payload), /v1\.28\.0/, '/status must say the version');
   });
 });
 

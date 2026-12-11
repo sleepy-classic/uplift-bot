@@ -14,6 +14,8 @@ import { dangerButton, row } from '../ui/components.js';
 import { S, mono } from '../ui/theme.js';
 import { page, replyPanel } from '../ui/panel.js';
 import { pictureFile } from './ask-picture.js';
+// v1.28.0: the four short close reasons.
+import { CLOSE_REASONS } from './ticket-log.js';
 
 const E = MessageFlags.Ephemeral;
 export const TICKET_CLOSE_ID = 'ticket:close';
@@ -261,8 +263,40 @@ export function saveTranscript(name, text) {
 }
 
 // Modal submit: transcript, log, DM, read-only for ten minutes, then delete.
+// v1.28.0: one short reason from a select list, not a typed text.
+export const TICKET_REASON_SELECT = 'ticket:reasonPick';
+
+export function reasonSelect(lang, channelId) {
+  return {
+    type: 1,
+    components: [
+      {
+        type: 3,
+        custom_id: `${TICKET_REASON_SELECT}:${channelId}`,
+        placeholder: t(lang, 'ticketClose.pick'),
+        min_values: 1,
+        max_values: 1,
+        options: CLOSE_REASONS.map((key) => ({ label: t(lang, `ticketClose.reason.${key}`).slice(0, 100), value: key })),
+      },
+    ],
+  };
+}
+
+export async function closeWithReasonKey(interaction, { lang, store }) {
+  const key = String(interaction.values?.[0] ?? '');
+  if (!CLOSE_REASONS.includes(key)) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+  }
+  return finishClose(interaction, { lang, store, reason: t(lang, `ticketClose.reason.${key}`), key });
+}
+
 export async function closeWithReason(interaction, { lang, store }) {
   const reason = String(interaction.fields?.getTextInputValue?.('reason') ?? '').trim();
+  return finishClose(interaction, { lang, store, reason });
+}
+
+// The close itself: transcript, log, a word to the member, read only, then gone.
+export async function finishClose(interaction, { lang, store, reason = '', key = '' }) {
   const channel = interaction.channel;
   const guild = interaction.guild;
   if (!isTicketChannel(channel)) {
@@ -286,7 +320,7 @@ export async function closeWithReason(interaction, { lang, store }) {
             intro: t(lang, 'ticket.closedCard', { user: `<#${channel.id}>` }),
             tone: 'quiet',
             fields: [
-              { name: t(lang, 'ticket.reasonLabel'), value: reason.slice(0, 900) || t(lang, 'common.noReason') },
+              { name: t(lang, 'ticket.reasonLabel'), value: `${reason.slice(0, 800) || t(lang, 'common.noReason')}${key ? ` (${key})` : ''}` },
               { name: t(lang, 'log.moderator'), value: `${interaction.user} (${interaction.user.id})` },
               { name: t(lang, 'ticket.fieldMessages'), value: String(count) },
             ],

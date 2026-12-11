@@ -172,6 +172,8 @@ export function createStore({ dir = './data', memory = false } = {}) {
     ticketOpened(guildId) {
       const entry = this.tickets(guildId);
       entry.opened += 1;
+      // v1.28.0: the week keeps its openings, so /recap can count them.
+      entry.openedWeek = [...(entry.openedWeek ?? []), Date.now()].filter((at) => Date.now() - at < 7 * 86_400_000);
       save();
       return entry;
     },
@@ -219,6 +221,22 @@ export function createStore({ dir = './data', memory = false } = {}) {
     ticketRoomClosed(guildId, channelId) {
       delete guild(guildId).ticketRooms[String(channelId)];
       save();
+    },
+    // v1.28.0: a message in the room resets the quiet clock.
+    ticketTouch(guildId, channelId, at = Date.now()) {
+      const room = guild(guildId).ticketRooms[String(channelId)];
+      if (!room) return null;
+      room.lastAt = Number(at);
+      save();
+      return room;
+    },
+    // The one calm line after seven quiet days goes out once.
+    ticketNudged(guildId, channelId, at = Date.now()) {
+      const room = guild(guildId).ticketRooms[String(channelId)];
+      if (!room) return null;
+      room.nudged = Number(at);
+      save();
+      return room;
     },
 
     // --------------------------------------------------------- applications

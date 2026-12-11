@@ -4,6 +4,17 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.28.0 — 2026-12-11
+
+- In a ticket room every staff reply gets three buttons: save as an answer, save as FAQ, never mind.
+- A saved fact keeps the question, the reply, the language, the staff name and the date, in `DATA_DIR/answers.json`, read at boot like the site copy.
+- Saved facts answer first when the words match well. The bar is high: three shared words, almost the whole saved question and most of the new one. A weak match uses no fact.
+- `/answers` (staff) lists the facts, newest first, ten per page, each with a Remove button and a plain confirm.
+- A fact saved as FAQ also shows in `/faq`.
+- A ticket with no message for 7 days gets one calm line, and closes itself after 14 quiet days. A staff close keeps one of four reasons: solved, no reply, made by hand, wrong place.
+- `/recap` (staff) shows the week in one card; the same card goes to `#staff-notes` on Monday at 09:00 Berlin.
+- Two commands are new, so the count is 87.
+
 ## 1.27.0 — 2026-12-11
 
 - At boot the bot reads the real site pages once, with a 2 s timeout per page and 3 s in total, and answers from those words.

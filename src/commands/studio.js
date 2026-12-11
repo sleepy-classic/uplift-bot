@@ -6,6 +6,8 @@ import { config } from '../config.js';
 import { scoreSite } from '../score.js';
 import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, priceCard, themeCard } from '../ui/embeds.js';
 import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
+// v1.28.0: the FAQ shows the facts the team saved.
+import { faqItems } from '../features/learn.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { DESIGNS, S, bullets, formatNumber, meter, mono } from '../ui/theme.js';
 import { normalizeSites } from '../features/wall.js';
@@ -168,15 +170,27 @@ async function links(interaction, { lang, store }) {
   });
 }
 
-function faqPayload(lang, key = '1') {
+function faqPayload(lang, key = '1', saved = faqItems()) {
+  const fields = [
+    { name: t(lang, `faq.q${key}`), value: t(lang, `faq.a${key}`) },
+    { name: t(lang, 'faq.fieldAnswer'), value: t(lang, 'links.note') },
+  ];
+  // v1.28.0: the facts the team saved as FAQ, newest first, up to five.
+  if (saved.length > 0) {
+    fields.push({
+      name: t(lang, 'learn.faqList'),
+      value: saved
+        .slice(-5)
+        .reverse()
+        .map((item) => `**${item.question.slice(0, 120)}**\n${item.answer.slice(0, 200)}`)
+        .join('\n\n'),
+    });
+  }
   const embed = card({
     lang,
     title: t(lang, 'faq.title'),
     intro: t(lang, 'faq.intro'),
-    fields: [
-      { name: t(lang, `faq.q${key}`), value: t(lang, `faq.a${key}`) },
-      { name: t(lang, 'faq.fieldAnswer'), value: t(lang, 'links.note') },
-    ],
+    fields,
   });
   return {
     embeds: [embed],

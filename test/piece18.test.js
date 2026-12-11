@@ -1,4 +1,4 @@
-// Piece 18 (v1.27.0): the small vote under an answer.
+// Piece 18 (v1.28.0): the small vote under an answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -32,9 +32,9 @@ function fakeStore() {
 
 const GUILD = 'g1';
 
-test('v1.19.0 and 85 commands', () => {
-  assert.equal(VERSION, '1.27.0');
-  assert.equal(payloads.size, 85);
+test('v1.19.0 and 87 commands', () => {
+  assert.equal(VERSION, '1.28.0');
+  assert.equal(payloads.size, 87);
 });
 
 test('the row has two quiet buttons under an answer', () => {
@@ -43,7 +43,7 @@ test('the row has two quiet buttons under an answer', () => {
   assert.deepEqual(ids, ['vote:yes:abc', 'vote:no:abc']);
   const styles = row.components.map((button) => button.data?.style ?? button.style);
   assert.deepEqual(styles, [2, 2], 'the buttons must be quiet');
-  // v1.27.0: the person comes after "Not quite", not before it.
+  // v1.28.0: the person comes after "Not quite", not before it.
   assert.deepEqual(voteTicketRow('en', 'abc').components.map((button) => button.data?.custom_id ?? button.custom_id), [
     'vote:human:abc',
   ]);

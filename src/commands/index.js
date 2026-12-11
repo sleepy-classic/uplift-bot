@@ -25,6 +25,9 @@ import { handlers as build } from './build.js';
 import { handlers as front } from './front.js';
 // v1.27.0: /knowledge, the new read of the site.
 import { handlers as siteKnowledge } from './knowledge.js';
+// v1.28.0: /answers and /recap, what the team taught.
+import { handlers as learned } from './answers.js';
+import { handlers as weeklyRecap } from './recap.js';
 
 // The panel handlers come last: they replace the older card handlers of the same name.
 const handlers = {
@@ -53,6 +56,9 @@ const handlers = {
   // v1.27.0: /start and /knowledge.
   ...front,
   ...siteKnowledge,
+  // v1.28.0: /answers and /recap.
+  ...learned,
+  ...weeklyRecap,
 };
 
 export const commands = new Map(

@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.27.0';
+export const VERSION = '1.28.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -98,13 +98,13 @@ export const builders = [
   // v1.15.0: the two commands that use the site's own functions.
   base(
     'build',
-    'Builds a site from one line: a style, the business, the language.',
+    'Builds a site from one line: style, business, language.',
     'Baut eine Seite aus einer Zeile: Stil, Geschäft, Sprache.',
   ),
   base(
     'upgrade',
-    'Upgrades a site: the score before and after, and the code.',
-    'Upgradet eine Seite: Punktzahl vorher und nachher, und den Code.',
+    'Upgrades a site: score before and after, and the code.',
+    'Upgradet eine Seite: Punktzahl vorher/nachher und Code.',
   ),
   base('theme', 'Shows the four Uplift designs.', 'Zeigt die vier Uplift-Designs.'),
   base('colors', 'Shows the Uplift colour palette.', 'Zeigt die Uplift-Farbpalette.'),
@@ -352,8 +352,8 @@ export const builders = [
   base('badges', 'What each badge means and how to get it.', 'Was jedes Abzeichen bedeutet und wie du es bekommst.'),
   base(
     'support-stats',
-    'Open tickets, closed today and the average time. Staff only.',
-    'Offene Tickets, heute geschlossen, Durchschnittszeit. Nur Team.',
+    'Open tickets, closed today, average time. Staff only.',
+    'Offene Tickets, heute geschlossen, Durchschnitt. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
   // -------------------------------------------------------- v1.6.0 server life
@@ -450,8 +450,28 @@ export const builders = [
     ),
   base(
     'ticket-stats',
-    'Open, closed today, this week and first answer time. Staff only.',
-    'Offen, heute und diese Woche geschlossen, erste Antwortzeit. Nur Team.',
+    'Open and closed tickets, first answer time. Staff only.',
+    'Offene und geschlossene Tickets, erste Antwortzeit. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ),
+  // ------------------------------------------------ v1.28.0 what the team taught
+  base(
+    'answers',
+    'Saved answers from the team. Staff only.',
+    'Gespeicherte Antworten vom Team. Nur Team.',
+    PermissionFlagsBits.ManageMessages,
+  ).addIntegerOption((option) =>
+    option
+      .setName('page')
+      .setDescription('The page number. Default: 1.')
+      .setDescriptionLocalizations({ de: 'Die Seitenzahl. Standard: 1.' })
+      .setRequired(false)
+      .setMinValue(1),
+  ),
+  base(
+    'recap',
+    'The week: tickets, questions, saved answers. Staff only.',
+    'Die Woche: Tickets, Fragen, gespeicherte Antworten. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
   // ------------------------------------------------------- v1.7.0 the assistant
@@ -473,7 +493,7 @@ export const builders = [
         .setRequired(false),
     ),
   // v1.26.0: the same knowledge file, quoted, with no model and no network.
-  base('answer', 'Searches the knowledge file and quotes the closest pages. No AI.', 'Durchsucht die Wissensdatei und zitiert die nächsten Seiten. Ohne KI.').addStringOption((option) =>
+  base('answer', 'Finds the closest pages in the knowledge file. No AI.', 'Findet die nächsten Seiten in der Wissensdatei. Ohne KI.').addStringOption((option) =>
     option
       .setName('words')
       .setDescription('A few words: price, wall, demo, AI chat, ticket.')
@@ -495,8 +515,8 @@ export const builders = [
   ),
   base(
     'unanswered',
-    'The last answers that did not help, newest first. Staff only.',
-    'Die letzten Antworten, die nicht halfen, neueste zuerst. Nur Team.',
+    'The last answers that did not help. Staff only.',
+    'Die letzten Antworten, die nicht halfen. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
   base(
@@ -646,16 +666,16 @@ export const builders = [
   // --------------------------------------------------- v1.11.0 the member account
   base(
     'link',
-    'Links Discord to your Uplift account with a six-digit code.',
-    'Verbindet Discord mit deinem Uplift-Konto, mit einem sechsstelligen Code.',
+    'Links Discord to your account with a six-digit code.',
+    'Verbindet Discord mit deinem Konto, mit einem sechsstelligen Code.',
   ),
-  base('my-sites', 'Your published sites, with views, version and live state.', 'Deine veröffentlichten Seiten, mit Aufrufen, Version und Status.'),
+  base('my-sites', 'Your sites, with views, version and live state.', 'Deine Seiten, mit Aufrufen, Version und Status.'),
   base('my-builds', 'Your recent builds, with the score and the style.', 'Deine neuesten Builds, mit Punktzahl und Stil.'),
-  base('unlink', 'Removes the link between Discord and your Uplift account.', 'Entfernt die Verbindung zwischen Discord und deinem Uplift-Konto.'),
+  base('unlink', 'Removes the link to your account.', 'Entfernt die Verbindung zu deinem Konto.'),
   base(
     'health',
-    'Version, uptime, errors and the state of every key. Owner only.',
-    'Version, Laufzeit, Fehler und der Zustand jedes Schlüssels. Nur Owner.',
+    'Version, uptime and the state of every key. Owner only.',
+    'Version, Laufzeit und Zustand jedes Schlüssels. Nur Owner.',
     PermissionFlagsBits.ManageMessages,
     'staff',
   ).addBooleanOption((option) =>
@@ -801,6 +821,8 @@ export const SECTIONS = [
       'unanswered',
       'assistant-stats',
       'knowledge',
+      'answers',
+      'recap',
       'milestone',
       'site-of-the-week',
       'note',

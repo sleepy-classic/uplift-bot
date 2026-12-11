@@ -50,6 +50,12 @@ export function knowledgeReport() {
   }));
 }
 
+// v1.28.0: the last read, so /recap can name the pages that failed.
+let last = { at: 0, failed: [] };
+export function lastRead() {
+  return last;
+}
+
 // At boot: the copy on disk first, then one read of the site. Never throws.
 export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl = globalThis.fetch, now = Date.now(), perPageMs, totalMs } = {}) {
   let cached = null;
@@ -71,13 +77,15 @@ export async function loadKnowledge({ site = SITE_URL, dir = './data', fetchImpl
     writeCache(dir, { at: fresh.at, pages: fresh.pages });
   }
   const report = knowledgeReport();
+  const failed = fresh.results.filter((row) => !row.ok).map((row) => `${row.id}: ${row.reason}`);
+  last = { at: fresh.at || cached?.at || 0, failed };
   return {
     at: fresh.at || cached?.at || 0,
     cachedAt: cached?.at ?? 0,
     live: fresh.pages.length,
     cached: cached ? cached.pages.length : 0,
     builtin: report.filter((entry) => entry.source === 'builtin').length,
-    failed: fresh.results.filter((row) => !row.ok).map((row) => `${row.id}: ${row.reason}`),
+    failed,
     results: fresh.results,
     report,
   };

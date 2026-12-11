@@ -12,6 +12,8 @@ import { logError } from '../logger.js';
 export const LOG_FILE = 'tickets.json';
 export const KEEP_ITEMS = 500;
 export const REASONS = ['solved', 'duplicate', 'notForUs'];
+// v1.28.0: the four short reasons of the staff close list.
+export const CLOSE_REASONS = ['solved', 'noReply', 'byHand', 'wrongPlace'];
 export const CATEGORY_KEYS = ['apply', 'help', 'bug', 'billing', 'idea', 'other'];
 
 export function logPath(dir = config.dataDir) {

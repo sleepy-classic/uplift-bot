@@ -127,7 +127,7 @@ test('without a key the assistant answers from the knowledge file, in the member
   const demos = await askAssistant({ question: 'Can I see an example?', env: {}, store: null });
   assert.match(demos.text, /Sommer/);
 
-  // v1.27.0: a question outside the file gets one plain line, never a number.
+  // v1.28.0: a question outside the file gets one plain line, never a number.
   const unknown = await askAssistant({ question: 'Do you offer refunds?', env: {}, store: null });
   assert.equal(unknown.ok, true);
   assert.equal(unknown.source, 'unknown');

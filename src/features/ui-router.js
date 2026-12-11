@@ -14,13 +14,18 @@ import { setupGuild } from '../setup.js';
 import { checkSetup } from './setupcheck.js';
 import {
   buildTranscript,
-  closeReasonModal,
   closeTicket,
   closeWithReason,
   openTicket,
+  closeWithReasonKey,
+  reasonSelect,
   TICKET_CLOSE_ID,
   TICKET_REASON_MODAL,
+  TICKET_REASON_SELECT,
 } from './tickets.js';
+// v1.28.0: the three buttons under a staff reply, and /answers.
+import { handleLearnPress } from './learn-offer.js';
+import { handleAnswersPress } from '../commands/answers.js';
 import { openAssistantThread } from './assistant.js';
 // v1.26.0: the ticket of an answer, with the question and the answer inside.
 import { openAnswerTicket } from '../commands/assistant.js';
@@ -212,8 +217,20 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       return true;
     }
     if (id === TICKET_CLOSE_ID) {
-      // v1.6.0: the reason goes into a modal and the transcript.
-      await interaction.showModal(closeReasonModal(lang, interaction.channelId));
+      // v1.28.0: one short reason from a select list, then the close.
+      await interaction
+        .reply({ content: t(lang, 'ticketClose.pick'), components: [reasonSelect(lang, interaction.channelId)], flags: E })
+        .catch(() => {});
+      return true;
+    }
+    // v1.28.0: save a staff reply as an answer, as an FAQ, or drop it.
+    if (id.startsWith('learn:')) {
+      await handleLearnPress(interaction, { lang });
+      return true;
+    }
+    // v1.28.0: the list, the page arrows and the remove confirm of /answers.
+    if (id.startsWith('ans:')) {
+      await handleAnswersPress(interaction, { lang });
       return true;
     }
     if (id.startsWith('apply:accept:') || id.startsWith('apply:decline:')) {
@@ -305,6 +322,12 @@ export async function handleUiInteraction(interaction, { store, client = null, m
         .catch((error) => logError('style vote', error));
       return true;
     }
+  }
+
+  // v1.28.0: the close reason of a ticket, chosen from the list.
+  if (interaction.isStringSelectMenu?.() && id.startsWith(`${TICKET_REASON_SELECT}:`)) {
+    await closeWithReasonKey(interaction, { lang, store });
+    return true;
   }
 
   if (interaction.isModalSubmit?.()) {

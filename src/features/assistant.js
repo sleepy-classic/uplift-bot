@@ -15,6 +15,8 @@ import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
 import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
 // v1.26.0: every answer comes from this small file, never from a guess.
 import { knowledgeFor, linesOf, searchKnowledge, titleOf } from '../knowledge/search.js';
+// v1.28.0: the facts the staff saved answer first.
+import { learnedFor } from './learn.js';
 
 // ---------------------------------------------------------------- the limits
 export const MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
@@ -171,7 +173,28 @@ export function groundAnswer(question) {
 
 // The written answer: the lines of the matched page and a next step. When the
 // file has no page for the question, it says so in plain words.
-export function groundedAnswer(lang = 'en', text = '') {
+// v1.28.0: a fact the staff saved answers first, if the words match well.
+export function groundedAnswer(lang = 'en', text = '', { learned = true } = {}) {
+  if (learned) {
+    const saved = learnedFor(text)[0] ?? null;
+    if (saved) {
+      const when = new Date(Number(saved.at)).toISOString().slice(0, 10);
+      return {
+        ok: true,
+        learned: saved,
+        matches: [],
+        source: 'learned',
+        text: clamp(
+          [
+            `${t(lang, 'learn.answerFrom')} ${saved.answer}`,
+            t(lang, 'learn.answerBy', { staff: saved.staff || t(lang, 'learn.staff'), date: when }),
+            t(lang, 'ask.next', { site: SITE_URL }),
+          ].join('\n'),
+          MAX_ANSWER,
+        ),
+      };
+    }
+  }
   const ground = groundAnswer(text);
   if (!ground.ok) return { ok: false, matches: [], text: clamp(t(lang, 'ask.unknown'), MAX_ANSWER) };
   const { entry } = ground;

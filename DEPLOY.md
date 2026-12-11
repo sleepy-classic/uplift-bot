@@ -60,6 +60,8 @@ npm install
 npm start
 ```
 
+Saved answers live in `DATA_DIR/answers.json` and are read at boot. A volume on `DATA_DIR` keeps them over a restart.
+
 The support assistant reads `GEMINI_API_KEY` from the environment. Without it the assistant still answers from the site words in `src/knowledge/` (`DATA_DIR/knowledge.json` holds the last good read), so you can start without one and add it later. There is no key in the repository and none in `.env.example`: keep it in the host, or in the file on your own machine only.
 
 The console shows `Setup done: ...`. Look at the server: categories, channels, roles and pinned posts are there. Stop the bot with `Ctrl+C`.

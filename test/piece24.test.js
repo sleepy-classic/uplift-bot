@@ -1,4 +1,4 @@
-// Piece 24 (v1.27.0): a PR with no version, and the quiet card for #roadmap.
+// Piece 24 (v1.28.0): a PR with no version, and the quiet card for #roadmap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -30,8 +30,8 @@ function cache(pulls) {
   return { at: AT, issues: [], pulls };
 }
 
-test('/announce has the roadmap option, and the count stays 85', () => {
-  assert.equal(payloads.size, 85);
+test('/announce has the roadmap option, and the count stays 87', () => {
+  assert.equal(payloads.size, 87);
   const options = (payloads.get('announce').options ?? []).map((option) => option.name);
   assert.ok(options.includes('roadmap'), '/announce has no roadmap option');
   assert.ok(options.includes('text'), '/announce lost its text option');
@@ -40,14 +40,14 @@ test('/announce has the roadmap option, and the count stays 85', () => {
 test('a pull request with no version in its title shows its label, or nothing', () => {
   assert.equal(roadmapLine({ number: 4, title: 'Fix the wall', labels: [], version: null }), '#4 Fix the wall');
   assert.match(roadmapLine({ number: 5, title: 'Fix the roof', labels: ['bug'], version: null }), /#5 Fix the roof.*bug/);
-  assert.match(roadmapLine({ number: 6, title: 'v1.27.0: the wall', labels: [], version: '1.27.0' }), /v1\.27\.0/);
+  assert.match(roadmapLine({ number: 6, title: 'v1.28.0: the wall', labels: [], version: '1.28.0' }), /v1\.28\.0/);
 });
 
 test('the quiet card posts nothing when the list has not changed', async () => {
   const store = fakeStore();
   const guild = fakeGuild();
   const list = cache([
-    { number: 12, title: 'v1.27.0: the new wall', labels: [], version: '1.27.0' },
+    { number: 12, title: 'v1.28.0: the new wall', labels: [], version: '1.28.0' },
     { number: 13, title: 'Fix a small thing', labels: [], version: null },
   ]);
 
@@ -61,8 +61,8 @@ test('the quiet card posts nothing when the list has not changed', async () => {
   assert.equal(guild.sent.length, 1, 'a second card went out');
 
   const changed = cache([
-    { number: 12, title: 'v1.27.0: the new wall', labels: [], version: '1.27.0' },
-    { number: 14, title: 'v1.27.0: another thing', labels: [], version: '1.27.0' },
+    { number: 12, title: 'v1.28.0: the new wall', labels: [], version: '1.28.0' },
+    { number: 14, title: 'v1.28.0: another thing', labels: [], version: '1.28.0' },
   ]);
   assert.notEqual(buildingSignature(changed), buildingSignature(list));
   const third = await postBuildingCard(guild, { store, lang: 'en', cache: changed });

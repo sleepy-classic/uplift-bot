@@ -1,4 +1,4 @@
-// Piece 28 (v1.27.0): the bot looks like the site. One accent, one shape, four
+// Piece 28 (v1.28.0): the bot looks like the site. One accent, one shape, four
 // cards, the site buttons and one header picture. No Discord connection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ test('one shape: a marked title, a bold headline and a thin rule of box characte
   assert.equal(json.description, `${headline('The ten best upgrades.')}\n${divider(18)}`);
   assert.match(json.description, /─{18}/);
   assert.equal(json.footer.text, FOOTER);
-  assert.match(FOOTER, /^Uplift · v1\.27\.0$/);
+  assert.match(FOOTER, /^Uplift · v1\.28\.0$/);
   for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
   assert.doesNotMatch(text(json), emoji);
 });
