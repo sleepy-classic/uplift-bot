@@ -4,6 +4,17 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.11.0 — 2026-12-11
+
+- `/link` joins your Discord account to your Uplift account with the six-digit code from `/account`.
+- `/my-sites` shows your published sites, two per page, with views, version and live or offline.
+- `/my-builds` lists your recent builds with the score and the style.
+- `/unlink` asks once, then says that your sites stay on the site.
+- The profile shows a linked mark, a My sites button and a Connect button.
+- `/health` is owner only: version, uptime, memory, the keys as ticks, the last ten command errors and the last good API answers.
+- `/stats` reads the live function every minute and shows one quiet line when it fails.
+- Every API call stops after six seconds and retries once. No code and no key is ever logged.
+
 ## 1.10.0 — 2026-12-10
 
 - The server has four categories and 25 rooms, every one in the manifest.
