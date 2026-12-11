@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.12.0 — 2026-12-11
+
+- Every panel and every embed is gold on ink glass: one accent colour, a soft gold rule and `Uplift · v1.12.0` in the footer.
+- A panel that cannot send a container goes out as a clean embed with the same colours, so nothing fails to send.
+- `/support` is the main door: pick a category, read the answer, then go back or close. `/help` stays a hidden alias.
+- `/profile` is your gold card: joined date, linked account, sites, builds and your badges. The top three show as small pictures.
+- Six badges, all from real data: early member, first site, first build, linked account, server booster and ten sites. They live in `DATA_DIR` and stay after a restart.
+- `/my-sites` lists your sites in a select menu, one row each.
+
 ## 1.11.0 — 2026-12-11
 
 - `/link` joins your Discord account to your Uplift account with the six-digit code from `/account`.
