@@ -1,0 +1,93 @@
+diff --git a/src/features/assistant.js b/src/features/assistant.js
+index 08ba5ce..73caec1 100644
+--- a/src/features/assistant.js
++++ b/src/features/assistant.js
+@@ -398,7 +398,28 @@ export function threadSpec(lang) {
+   };
+ }
+ 
+-export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, averageMs = null } = {}) {
++// v1.19.0: the week of answers and votes. Counts only, never a member.
++function votesSection(lang, votes = null) {
++  const dash = t(lang, 'common.none');
++  const line = (label, value) => `${label}: ${value}`;
++  const topics =
++    votes?.topics?.length > 0
++      ? votes.topics.map((entry) => `${S.cross} ${entry.topic} ${S.dot} ${mono(formatNumber(entry.count))}`).join('\n')
++      : dash;
++  const share = votes?.share === null || votes?.share === undefined ? dash : `${Math.round(votes.share * 100)}%`;
++  return section(
++    t(lang, 'assistant.stats.votes'),
++    [
++      line(t(lang, 'assistant.stats.answersWeek'), votes ? mono(formatNumber(votes.answers)) : dash),
++      line(t(lang, 'assistant.stats.helpful'), votes ? mono(formatNumber(votes.yes)) : dash),
++      line(t(lang, 'assistant.stats.notQuite'), votes ? mono(formatNumber(votes.no)) : dash),
++      line(t(lang, 'assistant.stats.share'), share),
++      `${t(lang, 'assistant.stats.topNo')}\n${topics}`,
++    ].join('\n'),
++  );
++}
++
++export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, averageMs = null, votes = null } = {}) {
+   return {
+     lang,
+     image: 'support',
+@@ -412,6 +433,7 @@ export function statsSpec(lang, { questions = 0, answered = 0, handovers = 0, av
+           section(t(lang, 'assistant.stats.answered'), mono(formatNumber(answered))),
+           section(t(lang, 'assistant.stats.handovers'), mono(formatNumber(handovers))),
+           section(t(lang, 'assistant.stats.average'), averageMs === null ? t(lang, 'common.none') : mono(formatDuration(averageMs))),
++          votesSection(lang, votes),
+         ],
+       }),
+     ],
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 8f8b814..2e9af54 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
+ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ 
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
+ // ------------------------------------------------------------------ the file
+ 
+diff --git a/src/features/ui-router.js b/src/features/ui-router.js
+index 1a313b0..1bb27b9 100644
+--- a/src/features/ui-router.js
++++ b/src/features/ui-router.js
+@@ -38,6 +38,7 @@ import { faqSpec, themeSpec } from '../commands/panels.js';
+ import { leaderboardSpec, profileSpec } from '../commands/profile.js';
+ import { roadmapSpec, suggestSpec } from '../commands/extras.js';
+ import { answerQuestion, openHuman, openSupportFlow } from '../commands/support.js';
++import { handleVote } from './answer-votes.js';
+ import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
+ import { helpPayload } from '../commands/general.js';
+ import { setupCard } from '../commands/community.js';
+@@ -101,6 +102,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
+       await openHuman(interaction, { lang });
+       return true;
+     }
++    // v1.19.0: the small vote row under an answer, and its door to a human.
++    if (id.startsWith('vote:')) {
++      await handleVote(interaction, { store, lang, openHuman });
++      return true;
++    }
+     if (id === 'support:assistant') {
+       await openAssistantThread(interaction, { lang, store });
+       return true;
+@@ -197,11 +203,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
+ 
+   if (interaction.isStringSelectMenu()) {
+     if (id === 'support:cat') {
+-      await openSupportFlow(interaction, { lang, category: interaction.values[0] ?? 'other' });
++      await openSupportFlow(interaction, { lang, store, category: interaction.values[0] ?? 'other' });
+       return true;
+     }
+     if (id === 'support:q') {
+-      await answerQuestion(interaction, { lang, value: interaction.values[0] ?? '1' });
++      await answerQuestion(interaction, { lang, store, value: interaction.values[0] ?? '1' });
+       return true;
+     }
+     if (id === 'theme:pick') {
