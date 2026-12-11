@@ -1,0 +1,115 @@
+diff --git a/src/i18n/de.part25.js b/src/i18n/de.part25.js
+new file mode 100644
+index 0000000..6da2cf3
+--- /dev/null
++++ b/src/i18n/de.part25.js
+@@ -0,0 +1,30 @@
++// German texts, part 25 (v1.24.0): die Hinweise, wo ein Befehl etwas verbirgt.
++export default {
++  help: {
++    commands: {
++      ask: { note: 'Zehn Fragen pro Mitglied und Stunde. Ein Bild, höchstens 8 MB, png, jpg oder webp.' },
++      score: { note: 'In #show-your-site bekommt ein Link eine Note pro 24 Stunden. Ein Link per DM hat sein eigenes Limit.' },
++      build: { note: 'Ein Bau verbraucht einen Auftrag deines Kontos.' },
++      upgrade: { note: 'Fragt einmal, bevor ein Auftrag verbraucht wird.' },
++      ticket: { note: 'Ein Ticket zur Zeit. Schließe es mit /close.' },
++      close: { note: 'Fragt nach einem Grund. Das Gespräch geht in #mod-log.' },
++      announce: { note: 'Die Roadmap-Option postet nur, wenn sich die Liste "Wird gerade gebaut" geändert hat.' },
++      changelog: { note: 'Die Karte postet von selbst beim ersten Start einer neuen Version.' },
++      digest: { note: 'Die Teamkarte. Die Tageskarte geht zusätzlich um 08:00 Berlin in #stats raus, ohne Befehl.' },
++      permissions: { note: 'Nur Team. Mitglieder sehen die Zugangswörter nie.' },
++      'server-reset': { note: 'Braucht das Wort RESET und läuft einmal pro zehn Minuten.' },
++    },
++  },
++  release: {
++    items: {
++      v1240: {
++        l1: 'Jeder der 81 Befehle hat eine Zeile, ein Beispiel und das Zugangswort, auf Englisch und auf Deutsch.',
++        l2: '`/help` behält die Auswahl der Gruppen und zeigt unter jedem Befehl eine Zeile "Beispiel", dazu einen kurzen Hinweis, wo ein Befehl etwas verbirgt.',
++        l3: 'Ein Mitglied sieht das Zugangswort nie. Das Team sieht, wer welchen Befehl nutzen darf.',
++        l4: 'Ein neuer Test schlägt fehl, wenn einem Befehl die Zeile, das Beispiel oder die Zugangszeile fehlt, oder wenn Englisch und Deutsch nicht passen.',
++        l5: '`README.md` und `DEPLOY.md` beschreiben jetzt die 81 Befehle, die Räume, die Schlüssel, die Tages- und Wochenkarten und den Weg über die Patches.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index ecd59f7..a405329 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -24,2 +24,5 @@ import part21 from './en.part21.js';
+ import part22 from './en.part22.js';
++import part23 from './en.part23.js';
++import part24 from './en.part24.js';
++import part25 from './en.part25.js';
+ 
+@@ -37,3 +40,3 @@ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25].reduce(
+   (all, part) => merge(all, part),
+diff --git a/src/i18n/en.part23.js b/src/i18n/en.part23.js
+new file mode 100644
+index 0000000..36b7fa9
+--- /dev/null
++++ b/src/i18n/en.part23.js
+@@ -0,0 +1,58 @@
++// English texts, part 23 (v1.24.0): the examples of the start and studio commands.
++export default {
++  help: {
++    exampleLabel: 'Example',
++    noteLabel: 'Note',
++    permLabel: 'Open to',
++    perm: {
++      everyone: 'Everyone',
++      staff: 'Staff',
++      admin: 'Administrators',
++      owner: 'Owner',
++    },
++    commands: {
++      support: { example: '/support category:Score' },
++      ask: { example: '/ask question: what is wrong with this page? picture: shot.png' },
++      profile: { example: '/profile member: @ada' },
++      ping: { example: '/ping' },
++      status: { example: '/status' },
++      stats: { example: '/stats' },
++      visits: { example: '/visits' },
++      link: { example: '/link' },
++      'my-sites': { example: '/my-sites' },
++      'my-builds': { example: '/my-builds' },
++      unlink: { example: '/unlink' },
++      rules: { example: '/rules' },
++      language: { example: '/language language: de' },
++      site: { example: '/site' },
++      invite: { example: '/invite' },
++      docs: { example: '/docs' },
++      about: { example: '/about' },
++      badges: { example: '/badges' },
++      score: { example: '/score url: https://ada.example' },
++      audit: { example: '/audit url: https://ada.example' },
++      compare: { example: '/compare url: https://ada.example' },
++      build: { example: '/build' },
++      upgrade: { example: '/upgrade' },
++      theme: { example: '/theme' },
++      colors: { example: '/colors' },
++      demos: { example: '/demos' },
++      price: { example: '/price' },
++      links: { example: '/links tool: badge url: https://ada.example' },
++      faq: { example: '/faq' },
++      changelog: { example: '/changelog' },
++      roadmap: { example: '/roadmap' },
++      poll: { example: '/poll question: Swiss or Quiet? option1: Swiss option2: Quiet' },
++      serverinfo: { example: '/serverinfo' },
++      userinfo: { example: '/userinfo member: @ada' },
++      idea: { example: '/idea text: Dark mode for the wall' },
++      ideas: { example: '/ideas' },
++      rank: { example: '/rank member: @ada' },
++      leaderboard: { example: '/leaderboard' },
++      remind: { example: '/remind when: 2h what: check my score' },
++      ticket: { example: '/ticket' },
++      close: { example: '/close' },
++      help: { example: '/help' },
++    },
++  },
++};
