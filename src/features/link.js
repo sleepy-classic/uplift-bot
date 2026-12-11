@@ -222,7 +222,11 @@ export async function refreshLink(store, guildId, userId, api = uplink) {
   try {
     const view = await api.me(userId);
     if (view.ok) {
-      store?.setLink?.(guildId, userId, { name: view.account?.name ?? '', sites: view.sites.length });
+      store?.setLink?.(guildId, userId, {
+        name: view.account?.name ?? '',
+        sites: view.sites.length,
+        builds: view.builds?.length ?? 0,
+      });
     } else if (view.reason === 'none') {
       store?.clearLink?.(guildId, userId);
     }
@@ -243,6 +247,7 @@ export async function linkWithCode(interaction, { lang, store, code, api = uplin
   store?.setLink?.(interaction.guildId, interaction.user.id, {
     name: result.account?.name ?? '',
     sites: result.sites.length,
+    builds: result.builds?.length ?? 0,
   });
   return sendPanel(interaction, linkedSpec(lang, { name: result.account?.name, sites: result.sites.length }));
 }
@@ -264,6 +269,7 @@ export async function showMySites(interaction, { lang, store, api = uplink, forc
   store?.setLink?.(interaction.guildId, interaction.user.id, {
     name: view.account?.name ?? '',
     sites: view.sites.length,
+    builds: view.builds?.length ?? 0,
   });
   return replyPanel(interaction, { ...mySitesSpec(lang, { sites: view.sites }), ephemeral: true });
 }
@@ -285,6 +291,7 @@ export async function showMyBuilds(interaction, { lang, store, api = uplink, for
   store?.setLink?.(interaction.guildId, interaction.user.id, {
     name: view.account?.name ?? '',
     sites: view.sites.length,
+    builds: view.builds?.length ?? 0,
   });
   return replyPanel(interaction, { ...myBuildsSpec(lang, { builds: view.builds }), ephemeral: true });
 }
