@@ -1,0 +1,110 @@
+diff --git a/test/piece24.test.js b/test/piece24.test.js
+index cebe622..cfc0e06 100644
+--- a/test/piece24.test.js
++++ b/test/piece24.test.js
+@@ -1,2 +1,2 @@
+-// Piece 24 (v1.26.0): a PR with no version, and the quiet card for #roadmap.
++// Piece 24 (v1.27.0): a PR with no version, and the quiet card for #roadmap.
+ import test from 'node:test';
+@@ -32,4 +32,4 @@ function cache(pulls) {
+ 
+-test('/announce has the roadmap option, and the count stays 81', () => {
+-  assert.equal(payloads.size, 83);
++test('/announce has the roadmap option, and the count stays 85', () => {
++  assert.equal(payloads.size, 85);
+   const options = (payloads.get('announce').options ?? []).map((option) => option.name);
+@@ -42,3 +42,3 @@ test('a pull request with no version in its title shows its label, or nothing',
+   assert.match(roadmapLine({ number: 5, title: 'Fix the roof', labels: ['bug'], version: null }), /#5 Fix the roof.*bug/);
+-  assert.match(roadmapLine({ number: 6, title: 'v1.26.0: the wall', labels: [], version: '1.26.0' }), /v1\.26\.0/);
++  assert.match(roadmapLine({ number: 6, title: 'v1.27.0: the wall', labels: [], version: '1.27.0' }), /v1\.27\.0/);
+ });
+@@ -49,3 +49,3 @@ test('the quiet card posts nothing when the list has not changed', async () => {
+   const list = cache([
+-    { number: 12, title: 'v1.26.0: the new wall', labels: [], version: '1.26.0' },
++    { number: 12, title: 'v1.27.0: the new wall', labels: [], version: '1.27.0' },
+     { number: 13, title: 'Fix a small thing', labels: [], version: null },
+@@ -63,4 +63,4 @@ test('the quiet card posts nothing when the list has not changed', async () => {
+   const changed = cache([
+-    { number: 12, title: 'v1.26.0: the new wall', labels: [], version: '1.26.0' },
+-    { number: 14, title: 'v1.26.0: another thing', labels: [], version: '1.26.0' },
++    { number: 12, title: 'v1.27.0: the new wall', labels: [], version: '1.27.0' },
++    { number: 14, title: 'v1.27.0: another thing', labels: [], version: '1.27.0' },
+   ]);
+diff --git a/test/piece25.test.js b/test/piece25.test.js
+index f452c3a..c56d698 100644
+--- a/test/piece25.test.js
++++ b/test/piece25.test.js
+@@ -1,2 +1,2 @@
+-// Piece 25 (v1.26.0): the picture rules of /ask: size, type, and no words.
++// Piece 25 (v1.27.0): the picture rules of /ask: size, type, and no words.
+ import test from 'node:test';
+@@ -13,5 +13,5 @@ const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array
+ 
+-test('v1.26.0, 83 commands and the picture option on /ask', () => {
+-  assert.equal(VERSION, '1.26.0');
+-  assert.equal(payloads.size, 83);
++test('v1.27.0, 85 commands and the picture option on /ask', () => {
++  assert.equal(VERSION, '1.27.0');
++  assert.equal(payloads.size, 85);
+   const options = payloads.get('ask').options ?? [];
+diff --git a/test/piece26.test.js b/test/piece26.test.js
+index 2dc0692..d72f3da 100644
+--- a/test/piece26.test.js
++++ b/test/piece26.test.js
+@@ -1,2 +1,2 @@
+-// Piece 26 (v1.26.0): the picture goes to the model once, and the ticket keeps
++// Piece 26 (v1.27.0): the picture goes to the model once, and the ticket keeps
+ // a small copy with the words "Picture attached".
+diff --git a/test/piece27.test.js b/test/piece27.test.js
+index 22aed5b..a26b323 100644
+--- a/test/piece27.test.js
++++ b/test/piece27.test.js
+@@ -1,2 +1,2 @@
+-// Piece 27 (v1.26.0): every command explains itself, and this test holds it.
++// Piece 27 (v1.27.0): every command explains itself, and this test holds it.
+ import test from 'node:test';
+@@ -14,6 +14,6 @@ const text = (payload) => JSON.stringify(payload);
+ 
+-test('83 commands, and the count is part of the check', () => {
+-  assert.equal(COMMAND_COUNT, 83);
+-  assert.equal(payloads.size, 83);
+-  assert.equal(names.length, 83);
++test('85 commands, and the count is part of the check', () => {
++  assert.equal(COMMAND_COUNT, 85);
++  assert.equal(payloads.size, 85);
++  assert.equal(names.length, payloads.size);
+ });
+diff --git a/test/piece28.test.js b/test/piece28.test.js
+index a82b21b..85f0a33 100644
+--- a/test/piece28.test.js
++++ b/test/piece28.test.js
+@@ -1,2 +1,2 @@
+-// Piece 28 (v1.26.0): the bot looks like the site. One accent, one shape, four
++// Piece 28 (v1.27.0): the bot looks like the site. One accent, one shape, four
+ // cards, the site buttons and one header picture. No Discord connection.
+@@ -53,3 +53,3 @@ test('one shape: a marked title, a bold headline and a thin rule of box characte
+   assert.equal(json.footer.text, FOOTER);
+-  assert.match(FOOTER, /^Uplift · v1\.26\.0$/);
++  assert.match(FOOTER, /^Uplift · v1\.27\.0$/);
+   for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
+diff --git a/test/piece29.test.js b/test/piece29.test.js
+index f6ad4e0..02e2128 100644
+--- a/test/piece29.test.js
++++ b/test/piece29.test.js
+@@ -1,2 +1,2 @@
+-// Piece 29 (v1.26.0): the header picture, the panels on a phone and /status.
++// Piece 29 (v1.27.0): the header picture, the panels on a phone and /status.
+ import test from 'node:test';
+@@ -58,3 +58,3 @@ test('/support, /status and the help panel carry the header picture', () => {
+     assert.equal(payload.files?.[0]?.name, HEADER_NAME);
+-    assert.match(text(payload), /v1\.26\.0/, '/status must say the version');
++    assert.match(text(payload), /v1\.27\.0/, '/status must say the version');
+   });
+diff --git a/test/piece30.test.js b/test/piece30.test.js
+index aa0a32f..2e5b22c 100644
+--- a/test/piece30.test.js
++++ b/test/piece30.test.js
+@@ -1,2 +1,2 @@
+-// Piece 30 (v1.26.0): the ranked cards and the price card, with their buttons.
++// Piece 30 (v1.27.0): the ranked cards and the price card, with their buttons.
+ import test from 'node:test';
