@@ -1,0 +1,136 @@
+diff --git a/src/i18n/de.part18.js b/src/i18n/de.part18.js
+new file mode 100644
+index 0000000..29cc8fc
+--- /dev/null
++++ b/src/i18n/de.part18.js
+@@ -0,0 +1,34 @@
++// German texts, part 18 (v1.19.0): die kleine Abstimmung unter einer Antwort.
++export default {
++  assistant: {
++    vote: {
++      yes: 'Ja, hat geholfen',
++      no: 'Nicht ganz',
++      human: 'Mit einem Menschen sprechen',
++      label: 'Deine Stimme',
++      thanksYes: 'Danke. Ich habe notiert, dass diese Antwort geholfen hat.',
++      thanksNo: 'Danke. Ich habe notiert, dass diese Antwort nicht geholfen hat.',
++      already: 'Du hast zu dieser Antwort schon abgestimmt.',
++    },
++    stats: {
++      votes: 'Diese Woche',
++      answersWeek: 'Antworten diese Woche',
++      helpful: 'Hilfreiche Stimmen',
++      notQuite: 'Stimmen für "Nicht ganz"',
++      share: 'Anteil hilfreich',
++      topNo: 'Meistgesagt "Nicht ganz"',
++    },
++  },
++  release: {
++    items: {
++      v1190: {
++        l1: 'Jede Antwort von `/ask` und jede Antwort von `/support` trägt drei leise Knöpfe: "Ja, hat geholfen", "Nicht ganz" und "Mit einem Menschen sprechen".',
++        l2: 'Ein Tipp, dann wird die Reihe zu einer kurzen Dankeszeile. Eine Stimme pro Mitglied und Antwort, und eine alte Antwort nimmt weiterhin eine Stimme an.',
++        l3: 'Jede Stimme wird mit Befehl, Thema, Sprache und Tag gespeichert. Das Team sieht nur Zahlen, nie einen Namen und nie freien Text.',
++        l4: '`/assistant-stats` zeigt die Antworten dieser Woche, die hilfreichen Stimmen, die Stimmen für "Nicht ganz", den Anteil und die drei Themen mit den meisten "Nicht ganz". Eine stille Woche zeigt "-", nie eine erfundene Zahl.',
++        l5: '"Mit einem Menschen sprechen" öffnet den Ticket-Ablauf, den es schon gab.',
++        l6: 'Die Zahl der Befehle bleibt 81.',
++      },
++    },
++  },
++};
+diff --git a/src/i18n/en.js b/src/i18n/en.js
+index 6172bdc..37a3615 100644
+--- a/src/i18n/en.js
++++ b/src/i18n/en.js
+@@ -17,6 +17,7 @@ import part14 from './en.part14.js';
+ import part15 from './en.part15.js';
+ import part16 from './en.part16.js';
+ import part17 from './en.part17.js';
++import part18 from './en.part18.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -30,7 +31,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/en.part18.js b/src/i18n/en.part18.js
+new file mode 100644
+index 0000000..776e924
+--- /dev/null
++++ b/src/i18n/en.part18.js
+@@ -0,0 +1,34 @@
++// English texts, part 18 (v1.19.0): the small vote under an answer.
++export default {
++  assistant: {
++    vote: {
++      yes: 'Yes, it helped',
++      no: 'Not quite',
++      human: 'Get a human',
++      label: 'Your vote',
++      thanksYes: 'Thanks. I noted that this answer helped.',
++      thanksNo: 'Thanks. I noted that this answer did not help.',
++      already: 'You already voted on this answer.',
++    },
++    stats: {
++      votes: 'This week',
++      answersWeek: 'Answers this week',
++      helpful: 'Helpful votes',
++      notQuite: 'Not quite votes',
++      share: 'Helpful share',
++      topNo: 'Most "Not quite"',
++    },
++  },
++  release: {
++    items: {
++      v1190: {
++        l1: 'Every `/ask` answer and every `/support` answer carries three quiet buttons: "Yes, it helped", "Not quite" and "Get a human".',
++        l2: 'One tap, then the row becomes a short thank-you line. One vote per member per answer, and an old answer still takes a vote.',
++        l3: 'Each vote is kept with the command, the topic, the language and the day. Staff see counts only, never a name and never free text.',
++        l4: '`/assistant-stats` shows the answers of this week, the helpful votes, the not-quite votes, the share and the three topics with the most "Not quite". A quiet week shows "-", never a made-up number.',
++        l5: '"Get a human" opens the ticket flow that was already there.',
++        l6: 'The command count stays 81.',
++      },
++    },
++  },
++};
+diff --git a/src/ui/theme.js b/src/ui/theme.js
+index fb82abf..a9ee40e 100644
+--- a/src/ui/theme.js
++++ b/src/ui/theme.js
+@@ -6,7 +6,7 @@
+ 
+ import { t } from '../i18n.js';
+ 
+-export const VERSION = '1.18.0';
++export const VERSION = '1.19.0';
+ export const FOOTER = `Uplift · v${VERSION}`;
+ 
+ export const C = {
+@@ -69,7 +69,7 @@ export function header(text) {
+ }
+ 
+ // The one footer line of every panel, always with the version:
+-// · Uplift · v1.18.0 · Page 1 of 2 ·
++// · Uplift · v1.19.0 · Page 1 of 2 ·
+ // `extra` is a short line of the panel's own, like its answer time.
+ export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
+   const parts = [];
+diff --git a/test/assistant.test.js b/test/assistant.test.js
+index c917f74..0ad8142 100644
+--- a/test/assistant.test.js
++++ b/test/assistant.test.js
+@@ -358,7 +358,7 @@ test('the panels keep the house look in both languages', () => {
+     const stats = buildPanelPayload(statsSpec(lang, { questions: 12, answered: 10, handovers: 2, averageMs: 1500 }), 0, null);
+     assert.equal(stats.flags, PANEL_FLAGS);
+     assert.ok(stats.files?.[0]?.name.endsWith('.png'));
+-    assert.equal((statsSpec(lang, {}).pages[0].sections ?? []).length, 4);
++    assert.equal((statsSpec(lang, {}).pages[0].sections ?? []).length, 5);
+     assert.ok(statsSpec(lang, {}).ephemeral, 'the numbers are private');
+ 
+     const thread = buildPanelPayload(threadSpec(lang), 0, null);
