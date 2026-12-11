@@ -1,0 +1,78 @@
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 95e94e3..9b1af90 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
+ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ 
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
+ // ------------------------------------------------------------------ the file
+ 
+diff --git a/src/features/live-stats.js b/src/features/live-stats.js
+index 592d5c4..f12b4e5 100644
+--- a/src/features/live-stats.js
++++ b/src/features/live-stats.js
+@@ -14,6 +14,8 @@ import { logError, logWarn } from '../logger.js';
+ import { ensureWallPanel, normalizeSites } from './wall.js';
+ // v1.16.0: the daily card rides on this loop.
+ import { runDigestCheck } from './daily-digest.js';
++// v1.21.0: so does the weekly report for the team.
++import { runWeeklyCheck } from './weekly-report.js';
+ 
+ export const STATS_CACHE_MS = 60 * 1000;
+ export const STATS_REFRESH_MS = 5 * 60 * 1000;
+@@ -458,6 +460,9 @@ export function startStatsLoop(client, { store, live, lang = 'en', log = () => {
+     // v1.16.0: the daily card. One per Berlin day, at 08:00, also after a restart.
+     await runDigestCheck({ store, guild, lang: store.language(guildId), data: view.data ?? null, now, log });
+ 
++    // v1.21.0: the weekly report. One per Sunday, from 18:00 Berlin.
++    await runWeeklyCheck({ store, guild, lang: store.language(guildId), now, log });
++
+     const lang = store.language(guildId);
+     try {
+       const channel = channelByName(guild, 'stats');
+diff --git a/src/features/room-store.js b/src/features/room-store.js
+index 6fbdfaa..7f6a5ce 100644
+--- a/src/features/room-store.js
++++ b/src/features/room-store.js
+@@ -61,14 +61,33 @@ export function saveCheck({ store = null, guildId = null, url = '', score = null
+ 
+   const weeks = read(store, guildId, WEEKS_KEY);
+   const week = weekKey(at);
+-  weeks[week] = Number(weeks[week] ?? 0) + 1;
++  // v1.21.0: a week keeps its count and the sum of its scores, so the weekly
++  // report can show a real average. An old entry was a bare number.
++  const before = weekOf(weeks, week);
++  weeks[week] = { count: before.count + 1, sum: before.sum + Number(score) };
+   write(store, guildId, WEEKS_KEY, weeks);
+-  return { week, count: weeks[week] };
++  return { week, count: before.count + 1 };
++}
++
++function weekOf(weeks, week) {
++  const entry = weeks[week];
++  if (typeof entry === 'number') return { count: entry, sum: 0 };
++  return { count: Number(entry?.count ?? 0), sum: Number(entry?.sum ?? 0) };
++}
++
++// How many checks ran this week. Zero when the week is real but empty.
++export function roomWeekCount({ store = null, guildId = null, now = Date.now() } = {}) {
++  return weekOf(read(store, guildId, WEEKS_KEY), weekKey(now)).count;
++}
++
++// The average score of this week's checks, or null when there is none.
++export function roomWeekScore({ store = null, guildId = null, now = Date.now() } = {}) {
++  const { count, sum } = weekOf(read(store, guildId, WEEKS_KEY), weekKey(now));
++  return count > 0 && sum > 0 ? Math.round(sum / count) : null;
+ }
+ 
+ // What the stats card shows: a real number, or null for a quiet week.
+ export function roomWeek({ store = null, guildId = null, now = Date.now() } = {}) {
+-  const weeks = read(store, guildId, WEEKS_KEY);
+-  const count = Number(weeks[weekKey(now)] ?? 0);
++  const count = roomWeekCount({ store, guildId, now });
+   return count > 0 ? count : null;
+ }
