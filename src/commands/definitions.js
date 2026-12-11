@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -534,6 +534,13 @@ export const builders = [
     'The weekly summary for the team. Staff only.',
     'Die Wochen-Zusammenfassung fürs Team. Nur Team.',
     PermissionFlagsBits.ManageMessages,
+  ).addBooleanOption((option) =>
+    // v1.16.0: one option posts the daily card in #stats at once.
+    option
+      .setName('post')
+      .setDescription('Post the daily card in #stats now.')
+      .setDescriptionLocalizations({ de: 'Die Tageskarte jetzt in #stats posten.' })
+      .setRequired(false),
   ),
   base('goal', 'Progress to the next hundred site checks.', 'Fortschritt bis zu den nächsten hundert Checks.'),
   base(
