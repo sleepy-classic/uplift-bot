@@ -2,19 +2,13 @@ diff --git a/src/commands/extras.js b/src/commands/extras.js
 index d7d24f1..34daf48 100644
 --- a/src/commands/extras.js
 +++ b/src/commands/extras.js
-@@ -13,6 +13,9 @@ import { linkButton, quietButton } from '../ui/components.js';
- import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
- import { BADGE_KEYS } from './profile.js';
+@@ -15,2 +15,5 @@ import { BADGE_KEYS } from './profile.js';
  import { changelogSpec, postRelease } from '../features/changelog.js';
 +// v1.22.0: the live roadmap of the shop repo.
 +import { currentRoadmap } from '../features/roadmap-live.js';
 +import { roadmapLiveSpec } from '../features/roadmap-card.js';
  import { VERSION } from '../ui/theme.js';
- 
- const SITE = config.siteUrl;
-@@ -58,33 +61,21 @@ async function changelog(interaction, { lang, store }) {
-   return replyPanel(interaction, changelogSpec(lang));
- }
+@@ -60,25 +63,7 @@ async function changelog(interaction, { lang, store }) {
  
 -export function roadmapSpec(lang, store, guildId) {
 -  return {
@@ -45,7 +39,7 @@ index d7d24f1..34daf48 100644
 +export function roadmapSpec(lang, store, guildId, live = null, options = {}) {
 +  return roadmapLiveSpec(lang, live, options);
  }
- 
+@@ -86,3 +71,9 @@ export function roadmapSpec(lang, store, guildId) {
  async function roadmap(interaction, { lang, store }) {
 -  return replyPanel(interaction, roadmapSpec(lang, store, interaction.guildId));
 +  const live = await currentRoadmap({
@@ -56,30 +50,22 @@ index d7d24f1..34daf48 100644
 +  });
 +  return replyPanel(interaction, roadmapSpec(lang, store, interaction.guildId, live.cache, { failed: live.failed }));
  }
- 
- // The suggestion card, shared by /suggest and the vote buttons.
 diff --git a/src/commands/general.js b/src/commands/general.js
 index f59935c..588be11 100644
 --- a/src/commands/general.js
 +++ b/src/commands/general.js
-@@ -16,6 +16,9 @@ import { dropPage, getPage, registerPage } from '../ui/pages.js';
- import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
- import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+@@ -18,2 +18,5 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
  import { levelInfo } from '../features/levels.js';
 +// v1.22.0: the live roadmap, and its card for #roadmap.
 +import { currentRoadmap } from '../features/roadmap-live.js';
 +import { postBuildingCard } from '../features/roadmap-post.js';
  
- const E = MessageFlags.Ephemeral;
- 
-@@ -210,10 +213,28 @@ export function pollSpec(lang, poll) {
- }
- 
+@@ -212,3 +215,3 @@ export function pollSpec(lang, poll) {
  // v1.6.0: the preview comes first. Post or Cancel, nothing goes out by accident.
 -export async function announce(interaction, { lang }) {
 +export async function announce(interaction, { lang, store }) {
    const denied = permissionError(interaction.member, 'ManageGuild', lang);
-   if (denied) return interaction.reply({ embeds: [errorCard(lang, denied)], flags: E });
+@@ -216,2 +219,20 @@ export async function announce(interaction, { lang }) {
  
 +  // v1.22.0: the "Being built now" list, one quiet card in #roadmap. It posts
 +  // nothing when the list has not changed since the last card.
@@ -100,21 +86,24 @@ index f59935c..588be11 100644
 +  }
 +
    const text = (interaction.options.getString('text') ?? '').trim();
-   if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.needText'))], flags: E });
- 
 diff --git a/src/config.js b/src/config.js
 index a5fd76f..0d0936f 100644
 --- a/src/config.js
 +++ b/src/config.js
-@@ -78,6 +78,11 @@ export function readConfig(env = process.env, { strict = false } = {}) {
-     // Optional: a user id that may always run /server-reset, next to the server
-     // owner and the administrators.
-     botOwnerId: (env.BOT_OWNER_ID || '').trim(),
+@@ -80,2 +80,7 @@ export function readConfig(env = process.env, { strict = false } = {}) {
+     botOwnerId: (env.BOT_OWNER_ID ?? '').trim(),
 +    // v1.22.0: the shop repo behind /roadmap. The repo is public, so a token is
 +    // optional; it only raises the rate limit. A token is never logged.
 +    roadmapOwner: (env.ROADMAP_OWNER ?? '').trim() || 'sleepy-classic',
 +    roadmapRepo: (env.ROADMAP_REPO ?? '').trim() || 'uplift',
 +    githubToken: String(env.GITHUB_TOKEN ?? '').trim(),
      defaultLanguage: 'en',
-   };
- }
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 9b1af90..ad93b6c 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -29,3 +29,3 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.22.0': 'v1220', '1.21.0': 'v1210', '1.20.0': 'v1200', '1.19.0': 'v1190', '1.18.0': 'v1180', '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
