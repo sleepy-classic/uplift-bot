@@ -1,0 +1,109 @@
+diff --git a/src/commands/profile.js b/src/commands/profile.js
+index ac091ec..3246a47 100644
+--- a/src/commands/profile.js
++++ b/src/commands/profile.js
+@@ -7,3 +7,3 @@ import { levelInfo, rankOf, topLevels } from '../features/levels.js';
+ import { checkRanks, memberChecks } from '../features/checks.js';
+-import { S, bar, formatNumber, mono } from '../ui/theme.js';
++import { S, bar, formatNumber, mono, rankLine } from '../ui/theme.js';
+ import { quietButton } from '../ui/components.js';
+@@ -162,4 +162,6 @@ export function profileSpec(
+ 
+-export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10 }) {
++export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, checkEntries = [], perPage = 10, myId = null }) {
+   const pages = [];
++  // v1.25.0: every place carries the score bar, and the own place is marked.
++  const best = Math.max(1, Number(entries[0]?.xp ?? 1));
+   for (let index = 0; index < entries.length; index += perPage) {
+@@ -168,5 +170,3 @@ export function leaderboardSpec(lang, { entries, nameOf, myPlace, myTotal, check
+       const place = index + offset + 1;
+-      const info = levelInfo(entry.xp);
+-      const mark = place <= 3 ? `${S.mark}` : `${S.dot}`;
+-      return `${mark} ${mono(`#${place}`.padStart(4, ' '))} ${nameOf(entry.id).slice(0, 24)} ${S.dot} L${info.level} ${S.dot} ${mono(formatNumber(entry.xp))}`;
++      return rankLine(place, nameOf(entry.id).slice(0, 24), entry.xp, best, { mine: entry.id === myId });
+     });
+@@ -278,2 +278,3 @@ async function leaderboard(interaction, { lang, store }) {
+       checkEntries: checkRanks(store, interaction.guildId),
++      myId: interaction.user.id,
+     }),
+diff --git a/src/commands/studio.js b/src/commands/studio.js
+index 24be66d..c980c75 100644
+--- a/src/commands/studio.js
++++ b/src/commands/studio.js
+@@ -6,4 +6,4 @@ import { config } from '../config.js';
+ import { scoreSite } from '../score.js';
+-import { auditCard, card, colorsCard, errorCard, fixText, themeCard } from '../ui/embeds.js';
+-import { linkButton, row, selectRow } from '../ui/components.js';
++import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, priceCard, themeCard } from '../ui/embeds.js';
++import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
+ import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+@@ -60,20 +60,20 @@ async function compare(interaction, { lang }) {
+       ? `${S.tick} ${t(lang, 'compare.none')}`
+-      : bullets(failing.slice(0, 5).map((key) => fixText(lang, key, result))).slice(0, 3000);
++      : bullets(failing.slice(0, 3).map((key) => fixText(lang, key, result))).slice(0, 3000);
+ 
+-  const embed = card({
+-    lang,
+-    title: t(lang, 'compare.title'),
+-    intro: t(lang, 'compare.intro', { host: new URL(result.finalUrl ?? result.url).host }),
+-    tone: failing.length === 0 ? 'ok' : 'calm',
+-    fields: [
+-      {
+-        name: t(lang, 'compare.fieldNow'),
+-        value: `${meter(result.score)}\n${t(lang, 'score.checks', { passed: result.passed, total: result.total })}`,
+-      },
++  // The score after the three biggest fixes: their own weights, nothing invented.
++  const gain = (result.results ?? [])
++    .filter((entry) => !entry.pass)
++    .slice(0, 3)
++    .reduce((sum, entry) => sum + Number(entry.weight ?? 0), 0);
++  const after = Math.min(100, result.score + gain);
++  const host = new URL(result.finalUrl ?? result.url).host;
++
++  const embed = beforeAfterCard(lang, {
++    host,
++    before: result.score,
++    after,
++    extra: [
+       { name: t(lang, 'compare.fieldWouldFix'), value: wouldFix },
+       { name: t(lang, 'compare.fieldKeep'), value: t(lang, 'compare.keep') },
+-      {
+-        name: t(lang, 'score.fieldUrl'),
+-        value: `[${new URL(result.finalUrl ?? result.url).host}](${result.finalUrl ?? result.url})`,
+-      },
++      { name: t(lang, 'score.fieldUrl'), value: `[${host}](${result.finalUrl ?? result.url})` },
+     ],
+@@ -81,6 +81,3 @@ async function compare(interaction, { lang }) {
+ 
+-  return interaction.editReply({
+-    embeds: [embed],
+-    components: [row(linkButton(t(lang, 'compare.button'), config.siteUrl))],
+-  });
++  return interaction.editReply({ embeds: [embed], components: siteRows(lang, ['check', 'demo']) });
+ }
+@@ -134,22 +131,6 @@ async function demos(interaction, { lang }) {
+ 
++// v1.25.0: one big price line, the free promise, two buttons.
+ async function price(interaction, { lang }) {
+-  const embed = card({
+-    lang,
+-    title: t(lang, 'price.title'),
+-    intro: t(lang, 'price.intro'),
+-    fields: [
+-      { name: t(lang, 'price.fieldLook'), value: t(lang, 'price.look') },
+-      { name: t(lang, 'price.fieldKeep'), value: t(lang, 'price.keep') },
+-      { name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') },
+-    ],
+-  });
+-  return interaction.reply({
+-    embeds: [embed],
+-    components: [
+-      row(
+-        linkButton(t(lang, 'price.button'), `${config.siteUrl}/#check`),
+-        linkButton(t(lang, 'links.price'), `${config.siteUrl}/#price`),
+-      ),
+-    ],
+-  });
++  const embed = priceCard(lang, { extra: [{ name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') }] });
++  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
+ }
