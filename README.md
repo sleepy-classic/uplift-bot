@@ -1,6 +1,6 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 74 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
+A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 79 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold.
 
 ## What it does
 
@@ -15,7 +15,7 @@ A Discord bot that builds and runs the Uplift server: it creates the four catego
 - **The wall.** `/wall` shows other people's upgraded sites, three per page, with the before and after score, the visits when the stats feed has them, the style, and a badge: took the upgrade, or still deciding. `/wall visits` sorts by the most visited, `/wall top` ranks ten, `/wall random` picks one. `/goal`, `/guess`, `/streak`, `/style-vote`, `/hall-of-fame`, `/site-of-the-week`, `/my-stats` and `/subscribe` build on the same data.
 - **Two languages.** English and German per server with `/language`. New members get the welcome card and the Member role.
 
-## Commands (74)
+## Commands (79)
 
 | Group | Commands |
 | --- | --- |
@@ -30,7 +30,7 @@ There is no `/dm-score` command: the DM is the command. Send the bot a link in a
 
 ## Share tools
 
-`/links` carries the three share tools as options, so the command count stays at 74:
+`/links` carries the three share tools as options, so the command count stays at 79:
 
 - `/links tool:badge url:<site>` gives a small inline SVG badge that links to the site with a UTM, the exact HTML to paste, and one line that it is optional.
 - `/links tool:sharecard url:<site>` gives a 1080×1080 before-and-after card drawn in code (`src/ui/font.js`, `src/features/share.js`) with the site name, both scores and the gold rule, plus a short post text to copy.
