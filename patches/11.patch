@@ -1,0 +1,115 @@
+diff --git a/src/commands/extras.js b/src/commands/extras.js
+index e741e1b..d7d24f1 100644
+--- a/src/commands/extras.js
++++ b/src/commands/extras.js
+@@ -12,7 +12,8 @@ import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
+ import { linkButton, quietButton } from '../ui/components.js';
+ import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+ import { BADGE_KEYS } from './profile.js';
+-import { changelogSpec } from '../features/changelog.js';
++import { changelogSpec, postRelease } from '../features/changelog.js';
++import { VERSION } from '../ui/theme.js';
+ 
+ const SITE = config.siteUrl;
+ const ROADMAP = ['1', '2', '3'];
+@@ -41,7 +42,19 @@ async function about(interaction, { lang }) {
+ }
+ 
+ // v1.10.0: the last five versions, read from the same file the bot posts from.
+-async function changelog(interaction, { lang }) {
++async function changelog(interaction, { lang, store }) {
++  // v1.17.0: staff can post the card of this version at once.
++  if (interaction.options?.getBoolean?.('post')) {
++    const release = await postRelease(interaction.client, { store, force: true });
++    const line = release.posted
++      ? t(lang, 'release.postedNow', { version: VERSION })
++      : t(lang, release.reason === 'channel' ? 'release.noChannel' : 'release.notPosted');
++    return replyPanel(interaction, {
++      lang,
++      ephemeral: true,
++      pages: [page({ title: t(lang, 'release.title'), intro: line, sections: [] })],
++    });
++  }
+   return replyPanel(interaction, changelogSpec(lang));
+ }
+ 
+diff --git a/src/features/changelog.js b/src/features/changelog.js
+index 8eb6eeb..bf5bf4d 100644
+--- a/src/features/changelog.js
++++ b/src/features/changelog.js
+@@ -27,7 +27,7 @@ export const SHOW_ENTRIES = 5;
+ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+ 
+ // The i18n list that mirrors each version, used when CHANGELOG.md is missing.
+-export const VERSION_ITEMS = { '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
++export const VERSION_ITEMS = { '1.17.0': 'v1170', '1.16.0': 'v1160', '1.15.0': 'v1150', '1.14.0': 'v1140', '1.13.0': 'v1130', '1.12.0': 'v1120', '1.11.0': 'v1110', '1.10.0': 'v1100', '1.9.0': 'v190', '1.8.0': 'v180' };
+ 
+ // ------------------------------------------------------------------ the file
+ 
+@@ -134,7 +134,7 @@ export function releaseCard(lang, { version = VERSION, at = Date.now(), lines =
+   return {
+     content: '',
+     embeds: [embed.toJSON()],
+-    components: [row(linkButton(t(lang, 'links.site'), config.siteUrl)).toJSON()],
++    components: [row(linkButton(t(lang, 'release.seeAll'), config.siteUrl)).toJSON()],
+     files: [],
+   };
+ }
+@@ -149,6 +149,12 @@ export async function postRelease(client, options = {}) {
+   if (inFlight) return { posted: false, reason: 'busy' };
+ 
+   const state = readState(dir);
++  // v1.17.0: a first boot saves the version and says nothing. A new bot must not
++  // post the history of every version to an empty server.
++  if (!force && state.version === null) {
++    writeState({ version: VERSION, at: now, entries: state.entries }, dir);
++    return { posted: false, reason: 'first', version: VERSION };
++  }
+   if (!force && state.version === VERSION) return { posted: false, reason: 'current', version: VERSION };
+ 
+   const guildId = String(config.guildId ?? '');
+diff --git a/src/i18n/de.js b/src/i18n/de.js
+index f094a21..42c93de 100644
+--- a/src/i18n/de.js
++++ b/src/i18n/de.js
+@@ -15,6 +15,7 @@ import part12 from './de.part12.js';
+ import part13 from './de.part13.js';
+ import part14 from './de.part14.js';
+ import part15 from './de.part15.js';
++import part16 from './de.part16.js';
+ 
+ function merge(base, extra) {
+   const out = { ...base };
+@@ -28,7 +29,7 @@ function merge(base, extra) {
+ 
+ export { merge };
+ 
+-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15].reduce(
++export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16].reduce(
+   (all, part) => merge(all, part),
+   {},
+ );
+diff --git a/src/i18n/de.part16.js b/src/i18n/de.part16.js
+new file mode 100644
+index 0000000..6fb1d8c
+--- /dev/null
++++ b/src/i18n/de.part16.js
+@@ -0,0 +1,18 @@
++// German texts, part 16 (v1.17.0): der Bot meldet sich, wenn er sich ändert.
++export default {
++  release: {
++    seeAll: 'Alle Versionen ansehen',
++    postedNow: 'Die Karte für v{version} steht in #changelog.',
++    notPosted: 'Die Karte ging nicht raus. Beim nächsten Start versuche ich es wieder.',
++    items: {
++      v1170: {
++        l1: 'Beim ersten Start nach einem Update postet der Bot von selbst eine goldene Karte in #changelog.',
++        l2: 'Die Karte enthält den Abschnitt dieser Version, die Version im Titel und einen Link zu allen Versionen.',
++        l3: 'Die Version wird erst gespeichert, wenn die Karte raus ist. Ein fehlgeschlagener Post wird beim nächsten Start wieder versucht.',
++        l4: 'Ein erster Start ohne gespeicherte Version speichert die Version still und postet nichts.',
++        l5: 'Eine Version wird nie zweimal gepostet.',
++        l6: 'Das Team kann die Karte sofort posten mit `/changelog post`. Es bleiben 81 Befehle.',
++      },
++    },
++  },
++};
