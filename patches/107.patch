@@ -1,0 +1,109 @@
+diff --git a/test/piece18.test.js b/test/piece18.test.js
+index acb11e5..d46b05c 100644
+--- a/test/piece18.test.js
++++ b/test/piece18.test.js
+@@ -1,2 +1,2 @@
+-// Piece 18 (v1.26.0): the small vote under an answer.
++// Piece 18 (v1.27.0): the small vote under an answer.
+ import test from 'node:test';
+@@ -34,5 +34,5 @@ const GUILD = 'g1';
+ 
+-test('v1.19.0 and 83 commands', () => {
+-  assert.equal(VERSION, '1.26.0');
+-  assert.equal(payloads.size, 83);
++test('v1.19.0 and 85 commands', () => {
++  assert.equal(VERSION, '1.27.0');
++  assert.equal(payloads.size, 85);
+ });
+@@ -45,3 +45,3 @@ test('the row has two quiet buttons under an answer', () => {
+   assert.deepEqual(styles, [2, 2], 'the buttons must be quiet');
+-  // v1.26.0: the person comes after "Not quite", not before it.
++  // v1.27.0: the person comes after "Not quite", not before it.
+   assert.deepEqual(voteTicketRow('en', 'abc').components.map((button) => button.data?.custom_id ?? button.custom_id), [
+diff --git a/test/piece19.test.js b/test/piece19.test.js
+index cb93e4c..b80b40c 100644
+--- a/test/piece19.test.js
++++ b/test/piece19.test.js
+@@ -1,2 +1,2 @@
+-// Piece 19 (v1.26.0): a link in #show-your-site is checked by itself.
++// Piece 19 (v1.27.0): a link in #show-your-site is checked by itself.
+ import test from 'node:test';
+@@ -48,5 +48,5 @@ const goodScore = (url) => ({
+ 
+-test('v1.26.0 and 83 commands', () => {
+-  assert.equal(VERSION, '1.26.0');
+-  assert.equal(payloads.size, 83);
++test('v1.27.0 and 85 commands', () => {
++  assert.equal(VERSION, '1.27.0');
++  assert.equal(payloads.size, 85);
+ });
+diff --git a/test/piece20.test.js b/test/piece20.test.js
+index c1616a7..31c4e76 100644
+--- a/test/piece20.test.js
++++ b/test/piece20.test.js
+@@ -1,2 +1,2 @@
+-// Piece 20 (v1.26.0): the honest line, the Remove button and the week count.
++// Piece 20 (v1.27.0): the honest line, the Remove button and the week count.
+ import test from 'node:test';
+diff --git a/test/piece21.test.js b/test/piece21.test.js
+index 652bbdc..58e2544 100644
+--- a/test/piece21.test.js
++++ b/test/piece21.test.js
+@@ -1,2 +1,2 @@
+-// Piece 21 (v1.26.0): the Sunday guard and a quiet week that still posts.
++// Piece 21 (v1.27.0): the Sunday guard and a quiet week that still posts.
+ import test from 'node:test';
+diff --git a/test/piece22.test.js b/test/piece22.test.js
+index e81574c..005d7a5 100644
+--- a/test/piece22.test.js
++++ b/test/piece22.test.js
+@@ -1,2 +1,2 @@
+-// Piece 22 (v1.26.0): the top idea, the room average and both languages.
++// Piece 22 (v1.27.0): the top idea, the room average and both languages.
+ import test from 'node:test';
+@@ -29,5 +29,5 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
+ 
+-test('v1.26.0, 83 commands and one more option on /digest', () => {
+-  assert.equal(VERSION, '1.26.0');
+-  assert.equal(payloads.size, 83);
++test('v1.27.0, 85 commands and one more option on /digest', () => {
++  assert.equal(VERSION, '1.27.0');
++  assert.equal(payloads.size, 85);
+   const options = (payloads.get('digest').options ?? []).map((option) => option.name);
+@@ -81,3 +81,3 @@ test('English and German carry the same keys, and both show the card', () => {
+     assert.ok(payload.components?.length > 0, `${lang}: no container`);
+-    assert.match(JSON.stringify(payload), /v1\.26\.0/, `${lang}: no version`);
++    assert.match(JSON.stringify(payload), /v1\.27\.0/, `${lang}: no version`);
+   }
+diff --git a/test/piece23.test.js b/test/piece23.test.js
+index 998b0e6..516cc4d 100644
+--- a/test/piece23.test.js
++++ b/test/piece23.test.js
+@@ -1,2 +1,2 @@
+-// Piece 23 (v1.26.0): the four groups in order, and a failed read.
++// Piece 23 (v1.27.0): the four groups in order, and a failed read.
+ import test from 'node:test';
+@@ -21,3 +21,3 @@ function cache() {
+     ],
+-    pulls: [{ number: 12, title: 'v1.26.0: the new wall', labels: [], version: '1.26.0' }],
++    pulls: [{ number: 12, title: 'v1.27.0: the new wall', labels: [], version: '1.27.0' }],
+   };
+@@ -29,5 +29,5 @@ function text(payload) {
+ 
+-test('v1.26.0 and 83 commands', () => {
+-  assert.equal(VERSION, '1.26.0');
+-  assert.equal(payloads.size, 83);
++test('v1.27.0 and 85 commands', () => {
++  assert.equal(VERSION, '1.27.0');
++  assert.equal(payloads.size, 85);
+ });
+@@ -50,3 +50,3 @@ test('the four groups keep their order, and so does the card', () => {
+   const body = text(roadmapLivePayload('en', cache()));
+-  for (const line of ['#7 The next thing', '#12 v1.26.0', '#8 A question for the owner', '#9 A planned thing']) {
++  for (const line of ['#7 The next thing', '#12 v1.27.0', '#8 A question for the owner', '#9 A planned thing']) {
+     assert.ok(body.includes(line), `${line} is missing`);
+@@ -100,3 +100,3 @@ test('with no copy at all the card says so, and never shows an empty list', asyn
+ test('a version is read from the title, or nothing is', () => {
+-  assert.equal(versionOf('v1.26.0 part 4: the wall'), '1.26.0');
++  assert.equal(versionOf('v1.27.0 part 4: the wall'), '1.27.0');
+   assert.equal(versionOf('Fix the wall'), null);
