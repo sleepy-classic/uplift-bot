@@ -251,7 +251,9 @@ test('the three steps run in order and hand the answers over', async () => {
   // Skip goes on without a link and opens the room.
   const skip = button(SKIP_ID, { guild });
   assert.equal(await handleTicketFlow(skip, { store: STORE, dir }), true);
-  assert.equal(guild.thread.sent.length, 2, 'one card and one thank-you panel');
+  // Piece 43: the card, the thank-you panel, and the questions of this ticket.
+  assert.equal(guild.thread.sent.length, 3, 'card, thanks panel and the three questions');
+  assert.match(JSON.stringify(guild.thread.sent[2]), /intake:open/);
   dropDraft(draftKey(skip));
 });
 

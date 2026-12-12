@@ -44,7 +44,7 @@ import { mergeExtra } from './knowledge/search.js';
 import { commandKnowledge } from './knowledge/commands.js';
 import { slaPass, SLA_TICK_MS } from './features/sla.js';
 // v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
-import { initAnswers } from './features/learn.js';
+import { initAnswers, seedAnswers } from './features/learn.js';
 import { offerLearnSave } from './features/learn-offer.js';
 import { carePass } from './features/ticket-care.js';
 import { runRecapCheck } from './features/recap.js';
@@ -511,6 +511,9 @@ export async function main() {
 
   // v1.28.0: the facts the team saved, read at boot like the site copy.
   try {
+    // Piece 43: a fresh file starts with the ready answers, ten in each language.
+    const seeded = seedAnswers(config.dataDir);
+    if (seeded > 0) log(`Answers: ${seeded} ready answers written.`);
     const saved = initAnswers(config.dataDir);
     log(`Answers: ${saved} saved by the team.`);
   } catch (error) {

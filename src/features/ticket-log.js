@@ -151,6 +151,15 @@ export function createTicketLog({ dir = config.dataDir } = {}) {
         what: String(entry.what ?? '').slice(0, 100),
         details: String(entry.details ?? '').slice(0, 1500),
         link: String(entry.link ?? '').slice(0, 500),
+        // Piece 42: the three answers of a new member, when they exist.
+        onboarding:
+          entry.onboarding && typeof entry.onboarding === 'object'
+            ? {
+                kind: String(entry.onboarding.kind ?? '').slice(0, 200),
+                domain: String(entry.onboarding.domain ?? '').slice(0, 200),
+                goal: String(entry.onboarding.goal ?? '').slice(0, 200),
+              }
+            : null,
         openedAt: Number(entry.openedAt ?? Date.now()) || Date.now(),
         claimedBy: null,
         claimedAt: null,

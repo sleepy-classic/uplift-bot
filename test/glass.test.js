@@ -174,7 +174,7 @@ test('/support is the one door, and /help is gone', () => {
   // Piece 41: the command list lives behind a button of the support panel.
   const text = JSON.stringify(json(buildPanelPayload(supportSpec('en'), 0, null)).components);
   assert.match(text, /support:cmds/, 'the support panel has no command list button');
-  assert.equal(COMMAND_NAMES.length, 86);
+  assert.equal(COMMAND_NAMES.length, 89);
 });
 
 // --------------------------------------------------------------- the badges

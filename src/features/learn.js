@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
 import { terms } from '../knowledge/search.js';
+import { seedItems } from './answer-seeds.js';
 
 export const ANSWER_FILE = 'answers.json';
 export const KEEP = 500;
@@ -42,6 +43,15 @@ export function writeAnswers(items, dir = config.dataDir) {
 }
 
 let state = { dir: config.dataDir, items: [], seq: 0 };
+
+// Piece 43: the answers that ship with the bot. Only a fresh file is filled, so
+// the team keeps every change and every delete.
+export function seedAnswers(dir = config.dataDir, { at = Date.now() } = {}) {
+  if (readAnswers(dir).length > 0) return 0;
+  const seeds = seedItems({ at });
+  writeAnswers(seeds, dir);
+  return seeds.length;
+}
 
 export function initAnswers(dir = config.dataDir) {
   const items = readAnswers(dir);

@@ -1,4 +1,4 @@
-// Piece 40 (v1.28.0): the Monday card, the 86 commands, the FAQ list and
+// Piece 40 (v1.28.0): the Monday card, the 89 commands, the FAQ list and
 // both languages for every new key.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,10 +15,10 @@ import path from 'node:path';
 
 const staffNames = SECTIONS.find((section) => section.key === 'staff').commands;
 
-test('v1.28.0 has 86 commands and both new ones are in the staff group', () => {
+test('v1.28.0 has 89 commands and both new ones are in the staff group', () => {
   assert.equal(VERSION, '1.28.0');
-  assert.equal(COMMAND_COUNT, 86);
-  assert.equal(payloads.size, 86);
+  assert.equal(COMMAND_COUNT, 89);
+  assert.equal(payloads.size, 89);
   assert.ok(payloads.has('answers'));
   assert.ok(payloads.has('recap'));
   assert.ok(staffNames.includes('answers'));

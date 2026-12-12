@@ -75,8 +75,13 @@ import { logError } from '../logger.js';
 import { commandsSpec, linksSpec, staffSpec, statusSpec } from './main-panel.js';
 import { leaderboardSpec as weekBoardSpec, ratingPayload, ratingSummary, staffOfWeek, takeRating } from './ticket-rating.js';
 import { createTicketLog } from './ticket-log.js';
-import { savedCount } from './learn.js';
+import { answers, savedCount } from './learn.js';
 import { applyModal } from '../commands/apply.js';
+// Piece 42: the public status card, the saved answers and the transcript index.
+import { STATUS_POST_ID, STATUS_REFRESH_ID, statusBoardSpec, statusView } from './public-status.js';
+import { CANNED_PICK_ID, cannedAnswer } from './canned.js';
+import { averageFirstAnswer, openByStaff, workloadSpec } from './workload.js';
+import { HISTORY_PICK_ID, findTranscript, transcriptsOf } from './transcripts.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -91,7 +96,8 @@ async function handleStartButton(interaction, { lang, id }) {
 }
 
 export async function handleUiInteraction(interaction, { store, client = null, manifest = null, live = null }) {
-  const lang = store.language(interaction.guildId);
+  // Piece 42: a member's own language first, then the server setting.
+  const lang = store.languageFor?.(interaction.guildId, interaction.user?.id) ?? store.language(interaction.guildId);
   const id = String(interaction.customId ?? '');
 
   if (interaction.isButton()) {
@@ -193,6 +199,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       await staffBoard(interaction, { lang });
       return true;
     }
+    // Piece 42: the workload of the team, in one card.
+    if (id === 'staff:workload') {
+      await staffWorkload(interaction, { lang, store });
+      return true;
+    }
     // Piece 41: the third path of a new member ends at the team form.
     if (id === 'join:staff') {
       await interaction.showModal(applyModal(lang));
@@ -201,6 +212,18 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     // Piece 41: one tap, 1 to 5, right under the closed ticket.
     if (id.startsWith('rate:')) {
       await mainRating(interaction, { lang, store, id });
+      return true;
+    }
+    // Piece 42: the public status card, in the channel and in place.
+    if (id === STATUS_REFRESH_ID) {
+      const view = statusView({ client: interaction.client, store, guildId: interaction.guildId, live, items: createTicketLog().all() });
+      await interaction
+        .update(buildPanelPayload(statusBoardSpec(lang, view), 0, null))
+        .catch((error) => logError('status refresh', error));
+      return true;
+    }
+    if (id === STATUS_POST_ID) {
+      await postStatusCard(interaction, { lang, store, live });
       return true;
     }
     if (id === 'support:done') {
@@ -336,6 +359,16 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'main:lang') {
       await mainLanguage(interaction, { store });
+      return true;
+    }
+    // Piece 42: the saved answer, posted in this room as the bot.
+    if (id === CANNED_PICK_ID) {
+      await cannedPost(interaction, { lang });
+      return true;
+    }
+    // Piece 42: one transcript file, in private.
+    if (id.startsWith(`${HISTORY_PICK_ID}:`)) {
+      await transcriptSend(interaction, { lang });
       return true;
     }
     if (id === 'roles:toggle') {
@@ -921,6 +954,17 @@ async function staffBoard(interaction, { lang }) {
   await replyPanel(interaction, { ...weekBoardSpec(lang, rows), ephemeral: true });
 }
 
+// Piece 42: open tickets per person and the first reply of the week.
+async function staffWorkload(interaction, { lang, store }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'workload.staffOnly'))], flags: E });
+    return;
+  }
+  const view = openByStaff(createTicketLog().all(), { names: namesOf(interaction.guild) });
+  const averageMs = averageFirstAnswer(store.tickets(interaction.guildId).answerWeek ?? []);
+  await replyPanel(interaction, { ...workloadSpec(lang, { ...view, averageMs }), ephemeral: true });
+}
+
 async function mainRating(interaction, { lang, store, id }) {
   const press = takeRating({ id });
   if (!press.ok) {
@@ -939,6 +983,67 @@ async function mainRating(interaction, { lang, store, id }) {
   await interaction
     .update(ratingPayload(lang, { ticketId: press.ticketId, stars: press.stars }))
     .catch((error) => logError('ticket rating', error));
+}
+
+// Piece 42: posts the status card in the channel everyone reads.
+async function postStatusCard(interaction, { lang, store, live }) {
+  const view = statusView({ client: interaction.client, store, guildId: interaction.guildId, live, items: createTicketLog().all() });
+  const payload = buildPanelPayload(statusBoardSpec(lang, view), 0, null);
+  const sent = await interaction.channel?.send?.(payload).catch(() => null);
+  if (!sent) {
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E }).catch(() => {});
+    return;
+  }
+  await interaction
+    .reply({ embeds: [okCard(lang, t(lang, 'publicStatus.title'), t(lang, 'publicStatus.posted'))], flags: E })
+    .catch(() => {});
+}
+
+// Piece 42: the menu of saved answers posts one in the room, as the bot.
+async function cannedPost(interaction, { lang }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ content: t(lang, 'canned.staffOnly'), flags: E }).catch(() => {});
+    return;
+  }
+  const item = cannedAnswer(interaction.values?.[0], answers());
+  if (!item) {
+    await interaction.reply({ content: t(lang, 'canned.notFound'), flags: E }).catch(() => {});
+    return;
+  }
+  const sent = await interaction.channel
+    ?.send?.({ content: String(item.answer).slice(0, 1800), allowedMentions: { parse: [] } })
+    .catch(() => null);
+  if (!sent) {
+    await interaction.reply({ content: t(lang, 'canned.onlyTicket'), flags: E }).catch(() => {});
+    return;
+  }
+  await interaction.reply({ content: t(lang, 'canned.posted'), flags: E }).catch(() => {});
+}
+
+// Piece 42: the file itself, in private, for the team only.
+async function transcriptSend(interaction, { lang }) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ content: t(lang, 'history.staffOnly'), flags: E }).catch(() => {});
+    return;
+  }
+  const memberId = String(interaction.customId ?? '').split(':')[2] ?? '';
+  const name = String(interaction.values?.[0] ?? '');
+  const entry = transcriptsOf(memberId).find((row) => row.name === name) ?? null;
+  const file = findTranscript(name);
+  if (!file) {
+    await interaction.reply({ content: t(lang, 'history.missing'), flags: E }).catch(() => {});
+    return;
+  }
+  await interaction
+    .reply({
+      content: t(lang, 'history.sent', {
+        number: String(entry?.number ?? '-'),
+        messages: String(Number(entry?.messages ?? 0)),
+      }),
+      files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
+      flags: E,
+    })
+    .catch(() => {});
 }
 
 async function mainLanguage(interaction, { store }) {

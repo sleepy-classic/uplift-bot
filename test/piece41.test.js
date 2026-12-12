@@ -220,7 +220,8 @@ test('a new member gets one message with three ways in', () => {
   for (const lang of LANGS) {
     const payload = json(buildPanelPayload(welcomeSpec(lang), 0, null));
     const text = JSON.stringify(payload.components);
-    assert.ok(text.includes('support:human'), `${lang}: no help path`);
+    // Piece 42: the help path now starts with the three questions.
+    assert.ok(text.includes('join:help'), `${lang}: no help path`);
     assert.ok(text.includes(JOIN_STAFF_ID), `${lang}: no staff path`);
     assert.ok(text.includes('/build'), `${lang}: no site path`);
     const buttons = payload.components[0].components.filter((entry) => entry.type === 1);

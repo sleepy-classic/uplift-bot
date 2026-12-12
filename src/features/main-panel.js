@@ -16,6 +16,8 @@ import { linkButton, quietButton } from '../ui/components.js';
 import { actionButton, buildPanelPayload, buttonRow, page, section, selectMenu } from '../ui/panel.js';
 import { SECTIONS, describe } from '../commands/definitions.js';
 import { logError } from '../logger.js';
+// Piece 42: one button posts the public status card in this channel.
+import { STATUS_POST_ID } from './public-status.js';
 
 export const MAIN_CHANNEL = 'panel';
 export const MAIN_KEY = 'main';
@@ -100,6 +102,7 @@ export function statusSpec(lang, info = {}) {
     ],
     buttons: [
       buttonRow(
+        actionButton(STATUS_POST_ID, `${S.arrow} ${t(lang, 'publicStatus.post')}`, ButtonStyle.Secondary),
         linkButton(t(lang, 'main.siteStatus'), `${site}/status`),
         linkButton(t(lang, 'main.siteLine'), site),
       ),
@@ -156,6 +159,8 @@ export function staffSpec(lang, view = {}) {
     buttons: [
       buttonRow(
         actionButton(MAIN_IDS.board, t(lang, 'main.staffBoard'), ButtonStyle.Secondary),
+        // Piece 42: who has how many open tickets, in one card.
+        actionButton('staff:workload', t(lang, 'workload.open'), ButtonStyle.Secondary),
         actionButton('staff:refresh', t(lang, 'common.detail'), ButtonStyle.Secondary),
       ),
     ],

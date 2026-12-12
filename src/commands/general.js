@@ -20,6 +20,9 @@ import { levelInfo } from '../features/levels.js';
 import { currentRoadmap } from '../features/roadmap-live.js';
 import { helpLines } from '../features/command-docs.js';
 import { postBuildingCard } from '../features/roadmap-post.js';
+// Piece 42: the public status card, in a channel.
+import { statusBoardSpec, statusView } from '../features/public-status.js';
+import { ticketLog } from '../features/ticket-flow.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -455,5 +458,11 @@ async function invite(interaction, { lang, client }) {
   });
 }
 
-export const handlers = { ping, status, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
+// Piece 42: the card goes into the channel, so everyone sees the same three lines.
+async function statusPublic(interaction, { lang, store = null, live = null }) {
+  const view = statusView({ client: interaction.client, store, guildId: interaction.guildId, live, items: ticketLog().all() });
+  return replyPanel(interaction, statusBoardSpec(lang, view));
+}
+
+export const handlers = { ping, status, 'status-public': statusPublic, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
 export { helpPayload };

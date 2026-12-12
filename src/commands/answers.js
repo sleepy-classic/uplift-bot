@@ -5,7 +5,8 @@ import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
 import { card } from '../ui/embeds.js';
 import { quietButton, row } from '../ui/components.js';
-import { answers, removeFact } from '../features/learn.js';
+import { answers, removeFact, saveFact } from '../features/learn.js';
+import { isTicketChannel } from '../features/tickets.js';
 
 export const PER_PAGE = 10;
 const E = MessageFlags.Ephemeral;
@@ -61,6 +62,33 @@ async function answersCommand(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
     return interaction.reply({ content: t(lang, 'answers.notStaff'), flags: E });
   }
+
+  // Piece 43: save a new answer with /answers add:<question> answer:<text>.
+  const question = String(interaction.options?.getString?.('add') ?? '').trim();
+  const text = String(interaction.options?.getString?.('answer') ?? '').trim();
+  if (question || text) {
+    if (!question || !text) {
+      return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
+    }
+    const fact = saveFact({ question, answer: text, lang, staff: interaction.user?.username ?? '' });
+    if (!fact) return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
+    return interaction.reply({ content: t(lang, 'canned.added'), flags: E });
+  }
+
+  // Piece 43: send one into the ticket, by its number in the list.
+  const send = interaction.options?.getInteger?.('send');
+  if (send !== null && send !== undefined) {
+    if (!isTicketChannel(interaction.channel)) {
+      return interaction.reply({ content: t(lang, 'canned.noTicket'), flags: E });
+    }
+    const item = answers()[Number(send) - 1];
+    if (!item) return interaction.reply({ content: t(lang, 'canned.notFound'), flags: E });
+    return interaction.reply({
+      content: `**${String(item.question).slice(0, 200)}\n${String(item.answer).slice(0, 900)}`,
+      allowedMentions: { parse: [] },
+    });
+  }
+
   const page = Number(interaction.options?.getInteger?.('page') ?? 1) - 1;
   return interaction.reply(answersPayload(lang, answers(), page));
 }

@@ -19,6 +19,8 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
 export const TICKET_ID = 'support:human';
 // Piece 41: the third path of a new member. The router opens the team form.
 export const JOIN_STAFF_ID = 'join:staff';
+// Piece 42: the first path asks three short questions before the ticket.
+import { ONBOARD_START_ID } from './onboarding.js';
 
 // The room of the standing panel, in this order.
 export const WELCOME_ROOMS = ['start-here', 'welcome'];
@@ -44,7 +46,8 @@ export function welcomeSpec(lang, { guildName = 'Uplift', siteUrl = config.siteU
   // Piece 41: one message, three ways in. Each path ends in the right place:
   // a real ticket, the site itself, or the team application.
   const buttons = [
-    actionButton(TICKET_ID, t(lang, 'join.help'), ButtonStyle.Primary),
+    // Piece 42: three short questions first, then the ticket with the answers.
+    actionButton(ONBOARD_START_ID, t(lang, 'join.help'), ButtonStyle.Primary),
     linkButton(t(lang, 'join.site'), `${siteUrl}/build`),
     actionButton(JOIN_STAFF_ID, t(lang, 'join.staff'), ButtonStyle.Secondary),
   ];

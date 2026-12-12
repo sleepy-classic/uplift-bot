@@ -18,6 +18,8 @@ import { pictureFile } from './ask-picture.js';
 import { CLOSE_REASONS } from './ticket-log.js';
 // Piece 41: the rating card after a close.
 import { ratingPayload } from './ticket-rating.js';
+// Piece 42: one line per closed ticket in the transcript index.
+import { addTranscript } from './transcripts.js';
 
 const E = MessageFlags.Ephemeral;
 export const TICKET_CLOSE_ID = 'ticket:close';
@@ -310,6 +312,16 @@ export async function finishClose(interaction, { lang, store, reason = '', key =
   const { text, count } = await buildTranscript(channel);
   const name = `${channel.name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
   saveTranscript(name, text);
+  // Piece 42: the index line, so a staff member finds the file by member.
+  if (openerId) {
+    addTranscript({
+      memberId: openerId,
+      name,
+      messages: count,
+      reason: String(reason ?? '').slice(0, 200),
+      closedBy: interaction.user.id,
+    });
+  }
 
   const modLog = await findInCache(guild.channels?.cache, 'mod-log');
   if (modLog?.send) {

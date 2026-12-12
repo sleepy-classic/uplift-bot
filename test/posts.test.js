@@ -141,7 +141,8 @@ test('the welcome panel has three buttons, no menu, and each menu answer keeps i
       [t(lang, 'join.help'), t(lang, 'join.site'), t(lang, 'join.staff')],
     );
     assert.equal(buttons[0].style, 1, `${lang}: I need help is the primary button`);
-    assert.equal(buttons[0].custom_id, 'support:human');
+    // Piece 42: the three questions come before the ticket.
+    assert.equal(buttons[0].custom_id, 'join:help');
     assert.equal(buttons[1].style, 5, `${lang}: the site path is a link`);
     assert.match(buttons[1].url, /\/build$/);
     assert.equal(buttons[2].style, 2, `${lang}: the staff path is a quiet button`);

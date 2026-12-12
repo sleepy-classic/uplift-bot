@@ -72,6 +72,9 @@ export default [
       '/audit zeigt alle zehn Prüfungen, /compare was Uplift ändern würde.',
       '/theme zeigt vier Stile, /demos drei Beispiele, /price den Preis.',
       '/ask antwortet hier, /answer durchsucht diese Seiten, /ticket öffnet einen privaten Raum.',
+      '/kb <worte> durchsucht diese Seiten, die Design-Bibliothek und die Befehlsliste.',
+      '/status-public postet die Status-Karte; die Ticket-Karte hält gespeicherte Antworten und die Arbeitslast.',
+      '/transcript <nummer> sendet die Datei eines geschlossenen Tickets; /answers add speichert eine neue Antwort.',
     ],
   },
   {

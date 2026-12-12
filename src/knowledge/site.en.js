@@ -96,6 +96,9 @@ export default [
       '/audit shows all ten checks, /compare what Uplift would change.',
       '/theme shows four styles, /demos three examples, /price the price.',
       '/ask answers here, /answer searches these pages, /ticket opens a private room.',
+      '/kb <words> searches these pages, the design library and the command list.',
+      '/status-public posts the status card; the ticket card holds the saved answers and the team workload.',
+      '/transcript <number> sends the file of a closed ticket; /answers add saves a new one.',
     ],
   },
   {

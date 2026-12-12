@@ -7,7 +7,7 @@
 import { ACCESS, SECTIONS, describe, payloads } from '../commands/definitions.js';
 import { t } from '../i18n.js';
 
-export const COMMAND_COUNT = 86;
+export const COMMAND_COUNT = 89;
 export const LEVELS = ['everyone', 'staff', 'admin', 'owner'];
 const LANGUAGES = ['en', 'de'];
 

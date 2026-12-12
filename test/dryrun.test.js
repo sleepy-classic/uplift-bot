@@ -16,11 +16,11 @@ const EXPECTED = [
   'about', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'build', 'changelog',
   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
   'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'idea', 'ideas', 'invite',
-  'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
+  'kb', 'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'poll', 'price',
   'profile', 'random', 'rank', 'recap', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
   'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
-  'slowmode', 'start', 'stats', 'status', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
-  'ticket-stats', 'timeout', 'unanswered', 'unlink', 'unlock', 'upgrade', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
+  'slowmode', 'start', 'stats', 'status', 'status-public', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
+  'ticket-stats', 'transcript', 'timeout', 'unanswered', 'unlink', 'unlock', 'upgrade', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;
@@ -196,7 +196,7 @@ test('setup creates the server, posts the exact texts, and is idempotent', async
   assert.ok(welcome, 'there is no welcome panel');
   const welcomeBody = JSON.stringify(welcome.components);
   assert.ok(welcomeBody.includes('29 EUR'), 'the owner line must be on the panel');
-  assert.ok(welcomeBody.includes('support:human'), 'the help button must be on the panel');
+  assert.ok(welcomeBody.includes('join:help'), 'the help button must be on the panel');
   assert.ok(!welcomeBody.includes('welcome:pick'), 'the old welcome menu must be gone');
   assert.equal(welcome.pinned, true, 'welcome must be pinned');
 
