@@ -1,0 +1,63 @@
+diff --git a/src/features/post-sync.js b/src/features/post-sync.js
+index 8238fa4..3c78341 100644
+--- a/src/features/post-sync.js
++++ b/src/features/post-sync.js
+@@ -4,6 +4,7 @@
+ // are remembered per guild.
+ 
+ import crypto from 'node:crypto';
++import { logError } from '../logger.js';
+ 
+ // What a card looks like once Discord has it. Timestamps and ids are dropped,
+ // so a card that did not change compares equal and is left alone.
+@@ -85,6 +86,36 @@ export async function findExisting(channel, key, payload, store, guildId) {
+   );
+ }
+ 
++// A panel card is a components v2 block, and Discord only accepts it with the
++// v2 flag on every call, the edit included. Without the flag the card is
++// refused with "components[0]: value of field type must be one of (1,)".
++function editBody(payload) {
++  const body = {
++    content: payload.content ?? '',
++    embeds: payload.embeds ?? [],
++    components: payload.components ?? [],
++    files: payload.files ?? [],
++  };
++  if (payload.flags !== undefined && payload.flags !== null) body.flags = payload.flags;
++  return body;
++}
++
++// Edits the card. An old plain card cannot always become a container card, so a
++// refused edit removes the old message and posts the card again.
++async function editCard(message, payload, { channel, guildId, key, summary, store, pin }) {
++  try {
++    await message.edit(editBody(payload));
++    return message;
++  } catch (error) {
++    logError('card edit', error);
++    await message.delete?.().catch(() => {});
++    const fresh = await channel.send(payload);
++    if (pin && fresh?.pin && !fresh.pinned) await fresh.pin().catch(() => {});
++    summary?.edited?.push(`${key} (posted again)`);
++    return fresh;
++  }
++}
++
+ export async function postFile(channel, guildId, key, payload, { summary, store, label, pin = false }) {
+   const sig = signature(payload);
+   const storedSig = store?.ids?.(guildId)?.[`sig.${key}`];
+@@ -96,12 +127,7 @@ export async function postFile(channel, guildId, key, payload, { summary, store,
+     summary.created.push(label);
+     changed = true;
+   } else if (storedSig !== sig) {
+-    await message.edit({
+-      content: payload.content ?? '',
+-      embeds: payload.embeds ?? [],
+-      components: payload.components ?? [],
+-      files: payload.files ?? [],
+-    });
++    await editCard(message, payload, { channel, guildId, key, summary, store, pin });
+     summary.edited.push(label);
+     changed = true;
+   } else {
