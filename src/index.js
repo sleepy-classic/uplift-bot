@@ -52,6 +52,7 @@ import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
 import { errorCard } from './ui/embeds.js';
+import { withRows } from './ui/card.js';
 import { VERSION } from './ui/theme.js';
 import { t } from './i18n.js';
 
@@ -204,17 +205,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     try {
       if (interaction.isChatInputCommand()) {
         if (!interaction.inGuild()) {
-          return await safeReply(interaction, {
-            embeds: [errorCard(config.defaultLanguage, t(config.defaultLanguage, 'common.guildOnly'))],
-            flags: E,
-          });
+          return await safeReply(interaction, withRows(errorCard(config.defaultLanguage, t(config.defaultLanguage, 'common.guildOnly')), { ephemeral: true }));
         }
         const command = commands.get(interaction.commandName);
         if (!command) {
-          return await safeReply(interaction, {
-            content: t(lang, 'common.somethingWrong'),
-            flags: E,
-          });
+          return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
         }
         stats.command(interaction.commandName);
         // v1.14.0: the shared flow. A command with input asks first, then answers.
@@ -230,7 +225,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           // v1.11.0: one short line for /health, then the usual log line.
           stats.error?.(interaction.commandName, error);
           logError(`/${interaction.commandName}`, error);
-          await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+          await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
         }
         return undefined;
       }
@@ -245,21 +240,21 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
       }
 
       if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
       }
 
       if (interaction.isModalSubmit?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
       }
     } catch (error) {
       logError('interaction', error);
-      await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+      await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
     }
     return undefined;
   });
