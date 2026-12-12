@@ -1,0 +1,263 @@
+diff --git a/src/features/ticket-flow.js b/src/features/ticket-flow.js
+index 8273e39..10585c0 100644
+--- a/src/features/ticket-flow.js
++++ b/src/features/ticket-flow.js
+@@ -30,6 +30,30 @@ import { S, clamp, mono } from '../ui/theme.js';
+ import { okCard } from '../ui/embeds.js';
+ // Piece 41: the rating after a close, one tap.
+ import { ratingPayload } from './ticket-rating.js';
++// Piece 42: the three short questions of a new member.
++import {
++  ONBOARD_ANSWER_ID,
++  ONBOARD_CANCEL_ID,
++  ONBOARD_CATEGORY,
++  ONBOARD_FORM_ID,
++  ONBOARD_MAX,
++  ONBOARD_START_ID,
++  nextStep,
++  onboardingComplete,
++  onboardingFrom,
++  onboardingLines,
++  onboardingModal,
++  onboardingSpec,
++  stepOf,
++} from './onboarding.js';
++// Piece 42: the transcript of a staff close, and its line in the index.
++import { buildTranscript, saveTranscript } from './tickets.js';
++import { addTranscript } from './transcripts.js';
++// Piece 43: the questions asked inside the ticket.
++import { INTAKE_FORM_ID, INTAKE_OPEN_ID, intakeDoneSpec, intakeFrom, intakeModal, intakeSpec, intakeToTicket } from './intake.js';
++// Piece 42: the saved answers, as a menu on the ticket card.
++import { CANNED_OPEN_ID, cannedSpec } from './canned.js';
++import { answers } from './learn.js';
+ import {
+   actionButton,
+   buttonRow,
+@@ -227,6 +251,11 @@ export function cardSections(lang, ticket) {
+     section(t(lang, 'ticketCard.details'), ticket.details || t(lang, 'common.none')),
+   ];
+   if (ticket.link) sections.push(section(t(lang, 'ticketCard.link'), ticket.link));
++  // Piece 42: the three answers of a new member, so nobody asks again.
++  if (ticket.onboarding) {
++    const told = onboardingLines(lang, ticket.onboarding);
++    if (told.length > 0) sections.push(section(t(lang, 'onboarding.cardTitle'), told.join('\n')));
++  }
+   sections.push(section(t(lang, 'ticketCard.opened'), berlinTime(ticket.openedAt)));
+   if (ticket.claimedBy) sections.push(section(t(lang, 'ticketCard.claimed'), `<@${ticket.claimedBy}>`));
+   if (ticket.closedAt) {
+@@ -259,6 +288,8 @@ export function ticketCardSpec(lang, ticket) {
+         actionButton(`${CLAIM_ID}:${ticket.id}`, t(lang, 'ticketCard.claim'), ButtonStyle.Primary, claimed || closed),
+         actionButton(`${SHUT_ID}:${ticket.id}`, t(lang, 'ticketCard.close'), ButtonStyle.Danger, closed),
+         actionButton(`${REOPEN_ID}:${ticket.id}`, t(lang, 'ticketCard.reopen'), ButtonStyle.Secondary, !closed),
++        // Piece 42: the saved answers, one tap away for the team.
++        actionButton(CANNED_OPEN_ID, t(lang, 'canned.open'), ButtonStyle.Secondary),
+       ),
+     ],
+   };
+@@ -406,15 +437,19 @@ export async function createTicket(interaction, { lang, draft, log = ticketLog()
+     return { ok: false, reason: 'thread' };
+   }
+ 
++  // Piece 42: a ticket from the three questions carries them on the card.
++  const told = draft.onboarding ? onboardingFrom(draft.onboarding) : null;
++  const onboarding = told && onboardingComplete(told) ? told : null;
+   const entry = log.add({
+     guildId: guild.id,
+     channelId: thread.id,
+     category: draft.category,
+     userId: user.id,
+     username: user.username,
+-    what: draft.what,
+-    details: draft.details,
+-    link: draft.link,
++    what: onboarding ? onboarding.kind : draft.what,
++    details: onboarding ? onboarding.goal : draft.details,
++    link: onboarding && /^https?:\/\//i.test(onboarding.domain) ? onboarding.domain : draft.link,
++    onboarding,
+     openedAt: Date.now(),
+   });
+ 
+@@ -424,6 +459,12 @@ export async function createTicket(interaction, { lang, draft, log = ticketLog()
+   await thread
+     .send({ ...buildPanelPayload(thanksSpec(lang, entry), 0, null), allowedMentions: { parse: [] } })
+     .catch((error) => logError('ticket: the thanks panel did not send', error));
++  // Piece 43: the questions of this ticket, asked in the room before staff look.
++  if (!entry.onboarding) {
++    await thread
++      .send({ ...buildPanelPayload(intakeSpec(lang, entry), 0, null), allowedMentions: { parse: [] } })
++      .catch((error) => logError('ticket: the intake card did not send', error));
++  }
+ 
+   await logAction(
+     guild,
+@@ -527,6 +568,22 @@ async function onShutForm(interaction, { lang, log, client }) {
+   // The room stays, locked, with the Reopen button on the card.
+   const thread = interaction.channel;
+   await thread?.setLocked?.(true, 'Ticket closed').catch(() => {});
++
++  // Piece 42: the transcript file and its line in the index, for the team.
++  if (thread?.messages?.fetch) {
++    const { text, count } = await buildTranscript(thread);
++    const file = `${String(thread.name ?? 'ticket')}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
++    saveTranscript(file, text);
++    addTranscript({
++      memberId: ticket.userId,
++      name: file,
++      number: ticket.id,
++      category: ticket.category,
++      messages: count,
++      reason: t(lang, `ticketReasons.${result.reason}`),
++      closedBy: interaction.user.id,
++    });
++  }
+   await thread
+     ?.send({
+       embeds: [
+@@ -559,6 +616,39 @@ async function onShutForm(interaction, { lang, log, client }) {
+   return undefined;
+ }
+ 
++// ------------------------------------------------------- piece 42 onboarding
++
++async function startOnboarding(interaction, { lang }) {
++  setDraft(draftKey(interaction), {
++    category: ONBOARD_CATEGORY,
++    what: '',
++    details: '',
++    link: '',
++    onboarding: {},
++  });
++  return replyPanel(interaction, onboardingSpec(lang, 'kind', {}));
++}
++
++async function askOnboarding(interaction, { lang, step }) {
++  const draft = getDraft(draftKey(interaction));
++  if (!draft) return replyPanel(interaction, expiredSpec(lang));
++  return interaction.showModal(onboardingModal(lang, step));
++}
++
++// One answer in, one step on. After the third the ticket opens.
++async function takeOnboarding(interaction, { lang, step, store, client, log = ticketLog() }) {
++  const key = draftKey(interaction);
++  const draft = getDraft(key);
++  if (!draft) return replyPanel(interaction, expiredSpec(lang));
++  const here = stepOf(step);
++  const value = String(interaction.fields?.getTextInputValue?.('value') ?? '').trim();
++  draft.onboarding = { ...onboardingFrom(draft.onboarding), [here]: value.slice(0, ONBOARD_MAX) };
++  setDraft(key, draft);
++  const next = nextStep(here);
++  if (next) return replyPanel(interaction, onboardingSpec(lang, next, draft.onboarding));
++  return finishTicket(interaction, { lang, store, client, log });
++}
++
+ async function onReopen(interaction, { lang, log }) {
+   const id = String(interaction.customId).split(':')[2];
+   const result = log.reopen(id, interaction.user.id, { staff: isStaff(interaction.member) });
+@@ -606,16 +696,66 @@ export function recentSpec(lang, items = [], { limit = 10 } = {}) {
+   };
+ }
+ 
++// ------------------------------------------------------------- piece 43 intake
++
++// Reads the modal and writes the answers onto the ticket.
++async function takeIntake(interaction, { lang, log, id }) {
++  const ticket = log.get(id);
++  if (!ticket) return updatePanel(interaction, intakeDoneSpec(lang));
++  const own = String(ticket.userId) === String(interaction.user?.id);
++  const values = intakeFrom({
++    site: interaction.fields?.getTextInputValue?.('site'),
++    wrong: interaction.fields?.getTextInputValue?.('wrong'),
++    link: interaction.fields?.getTextInputValue?.('link'),
++  });
++  if (!own && !isStaff(interaction.member)) return updatePanel(interaction, intakeDoneSpec(lang));
++  log.update(ticket.id, { onboarding: intakeToTicket(values) });
++  return updatePanel(interaction, intakeDoneSpec(lang));
++}
++
+ // ------------------------------------------------------------------ routing
+ 
+ // Returns true when this module took the interaction. The bot calls it before
+ // the general UI router, so the ticket button never opens a bare room.
+ export async function handleTicketFlow(interaction, { store = null, client = null, dir = config.dataDir } = {}) {
+-  const lang = (interaction.guildId && store?.language?.(interaction.guildId)) || config.defaultLanguage || 'en';
++  // Piece 42: a member's own language first, then the server setting.
++  const lang =
++    (interaction.guildId &&
++      (store?.languageFor?.(interaction.guildId, interaction.user?.id) ?? store?.language?.(interaction.guildId))) ||
++    config.defaultLanguage ||
++    'en';
+   const id = String(interaction.customId ?? '');
+   const log = ticketLog(dir);
+ 
+   if (typeof interaction.isButton === 'function' && interaction.isButton()) {
++    // Piece 42: "I need help" asks three short questions first.
++    if (id === ONBOARD_START_ID) {
++      await startOnboarding(interaction, { lang });
++      return true;
++    }
++    if (id === ONBOARD_CANCEL_ID) {
++      dropDraft(draftKey(interaction));
++      await updatePanel(interaction, cancelledSpec(lang));
++      return true;
++    }
++    // Piece 43: the member opens the three questions of this ticket.
++    if (id.startsWith(`${INTAKE_OPEN_ID}:`)) {
++      await interaction.showModal(intakeModal(lang, id.split(':')[2]));
++      return true;
++    }
++    // Piece 42: the saved answers, for the team only.
++    if (id === CANNED_OPEN_ID) {
++      if (!isStaff(interaction.member)) {
++        await interaction.reply({ content: t(lang, 'canned.staffOnly'), flags: E }).catch(() => {});
++        return true;
++      }
++      await replyPanel(interaction, cannedSpec(lang, answers()));
++      return true;
++    }
++    if (id.startsWith(`${ONBOARD_ANSWER_ID}:`)) {
++      await askOnboarding(interaction, { lang, step: id.split(':')[2] });
++      return true;
++    }
+     if (id === OPEN_ID) {
+       await openPicker(interaction, { lang });
+       return true;
+@@ -654,6 +794,16 @@ export async function handleTicketFlow(interaction, { store = null, client = nul
+   }
+ 
+   if (typeof interaction.isModalSubmit === 'function' && interaction.isModalSubmit()) {
++    // Piece 42: the three short questions, then the ticket.
++    if (id.startsWith(`${ONBOARD_FORM_ID}:`)) {
++      await takeOnboarding(interaction, { lang, step: id.split(':')[2], store, client, log });
++      return true;
++    }
++    // Piece 43: the answers of the ticket questions go into the ticket log.
++    if (id.startsWith(`${INTAKE_FORM_ID}:`)) {
++      await takeIntake(interaction, { lang, log, id: id.split(':')[2] });
++      return true;
++    }
+     if (id.startsWith(`${FORM_ID}:`)) {
+       await takeAnswer(interaction, { lang, step: id.split(':')[2], store, client, log });
+       return true;
+diff --git a/src/features/welcome.js b/src/features/welcome.js
+index 671ebb7..447e9f1 100644
+--- a/src/features/welcome.js
++++ b/src/features/welcome.js
+@@ -19,6 +19,8 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
+ export const TICKET_ID = 'support:human';
+ // Piece 41: the third path of a new member. The router opens the team form.
+ export const JOIN_STAFF_ID = 'join:staff';
++// Piece 42: the first path asks three short questions before the ticket.
++import { ONBOARD_START_ID } from './onboarding.js';
+ 
+ // The room of the standing panel, in this order.
+ export const WELCOME_ROOMS = ['start-here', 'welcome'];
+@@ -44,7 +46,8 @@ export function welcomeSpec(lang, { guildName = 'Uplift', siteUrl = config.siteU
+   // Piece 41: one message, three ways in. Each path ends in the right place:
+   // a real ticket, the site itself, or the team application.
+   const buttons = [
+-    actionButton(TICKET_ID, t(lang, 'join.help'), ButtonStyle.Primary),
++    // Piece 42: three short questions first, then the ticket with the answers.
++    actionButton(ONBOARD_START_ID, t(lang, 'join.help'), ButtonStyle.Primary),
+     linkButton(t(lang, 'join.site'), `${siteUrl}/build`),
+     actionButton(JOIN_STAFF_ID, t(lang, 'join.staff'), ButtonStyle.Secondary),
+   ];
