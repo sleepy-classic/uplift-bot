@@ -1,5 +1,5 @@
 // The one design system of the bot.
-// Palette, marks and text helpers live here. No command styles anything itself.
+// Palette, marks, bars and text helpers live here. No command styles anything itself.
 //
 // Palette is taken from the Uplift site: ink, cream, gold, warm grey.
 // Marks are plain unicode shapes, never emoji, so every phone draws the same thing.
@@ -37,13 +37,17 @@ export const S = {
   // Piece 41: no cross anywhere. A check that did not pass gets a hollow circle.
   cross: '○',
   dot: '·',
+  // v1.29.0: the old bar marks are gone. They stay as plain text, so an older
+  // caller that still repeats them reads a short line instead of crashing.
+  on: '|',
+  off: '·',
 };
 
 // A reply may hold more than this in theory. The bot keeps each card below it.
 export const MAX_REPLY = 4000;
 
-// v1.12.0: the glass look, in one place. Gold on ink and the footer with the
-// version. The cards read this.
+// v1.12.0: the glass look, in one place. Gold on ink, a soft gold rule and the
+// footer with the version. A panel, a card and a fallback embed all read this.
 export const GLASS = Object.freeze({
   ink: C.ink,
   gold: C.gold,
@@ -54,7 +58,7 @@ export const GLASS = Object.freeze({
   spacing: 1,
 });
 
-// The accent of a container block.
+// The accent of a container block and of every embed.
 export const ACCENT = GLASS.gold;
 
 // The heading of a card: ## ◆ Profile
@@ -70,7 +74,7 @@ export function rankLine(place, name, value, max = 100, { mine = false } = {}) {
 }
 
 // The one footer line of every panel, always with the version:
-// · Uplift · v1.29.0 · Page 1 of 2 ·
+// · Uplift · v1.24.0 · Page 1 of 2 ·
 // `extra` is a short line of the panel's own, like its answer time.
 export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
   const parts = [];
@@ -120,7 +124,7 @@ export function ticks(entries) {
 }
 
 export function hex(color) {
-  return `#${(Number(color) >>> 0).toString(16).padStart(6, '0')}`.toUpperCase();
+  return `#${(Number(color) >>> 0).toString(16).padStart(6, '0').toUpperCase()}`;
 }
 
 export function clamp(text, max = 1024) {
