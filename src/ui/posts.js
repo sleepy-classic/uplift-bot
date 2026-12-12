@@ -17,6 +17,13 @@ export const ICON_PATH = ICON_FILE;
 export const BANNER_REF = 'attachment://banner.png';
 export const BANNER_NAME = 'banner.png';
 
+// v1.29.0 shim: the old callers ask for one small header line under the pinned
+// card of a room. It is a card now, built by the one builder, never plain text
+// and never an embed. `lang` and the room key are all it needs.
+export function sectionHeader(lang, key) {
+  return card({ lang, title: t(lang, `posts.section.${key}`) });
+}
+
 // The two texts the owner wrote. They go into the card, word for word.
 export const WELCOME_TEXT = `Welcome to Uplift.
 We make websites look better and work better.
