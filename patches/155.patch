@@ -1,0 +1,99 @@
+diff --git a/src/commands/answers.js b/src/commands/answers.js
+index f3cc2a9..703ff64 100644
+--- a/src/commands/answers.js
++++ b/src/commands/answers.js
+@@ -5,7 +5,8 @@ import { t } from '../i18n.js';
+ import { isStaff } from '../guards.js';
+ import { card } from '../ui/embeds.js';
+ import { quietButton, row } from '../ui/components.js';
+-import { answers, removeFact } from '../features/learn.js';
++import { answers, removeFact, saveFact } from '../features/learn.js';
++import { isTicketChannel } from '../features/tickets.js';
+ 
+ export const PER_PAGE = 10;
+ const E = MessageFlags.Ephemeral;
+@@ -61,6 +62,33 @@ async function answersCommand(interaction, { lang }) {
+   if (!isStaff(interaction.member)) {
+     return interaction.reply({ content: t(lang, 'answers.notStaff'), flags: E });
+   }
++
++  // Piece 43: save a new answer with /answers add:<question> answer:<text>.
++  const question = String(interaction.options?.getString?.('add') ?? '').trim();
++  const text = String(interaction.options?.getString?.('answer') ?? '').trim();
++  if (question || text) {
++    if (!question || !text) {
++      return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
++    }
++    const fact = saveFact({ question, answer: text, lang, staff: interaction.user?.username ?? '' });
++    if (!fact) return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
++    return interaction.reply({ content: t(lang, 'canned.added'), flags: E });
++  }
++
++  // Piece 43: send one into the ticket, by its number in the list.
++  const send = interaction.options?.getInteger?.('send');
++  if (send !== null && send !== undefined) {
++    if (!isTicketChannel(interaction.channel)) {
++      return interaction.reply({ content: t(lang, 'canned.noTicket'), flags: E });
++    }
++    const item = answers()[Number(send) - 1];
++    if (!item) return interaction.reply({ content: t(lang, 'canned.notFound'), flags: E });
++    return interaction.reply({
++      content: `**${String(item.question).slice(0, 200)}\n${String(item.answer).slice(0, 900)}`,
++      allowedMentions: { parse: [] },
++    });
++  }
++
+   const page = Number(interaction.options?.getInteger?.('page') ?? 1) - 1;
+   return interaction.reply(answersPayload(lang, answers(), page));
+ }
+diff --git a/src/features/learn.js b/src/features/learn.js
+index adf0b5d..c5e9243 100644
+--- a/src/features/learn.js
++++ b/src/features/learn.js
+@@ -6,6 +6,7 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import { config } from '../config.js';
+ import { terms } from '../knowledge/search.js';
++import { seedItems } from './answer-seeds.js';
+ 
+ export const ANSWER_FILE = 'answers.json';
+ export const KEEP = 500;
+@@ -43,6 +44,15 @@ export function writeAnswers(items, dir = config.dataDir) {
+ 
+ let state = { dir: config.dataDir, items: [], seq: 0 };
+ 
++// Piece 43: the answers that ship with the bot. Only a fresh file is filled, so
++// the team keeps every change and every delete.
++export function seedAnswers(dir = config.dataDir, { at = Date.now() } = {}) {
++  if (readAnswers(dir).length > 0) return 0;
++  const seeds = seedItems({ at });
++  writeAnswers(seeds, dir);
++  return seeds.length;
++}
++
+ export function initAnswers(dir = config.dataDir) {
+   const items = readAnswers(dir);
+   state = { dir, items, seq: items.length };
+diff --git a/src/index.js b/src/index.js
+index c568e21..96fe13c 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -44,7 +44,7 @@ import { mergeExtra } from './knowledge/search.js';
+ import { commandKnowledge } from './knowledge/commands.js';
+ import { slaPass, SLA_TICK_MS } from './features/sla.js';
+ // v1.28.0: the answers the team saves, the quiet-ticket care and the recap.
+-import { initAnswers } from './features/learn.js';
++import { initAnswers, seedAnswers } from './features/learn.js';
+ import { offerLearnSave } from './features/learn-offer.js';
+ import { carePass } from './features/ticket-care.js';
+ import { runRecapCheck } from './features/recap.js';
+@@ -511,6 +511,9 @@ export async function main() {
+ 
+   // v1.28.0: the facts the team saved, read at boot like the site copy.
+   try {
++    // Piece 43: a fresh file starts with the ready answers, ten in each language.
++    const seeded = seedAnswers(config.dataDir);
++    if (seeded > 0) log(`Answers: ${seeded} ready answers written.`);
+     const saved = initAnswers(config.dataDir);
+     log(`Answers: ${saved} saved by the team.`);
+   } catch (error) {
