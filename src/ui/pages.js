@@ -1,9 +1,10 @@
 // Lists that need more than one screen: split into pages, remember the render
 // function for ten minutes, and answer the page buttons.
 // The target page is in the button id (page:<id>:<index>), so nothing is guessed.
+// v1.29.0: a page is a card from src/ui/card.js. Nothing here styles a message.
 
 import { randomBytes } from 'node:crypto';
-import { MessageFlags } from 'discord.js';
+import { card, sendCard, withRows } from './card.js';
 import { navRow } from './components.js';
 import { t } from '../i18n.js';
 
@@ -58,7 +59,14 @@ export function paginate(items, perPage) {
   return pages;
 }
 
-// Replies with page one and the nav row. `renderPage(chunk, pageIndex, pages)` returns an embed.
+// A render may hand back a card, a card option object or a line of text.
+function asCard(rendered, lang) {
+  if (rendered && rendered.components) return rendered;
+  if (typeof rendered === 'string') return card({ lang, text: rendered });
+  return card({ lang, ...(rendered ?? {}) });
+}
+
+// Replies with page one and the nav row.
 export async function pagedReply(interaction, options) {
   const { items, perPage, renderPage, userId, lang = 'en', ephemeral = false } = options;
   const pages = paginate(items, perPage);
@@ -68,11 +76,12 @@ export async function pagedReply(interaction, options) {
     pages: pages.length,
     data: { lang },
   });
-  return interaction.reply({
-    embeds: [renderPage(pages[0], 0, pages.length)],
+  const first = asCard(renderPage(pages[0], 0, pages.length), lang);
+  const payload = withRows(first, {
     components: pages.length > 1 ? [navRow(id, 0, pages.length, lang)] : [],
-    flags: ephemeral ? MessageFlags.Ephemeral : undefined,
+    ephemeral,
   });
+  return sendCard(interaction, payload);
 }
 
 // Answers a page button. Returns true when the button belonged to a page.
@@ -81,11 +90,11 @@ export async function handlePageButton(interaction) {
   const entry = getPage(id);
   const lang = entry?.data?.lang ?? 'en';
   if (!entry) {
-    await interaction.reply({ content: t(lang, 'common.expired'), flags: MessageFlags.Ephemeral });
+    await sendCard(interaction, card({ lang, text: t(lang, 'common.expired'), ephemeral: true }));
     return true;
   }
   if (entry.userId && entry.userId !== interaction.user.id) {
-    await interaction.reply({ content: t(lang, 'common.notYours'), flags: MessageFlags.Ephemeral });
+    await sendCard(interaction, card({ lang, text: t(lang, 'common.notYours'), ephemeral: true }));
     return true;
   }
 
@@ -95,11 +104,9 @@ export async function handlePageButton(interaction) {
     await interaction.update(payload);
     return true;
   }
-  const embed = entry.render(page);
-  const payload = typeof embed?.toJSON === 'function' ? embed.toJSON() : embed;
-  await interaction.update({
-    embeds: [payload],
+  const payload = withRows(asCard(entry.render(page), lang), {
     components: entry.pages > 1 ? [navRow(id, page, entry.pages, lang)] : [],
   });
+  await interaction.update(payload);
   return true;
 }

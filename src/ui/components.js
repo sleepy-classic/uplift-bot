@@ -1,36 +1,19 @@
 // Buttons, menus and the confirm step. Every reply uses these builders,
 // so nothing is styled inside a command.
 
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  MessageFlags,
-  StringSelectMenuBuilder,
-} from 'discord.js';
+import { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import { C, S } from './theme.js';
 import { confirmCard } from './embeds.js';
+import { dangerButton, goldButton, linkButton, quietButton, row, withRows } from './card.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
 
-export function row(...components) {
-  return new ActionRowBuilder().addComponents(...components);
-}
+// Every button of the bot comes from the one card builder.
+export { dangerButton, linkButton, quietButton, row };
 
+// The call to action of a card is gold: Discord's primary style.
 export function primaryButton(id, label, disabled = false) {
-  return new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(ButtonStyle.Primary).setDisabled(disabled);
-}
-
-export function quietButton(id, label, disabled = false) {
-  return new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(ButtonStyle.Secondary).setDisabled(disabled);
-}
-
-export function dangerButton(id, label, disabled = false) {
-  return new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(ButtonStyle.Danger).setDisabled(disabled);
-}
-
-export function linkButton(label, url) {
-  return new ButtonBuilder().setLabel(String(label).slice(0, 80)).setStyle(ButtonStyle.Link).setURL(url);
+  return goldButton(id, label, disabled);
 }
 
 // v1.26.0: the four site links of a card. Two per row, never more than five
@@ -111,12 +94,13 @@ export async function askConfirm(interaction, options = {}) {
   const no = cancelLabel ?? t(lang, 'common.cancel');
 
   const buttons = () => row(dangerButton(yesId, yes, true), quietButton(noId, no, true));
+  const ask = (tone, extraBody = body, disabled = false) =>
+    withRows(confirmCard({ lang, title: heading, body: extraBody, tone }), {
+      components: [disabled ? buttons() : row(dangerButton(yesId, yes), quietButton(noId, no))],
+      ephemeral: true,
+    });
 
-  await interaction.reply({
-    embeds: [confirmCard({ lang, title: heading, body })],
-    components: [row(dangerButton(yesId, yes), quietButton(noId, no))],
-    flags: MessageFlags.Ephemeral,
-  });
+  await interaction.reply(ask('calm'));
 
   const message = await interaction.fetchReply().catch(() => null);
   const answer = await message
@@ -129,28 +113,23 @@ export async function askConfirm(interaction, options = {}) {
     ?.catch(() => null);
 
   if (!answer) {
-    await interaction
-      .editReply({
-        embeds: [confirmCard({ lang, title: heading, body: t(lang, 'common.expired'), tone: 'quiet' })],
-        components: [buttons()],
-      })
-      .catch(() => {});
+    await interaction.editReply(ask('quiet', t(lang, 'common.expired'), true)).catch(() => {});
     return false;
   }
 
   const confirmed = answer.customId === yesId;
   await answer
-    .update({
-      embeds: [
+    .update(
+      withRows(
         confirmCard({
           lang,
           title: heading,
           body: confirmed ? body : `${body}\n\n${t(lang, 'common.cancelled')}`,
           tone: confirmed ? 'calm' : 'quiet',
         }),
-      ],
-      components: [buttons()],
-    })
+        { components: [buttons()] },
+      ),
+    )
     .catch(() => {});
   return confirmed;
 }
