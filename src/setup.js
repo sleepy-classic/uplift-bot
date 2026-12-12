@@ -18,10 +18,11 @@ import {
   BANNER_PATH,
   ICON_PATH,
   buildPost,
-  sectionHeader,
   ANNOUNCEMENT_TEXT,
   WELCOME_TEXT,
 } from './ui/posts.js';
+// v1.29.0: the alias keeps the name `card` free for a posted message below.
+import { card as buildCard } from './ui/card.js';
 
 export { WELCOME_TEXT, ANNOUNCEMENT_TEXT };
 
@@ -419,18 +420,14 @@ export async function setupGuild(guild, options = {}) {
         key: def.postKey,
         channel: def.name,
         id: card.id,
-        image: Boolean(payload.embeds?.[0]?.image),
+        image: Boolean(payload.files?.length),
         components: (payload.components ?? []).length,
       });
     }
 
     if (def.section) {
-      const header = {
-        content: sectionHeader(lang, def.section),
-        embeds: [],
-        components: [],
-        files: [],
-      };
+      // v1.29.0: the small section header is a card too, not plain text.
+      const header = buildCard({ text: `**${t(lang, `posts.section.${def.section}`)}**` });
       await safe(`header in #${def.name}`, () =>
         postFile(channel, guild.id, `${def.postKey}.header`, header, {
           summary,
