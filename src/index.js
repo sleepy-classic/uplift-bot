@@ -2,6 +2,9 @@
 // Long-running process: login, register commands, run the idempotent setup, listen.
 
 import { pathToFileURL } from 'node:url';
+// v1.29.0: patch the send methods before anything loads, so every old caller
+// becomes the one gold card. See src/ui/intercept.js.
+import './ui/intercept.js';
 import {
   Client,
   ChannelType,
