@@ -9,6 +9,7 @@ import { isStaff } from '../guards.js';
 import { registerPage } from '../ui/pages.js';
 import { page, replyPanel } from '../ui/panel.js';
 import { card } from '../ui/embeds.js';
+import { sendCard } from '../ui/card.js';
 import { quietButton, row } from '../ui/components.js';
 import { S } from '../ui/theme.js';
 import { answerSpec, askAssistant, intentOf, statsSpec } from '../features/assistant.js';
@@ -133,34 +134,23 @@ async function answerCommand(interaction, { lang }) {
   const words = String(interaction.options.getString('words') ?? '').trim();
   const matches = searchKnowledge(words, { limit: 3 });
   if (matches.length === 0) {
-    return interaction.reply({
-      embeds: [
-        card({
-          lang,
-          title: t(lang, 'answer.title'),
-          intro: t(lang, 'ask.unknown'),
-          fields: [{ name: t(lang, 'answer.wordsLabel'), value: words.slice(0, 200) || t(lang, 'common.none') }],
-        }),
-      ],
-      components: [row(quietButton('support:human', t(lang, 'assistant.vote.human')))],
-      flags: E,
-    });
+    return sendCard(interaction, card({
+      lang,
+      title: t(lang, 'answer.title'),
+      intro: t(lang, 'ask.unknown'),
+      fields: [{ name: t(lang, 'answer.wordsLabel'), value: words.slice(0, 200) || t(lang, 'common.none') }],
+    }), { components: [row(quietButton('support:human', t(lang, 'assistant.vote.human')))] });
   }
   const fields = matches.map(({ entry }) => ({
     name: `${titleOf(entry, lang)} ${S.dot} ${entry.url}`,
     value: `${quoteOf(entry, lang)}`,
   }));
-  return interaction.reply({
-    embeds: [
-      card({
-        lang,
-        title: t(lang, 'answer.title'),
-        intro: t(lang, 'answer.intro', { count: String(matches.length) }),
-        fields,
-      }),
-    ],
-    flags: E,
-  });
+  return sendCard(interaction, card({
+    lang,
+    title: t(lang, 'answer.title'),
+    intro: t(lang, 'answer.intro', { count: String(matches.length) }),
+    fields,
+  }));
 }
 
 // /unanswered: the last questions where "Not quite" was pressed, newest first.
@@ -180,18 +170,12 @@ async function unansweredCommand(interaction, { lang, store }) {
   const rows = [row(...buttons.slice(0, 5))];
   if (buttons.length > 5) rows.push(row(...buttons.slice(5, 10)));
 
-  return interaction.reply({
-    embeds: [
-      card({
-        lang,
-        title: t(lang, 'unanswered.title'),
-        intro: t(lang, 'unanswered.intro', { count: String(entries.length) }),
-        fields,
-      }),
-    ],
-    components: rows,
-    flags: E,
-  });
+  return sendCard(interaction, card({
+    lang,
+    title: t(lang, 'unanswered.title'),
+    intro: t(lang, 'unanswered.intro', { count: String(entries.length) }),
+    fields,
+  }), { components: rows });
 }
 
 async function assistantStats(interaction, { lang, store }) {
