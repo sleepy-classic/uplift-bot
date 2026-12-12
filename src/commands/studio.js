@@ -1,10 +1,11 @@
 // The Uplift studio commands: audit, compare, theme, colors, demos, price, links, faq.
 
-import { MessageFlags } from 'discord.js';
+import { MessageFlags, TextDisplayBuilder } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { scoreSite } from '../score.js';
 import { auditCard, beforeAfterCard, card, colorsCard, errorCard, fixText, priceCard, themeCard } from '../ui/embeds.js';
+import { sendCard, withRows } from '../ui/card.js';
 import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
 // v1.28.0: the FAQ shows the facts the team saved.
 import { faqItems } from '../features/learn.js';
@@ -42,10 +43,9 @@ async function audit(interaction, { lang }) {
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return interaction.editReply({ embeds: [errorCard(lang, scoreError(lang, result))] });
+  if (result.error) return sendCard(interaction, errorCard(lang, scoreError(lang, result)));
 
-  return interaction.editReply({
-    embeds: [auditCard(lang, result)],
+  return sendCard(interaction, auditCard(lang, result), {
     components: [row(linkButton(t(lang, 'score.openSite'), `${config.siteUrl}/#check`))],
   });
 }
@@ -54,7 +54,7 @@ async function compare(interaction, { lang }) {
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return interaction.editReply({ embeds: [errorCard(lang, scoreError(lang, result))] });
+  if (result.error) return sendCard(interaction, errorCard(lang, scoreError(lang, result)));
 
   const failing = result.failing ?? [];
   const wouldFix =
@@ -81,15 +81,14 @@ async function compare(interaction, { lang }) {
     ],
   });
 
-  return interaction.editReply({ embeds: [embed], components: siteRows(lang, ['check', 'demo']) });
+  return sendCard(interaction, embed, { components: siteRows(lang, ['check', 'demo']) });
 }
 
 function themePayload(lang, design) {
   const others = DESIGNS.filter((entry) => entry.key !== design.key)
     .map((entry) => `${S.dot} ${entry.name} — ${entry.line}`)
     .join('\n');
-  return {
-    embeds: [themeCard(lang, design, { others })],
+  return withRows(themeCard(lang, design, { others }), {
     components: [
       selectRow(
         'theme:pick',
@@ -98,7 +97,7 @@ function themePayload(lang, design) {
       ),
       row(linkButton(t(lang, 'score.openSite'), `${config.siteUrl}/#designs`)),
     ],
-  };
+  });
 }
 
 async function theme(interaction, { lang }) {
@@ -106,7 +105,7 @@ async function theme(interaction, { lang }) {
 }
 
 async function colors(interaction, { lang }) {
-  return interaction.reply({ embeds: [colorsCard(lang)] });
+  return sendCard(interaction, colorsCard(lang));
 }
 
 async function demos(interaction, { lang }) {
@@ -128,13 +127,13 @@ async function demos(interaction, { lang }) {
       `${config.siteUrl}${demo.path}`,
     ),
   );
-  return interaction.reply({ embeds: [embed], components: [row(...buttons)] });
+  return interaction.reply(withRows(embed, { components: [row(...buttons)] }));
 }
 
 // v1.26.0: one big price line, the free promise, two buttons.
 async function price(interaction, { lang }) {
   const embed = priceCard(lang, { extra: [{ name: t(lang, 'price.fieldNote'), value: t(lang, 'price.note') }] });
-  return interaction.reply({ embeds: [embed], components: siteRows(lang, ['free', 'code']) });
+  return interaction.reply(withRows(embed, { components: siteRows(lang, ['free', 'code']) }));
 }
 
 // v1.10.0: the share tools. /links stays the panel it was; the tool picks one.
@@ -153,8 +152,7 @@ async function links(interaction, { lang, store }) {
       { name: t(lang, 'links.fieldOther'), value: t(lang, 'links.note') },
     ],
   });
-  return interaction.reply({
-    embeds: [embed],
+  return interaction.reply(withRows(embed, {
     components: [
       row(
         linkButton(t(lang, 'links.site'), config.siteUrl),
@@ -167,7 +165,7 @@ async function links(interaction, { lang, store }) {
         linkButton(t(lang, 'links.audit'), `${config.siteUrl}/#check`),
       ),
     ],
-  });
+  }));
 }
 
 function faqPayload(lang, key = '1', saved = faqItems()) {
@@ -192,8 +190,7 @@ function faqPayload(lang, key = '1', saved = faqItems()) {
     intro: t(lang, 'faq.intro'),
     fields,
   });
-  return {
-    embeds: [embed],
+  return withRows(embed, {
     components: [
       selectRow(
         'faq:pick',
@@ -201,7 +198,7 @@ function faqPayload(lang, key = '1', saved = faqItems()) {
         FAQ_KEYS.map((entry) => ({ label: t(lang, `faq.q${entry}`), value: entry })),
       ),
     ],
-  };
+  });
 }
 
 // The badge and the share card both start with the score of the site right now.
@@ -261,10 +258,8 @@ async function shareTool(interaction, { lang, store, tool }) {
 
   const payload = shareCardPayload(lang, { ...site, title: site.title || host });
   const note = site.scoreBefore === null ? `\n-# ${t(lang, 'share.sharecardNoBefore')}` : '';
-  const embeds = payload.embeds.map((embed) =>
-    note ? { ...embed, description: `${embed.description ?? ''}${note}`.slice(0, 4000) } : embed,
-  );
-  return interaction.editReply({ ...payload, embeds });
+  if (note) payload.components[0].addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${note}`));
+  return sendCard(interaction, payload);
 }
 
 // The member's own code, the link to share and how many used it.
