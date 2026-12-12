@@ -4,6 +4,7 @@ import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
 import { card } from '../ui/embeds.js';
+import { sendCard, withRows } from '../ui/card.js';
 import { quietButton, row } from '../ui/components.js';
 import { answers, removeFact, saveFact } from '../features/learn.js';
 import { isTicketChannel } from '../features/tickets.js';
@@ -45,22 +46,21 @@ export function answersPayload(lang, items, page = 0) {
       ),
     );
   }
-  return { embeds: [embed], components: rows, flags: E };
+  return withRows(embed, { components: rows, ephemeral: true });
 }
 
 // The plain confirm: one line and two buttons.
 export function confirmPayload(lang, id) {
   const embed = card({ lang, title: t(lang, 'answers.confirmTitle'), intro: t(lang, 'answers.confirm'), fields: [] });
-  return {
-    embeds: [embed],
+  return withRows(embed, {
     components: [row(quietButton(`ans:yes:${id}`, t(lang, 'answers.yes')), quietButton('ans:no', t(lang, 'answers.no')))],
-    flags: E,
-  };
+    ephemeral: true,
+  });
 }
 
 async function answersCommand(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
-    return interaction.reply({ content: t(lang, 'answers.notStaff'), flags: E });
+    return sendCard(interaction, card({ text: t(lang, 'answers.notStaff') }), { ephemeral: true });
   }
 
   // Piece 43: save a new answer with /answers add:<question> answer:<text>.
@@ -68,23 +68,23 @@ async function answersCommand(interaction, { lang }) {
   const text = String(interaction.options?.getString?.('answer') ?? '').trim();
   if (question || text) {
     if (!question || !text) {
-      return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
+      return sendCard(interaction, card({ text: t(lang, 'canned.needText') }), { ephemeral: true });
     }
     const fact = saveFact({ question, answer: text, lang, staff: interaction.user?.username ?? '' });
-    if (!fact) return interaction.reply({ content: t(lang, 'canned.needText'), flags: E });
-    return interaction.reply({ content: t(lang, 'canned.added'), flags: E });
+    if (!fact) return sendCard(interaction, card({ text: t(lang, 'canned.needText') }), { ephemeral: true });
+    return sendCard(interaction, card({ text: t(lang, 'canned.added') }), { ephemeral: true });
   }
 
   // Piece 43: send one into the ticket, by its number in the list.
   const send = interaction.options?.getInteger?.('send');
   if (send !== null && send !== undefined) {
     if (!isTicketChannel(interaction.channel)) {
-      return interaction.reply({ content: t(lang, 'canned.noTicket'), flags: E });
+      return sendCard(interaction, card({ text: t(lang, 'canned.noTicket') }), { ephemeral: true });
     }
     const item = answers()[Number(send) - 1];
-    if (!item) return interaction.reply({ content: t(lang, 'canned.notFound'), flags: E });
+    if (!item) return sendCard(interaction, card({ text: t(lang, 'canned.notFound') }), { ephemeral: true });
     return interaction.reply({
-      content: `**${String(item.question).slice(0, 200)}\n${String(item.answer).slice(0, 900)}`,
+      ...card({ text: `**${String(item.question).slice(0, 200)}**\n${String(item.answer).slice(0, 900)}` }),
       allowedMentions: { parse: [] },
     });
   }
@@ -97,7 +97,7 @@ async function answersCommand(interaction, { lang }) {
 export async function handleAnswersPress(interaction, { lang }) {
   const id = String(interaction.customId ?? '');
   if (!isStaff(interaction.member)) {
-    await interaction.reply({ content: t(lang, 'answers.notStaff'), flags: E }).catch(() => {});
+    await sendCard(interaction, card({ text: t(lang, 'answers.notStaff') }), { ephemeral: true }).catch(() => {});
     return true;
   }
   if (id.startsWith('ans:rm:')) {
