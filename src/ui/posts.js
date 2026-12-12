@@ -1,11 +1,11 @@
-// The pinned cards of the server: one banner card per channel, a small section
-// header under it, and the answers behind the menus.
-// Every word lives in src/i18n; every colour and mark lives in theme.js.
+// The pinned cards of the server: one card per channel, the answers behind the
+// menus. v1.29.0: every post is a card from src/ui/card.js, so there is one look.
+// Every word lives in src/i18n; every mark lives in theme.js.
 
 import { BANNER_FILE, ICON_FILE } from './assets.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
-import { card } from './embeds.js';
+import { card, withRows } from './card.js';
 import { linkButton, primaryButton, quietButton, row, selectRow } from './components.js';
 import { S } from './theme.js';
 // v1.16.0: the welcome panel is built once, in features/welcome.js.
@@ -17,9 +17,7 @@ export const ICON_PATH = ICON_FILE;
 export const BANNER_REF = 'attachment://banner.png';
 export const BANNER_NAME = 'banner.png';
 
-const RULE = S.line.repeat(14);
-
-// The two texts the owner wrote. They go into the description, word for word.
+// The two texts the owner wrote. They go into the card, word for word.
 export const WELCOME_TEXT = `Welcome to Uplift.
 We make websites look better and work better.
 Post your site in #show-your-site. We will check it and tell you the score.
@@ -38,21 +36,13 @@ Try it and tell us what you think.`;
 export const MENU_VALUES = ['about', 'check', 'demos', 'talk'];
 export const HELP_VALUES = ['1', '2', '3', '4', '5'];
 
-// A small two-line header, set in our marks, that sits under a card.
-export function sectionHeader(lang, key) {
-  return `${S.arrow} ${t(lang, `posts.section.${key}`)}\n${RULE}`;
-}
-
-function bannerFiles() {
-  return [{ attachment: BANNER_PATH, name: BANNER_NAME }];
-}
-
-function plain(embed) {
-  return embed.toJSON();
-}
-
 function siteUrl(hash = '') {
   return `${config.siteUrl}${hash}`;
+}
+
+// One card, the banner on top, its buttons under the text.
+function post(options, { buttons = [], menus = [], files = [] } = {}) {
+  return withRows(card(options), { components: [...menus, ...buttons], files });
 }
 
 // ---------------------------------------------------------------- the cards
@@ -67,20 +57,17 @@ export function welcomePost(lang, extra = {}) {
 }
 
 export function announcementPost(lang) {
-  const embed = card({ lang, title: t(lang, 'posts.announcement.title'), image: BANNER_REF }).setDescription(
-    ANNOUNCEMENT_TEXT,
+  return post(
+    { lang, title: t(lang, 'posts.announcement.title'), picture: 'banner', text: ANNOUNCEMENT_TEXT },
+    {
+      buttons: [
+        row(
+          linkButton(t(lang, 'posts.announcement.site'), siteUrl('/#check')),
+          linkButton(t(lang, 'posts.announcement.demos'), siteUrl('/#examples')),
+        ),
+      ],
+    },
   );
-  return {
-    content: '',
-    embeds: [plain(embed)],
-    components: [
-      row(
-        linkButton(t(lang, 'posts.announcement.site'), siteUrl('/#check')),
-        linkButton(t(lang, 'posts.announcement.demos'), siteUrl('/#examples')),
-      ).toJSON(),
-    ],
-    files: bannerFiles(),
-  };
 }
 
 export function rulesPost(lang) {
@@ -88,27 +75,27 @@ export function rulesPost(lang) {
     .split('|')
     .map((line) => line.trim())
     .filter(Boolean);
-  const embed = card({ lang, title: t(lang, 'posts.rules.title') }).setDescription(
-    lines.map((line) => `${S.arrow} ${line}`).join('\n'),
-  );
-  return { content: '', embeds: [plain(embed)], components: [], files: [] };
+  return card({
+    lang,
+    title: t(lang, 'posts.rules.title'),
+    text: lines.map((line) => `${S.arrow} ${line}`).join('\n'),
+  });
 }
 
 export function helpPost(lang) {
-  const embed = card({ lang, title: t(lang, 'posts.help.title'), intro: t(lang, 'posts.help.intro') });
-  return {
-    content: '',
-    embeds: [plain(embed)],
-    components: [
-      row(primaryButton('help:open', t(lang, 'posts.help.button'))).toJSON(),
-      selectRow(
-        'help:pick',
-        t(lang, 'posts.help.pick'),
-        HELP_VALUES.map((value) => ({ label: t(lang, `faq.q${value}`), value })),
-      ).toJSON(),
-    ],
-    files: [],
-  };
+  return post(
+    { lang, title: t(lang, 'posts.help.title'), intro: t(lang, 'posts.help.intro') },
+    {
+      buttons: [row(primaryButton('help:open', t(lang, 'posts.help.button')))],
+      menus: [
+        selectRow(
+          'help:pick',
+          t(lang, 'posts.help.pick'),
+          HELP_VALUES.map((value) => ({ label: t(lang, `faq.q${value}`), value })),
+        ),
+      ],
+    },
+  );
 }
 
 export function showSitePost(lang) {
@@ -116,48 +103,42 @@ export function showSitePost(lang) {
     .split('|')
     .map((line) => line.trim())
     .filter(Boolean);
-  const embed = card({
-    lang,
-    title: t(lang, 'posts.show.title'),
-    intro: t(lang, 'posts.show.intro'),
-    fields: [{ name: t(lang, 'posts.show.field'), value: lines.map((line) => `${S.arrow} ${line}`).join('\n') }],
-  });
-  return {
-    content: '',
-    embeds: [plain(embed)],
-    components: [
-      row(
-        linkButton(t(lang, 'posts.show.button'), siteUrl('/#check')),
-        linkButton(t(lang, 'posts.show.demos'), siteUrl('/#examples')),
-      ).toJSON(),
-    ],
-    files: [],
-  };
+  return post(
+    {
+      lang,
+      title: t(lang, 'posts.show.title'),
+      intro: t(lang, 'posts.show.intro'),
+      text: lines.map((line) => `${S.arrow} ${line}`).join('\n'),
+    },
+    {
+      buttons: [
+        row(
+          linkButton(t(lang, 'posts.show.button'), siteUrl('/#check')),
+          linkButton(t(lang, 'posts.show.demos'), siteUrl('/#examples')),
+        ),
+      ],
+    },
+  );
 }
 
 export function pingRolePost(lang) {
-  const embed = card({
-    lang,
-    title: t(lang, 'pingRole.title'),
-    intro: t(lang, 'pingRole.intro'),
-    fields: [{ name: t(lang, 'common.note'), value: t(lang, 'pingRole.description') }],
-  });
-  return {
-    content: '',
-    embeds: [plain(embed)],
-    components: [row(quietButton('pingrole:toggle', t(lang, 'pingRole.title'))).toJSON()],
-    files: [],
-  };
+  return post(
+    {
+      lang,
+      title: t(lang, 'pingRole.title'),
+      intro: t(lang, 'pingRole.intro'),
+      text: t(lang, 'pingRole.description'),
+    },
+    { buttons: [row(quietButton('pingrole:toggle', t(lang, 'pingRole.title')))] },
+  );
 }
 
 export function designPost(lang) {
-  const embed = card({ lang, title: t(lang, 'posts.design.title'), intro: t(lang, 'posts.design.intro') });
-  return { content: '', embeds: [plain(embed)], components: [], files: [] };
+  return card({ lang, title: t(lang, 'posts.design.title'), intro: t(lang, 'posts.design.intro') });
 }
 
 export function bugsPost(lang) {
-  const embed = card({ lang, title: t(lang, 'posts.bugs.title'), intro: t(lang, 'posts.bugs.intro') });
-  return { content: '', embeds: [plain(embed)], components: [], files: [] };
+  return card({ lang, title: t(lang, 'posts.bugs.title'), intro: t(lang, 'posts.bugs.intro') });
 }
 
 // ------------------------------------------------- v1.10.0 the new rooms
@@ -176,19 +157,11 @@ const CHANNEL_BUTTONS = {
 export function channelPost(key) {
   return (lang) => {
     const lines = [1, 2, 3].map((n) => t(lang, `channelCard.${key}.l${n}`));
-    const embed = card({
-      lang,
-      title: t(lang, `channelCard.${key}.title`),
-      intro: t(lang, `channelCard.${key}.intro`),
-      fields: [{ name: t(lang, 'channelCard.field'), value: lines.join('\n') }],
-    });
     const builder = CHANNEL_BUTTONS[key];
-    return {
-      content: '',
-      embeds: [plain(embed)],
-      components: builder ? [builder(lang).toJSON()] : [],
-      files: [],
-    };
+    return post(
+      { lang, title: t(lang, `channelCard.${key}.title`), intro: t(lang, `channelCard.${key}.intro`), text: lines.join('\n') },
+      { buttons: builder ? [builder(lang)] : [] },
+    );
   };
 }
 
@@ -202,7 +175,6 @@ export const POSTS = {
   pingRole: pingRolePost,
   design: designPost,
   bugs: bugsPost,
-  // v1.10.0
   changelog: channelPost('changelog'),
   askAssistant: channelPost('askAssistant'),
   ticket: channelPost('ticket'),
@@ -233,21 +205,21 @@ export function welcomeAnswer(lang, value) {
     demos: siteUrl('/#examples'),
     talk: config.discordInvite,
   };
-  const embed = card({
-    lang,
-    title: t(lang, `posts.menu.${key}.title`),
-    intro: t(lang, `posts.menu.${key}.body`),
-  });
-  return { embeds: [plain(embed)], components: [row(linkButton(t(lang, `posts.menu.${key}.button`), urls[key])).toJSON()] };
+  return post(
+    { lang, title: t(lang, `posts.menu.${key}.title`), intro: t(lang, `posts.menu.${key}.body`) },
+    { buttons: [row(linkButton(t(lang, `posts.menu.${key}.button`), urls[key]))] },
+  );
 }
 
 export function helpAnswer(lang, value) {
   const key = HELP_VALUES.includes(String(value)) ? String(value) : HELP_VALUES[0];
-  const embed = card({
-    lang,
-    title: t(lang, 'faq.title'),
-    intro: t(lang, `faq.q${key}`),
-    fields: [{ name: t(lang, 'faq.fieldAnswer'), value: t(lang, `faq.a${key}`) }],
-  });
-  return { embeds: [plain(embed)], components: [row(linkButton(t(lang, 'links.audit'), siteUrl('/#check'))).toJSON()] };
+  return post(
+    {
+      lang,
+      title: t(lang, 'faq.title'),
+      intro: t(lang, `faq.q${key}`),
+      text: t(lang, `faq.a${key}`),
+    },
+    { buttons: [row(linkButton(t(lang, 'links.audit'), siteUrl('/#check')))] },
+  );
 }
