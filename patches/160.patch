@@ -1,0 +1,67 @@
+diff --git a/docs/what-we-added.md b/docs/what-we-added.md
+index 919535e..07be52b 100644
+--- a/docs/what-we-added.md
++++ b/docs/what-we-added.md
+@@ -138,6 +138,62 @@ under the same key, in `src/i18n/en.part30.js` and `src/i18n/de.part30.js`.
+ https://helper.gg/pricing. Ticket Tool ships language packs:
+ https://ticket-tool.app/docs/dashboard/localization.
+ 
++## 8. Second batch: files, saved answers, search, workload, status, questions, language
++
++**What it is.** Eight parts, all in the same look, English and German.
++
++1. **Transcript files.** A close writes `DATA_DIR/transcripts/<number>-<member>.txt`
++   and one line in `DATA_DIR/transcripts/index.json` with the number, the member,
++   the date, the category and the message count. `/transcript <number>` sends
++   that file to the team; without a number it lists the newest ten. The index
++   keeps 20 files per member and 500 in total.
++2. **Saved answers.** `DATA_DIR/answers.json` starts with ten English and ten
++   German answers about a website upgrade. `/answers add:<question> answer:<text>`
++   saves one, `/answers send:<number>` posts one in the open ticket, and the
++   ticket card has a **Saved answers** button with a menu.
++3. **Knowledge search.** `/kb <words>` searches the site pages, the design
++   library and the command list, and shows the best three matches with a link.
++4. **Workload.** The staff area has a **Workload** button: open and closed
++   tickets this week per person, the tickets nobody took, the average first
++   answer, and the oldest open ticket marked on its line.
++5. **Public status.** `/status-public`, and the **Post in this channel** button,
++   post one card with the site, the assistant and the wall, each up or down with
++   its last check, plus the tickets waiting and the average first answer.
++6. **Questions in the ticket.** When a ticket opens, the bot asks three short
++   questions in the room (what the site is, what is wrong, the link) and saves
++   the answers on the ticket card.
++7. **Language.** The language menu saves the choice per member, and every card
++   that answers that member reads it.
++8. **The start-here card.** A panel card is a components v2 block. Discord only
++   accepts it with the v2 flag on every call, and an edit dropped the flag, so
++   the card was refused with "components[0][UNION_TYPE_CHOICES]". The flag now
++   goes with the edit; an old plain card that cannot become a container card is
++   posted again.
++
++**Where.** `src/features/transcripts.js`, `src/features/canned.js`,
++`src/features/answer-seeds.js`, `src/features/intake.js`,
++`src/features/onboarding.js`, `src/features/workload.js`,
++`src/features/public-status.js`, `src/commands/knowledge.js` (`/kb`),
++`src/commands/tickets.js` (`/transcript`), `src/commands/answers.js`,
++`src/features/learn.js`, `src/features/post-sync.js`,
++`src/features/ticket-flow.js`, `src/features/ui-router.js`,
++`src/features/main-panel.js`, `src/i18n/en.part31.js`,
++`src/i18n/de.part31.js`.
++
++**Commands.** 89 in total, three new in this batch (`/kb`, `/status-public`,
++`/transcript`). The rest lives on buttons and options, because Discord allows
++8000 characters of command text and a full list passes it.
++
++**Competitor.**
++
++- Transcripts as a file: https://ticket-tool.app/features.
++- Canned replies: https://ticket-tool.app/docs/commands/tickets.
++- Knowledge base in Discord: https://ticket-tool.app/docs/concepts/knowledgebase.
++- Team workload: https://ticket-tool.app/docs/dashboard/analytics.
++- Vendor status page: https://status.tickettool.xyz/.
++- A member-facing language picker is **not confirmed** at Ticket Tool or
++  Helper.gg; both switch the language per server.
++
+ ## Out of scope here, and why
+ 
+ - **A public website dashboard** (Ticket Tool: https://ticket-tool.app/docs/guides/ticket-bot-with-web-dashboard,
