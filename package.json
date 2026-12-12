@@ -1,6 +1,6 @@
 {
   "name": "uplift-bot",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "private": true,
   "description": "Uplift — the friendly Discord bot that sets up and runs the Uplift server.",
   "type": "module",

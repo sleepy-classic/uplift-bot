@@ -1,12 +1,12 @@
 // The one design system of the bot.
-// Palette, marks, bars and text helpers live here. No command styles anything itself.
+// Palette, marks and text helpers live here. No command styles anything itself.
 //
 // Palette is taken from the Uplift site: ink, cream, gold, warm grey.
 // Marks are plain unicode shapes, never emoji, so every phone draws the same thing.
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.28.0';
+export const VERSION = '1.29.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -28,25 +28,22 @@ export const TONE = {
   quiet: C.warm,
 };
 
+// v1.29.0: text marks only. No box characters, no bars, no blocks.
 export const S = {
   mark: '◆',
   arrow: '▸',
-  line: '─',
   slash: '╱',
-  on: '█',
-  off: '░',
   tick: '✓',
   // Piece 41: no cross anywhere. A check that did not pass gets a hollow circle.
   cross: '○',
   dot: '·',
-  half: '▌',
 };
 
 // A reply may hold more than this in theory. The bot keeps each card below it.
 export const MAX_REPLY = 4000;
 
-// v1.12.0: the glass look, in one place. Gold on ink, a soft gold rule and the
-// footer with the version. A panel, a card and a fallback embed all read this.
+// v1.12.0: the glass look, in one place. Gold on ink and the footer with the
+// version. The cards read this.
 export const GLASS = Object.freeze({
   ink: C.ink,
   gold: C.gold,
@@ -57,38 +54,23 @@ export const GLASS = Object.freeze({
   spacing: 1,
 });
 
-// The accent of a container block and of every embed.
+// The accent of a container block.
 export const ACCENT = GLASS.gold;
 
-// Soft gold rule as text, for the cards that cannot carry a separator.
-export function softRule(width = 14) {
-  return divider(width);
-}
-
-// The heading of a container block: ## ◆ Profile
+// The heading of a card: ## ◆ Profile
 export function header(text) {
   return `## ${S.mark} ${String(text ?? '').trim()}`.slice(0, 100);
 }
 
-// v1.26.0: the one shape of every reply. A gold-trimmed title line, one bold
-// headline, a thin rule of box characters, the content, the footer.
-export function headline(text) {
-  return `**${String(text ?? '').trim()}**`.slice(0, 950);
-}
-
-export function rule(width = 18) {
-  return divider(width);
-}
-
-// A row of a ranked card: the place, the name, a bar and the number.
-export function rankLine(place, name, value, max = 100, { mine = false, width = 8 } = {}) {
+// A row of a ranked card: the place, the name and the number.
+export function rankLine(place, name, value, max = 100, { mine = false } = {}) {
   const mark = mine ? S.arrow : place === 1 ? S.mark : S.dot;
   const label = mine ? `**${String(name)}**` : String(name);
-  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${bar(value, max, width)} ${mono(String(Math.round(Number(value ?? 0))))}`;
+  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${mono(String(Math.round(Number(value ?? 0))))}`;
 }
 
 // The one footer line of every panel, always with the version:
-// · Uplift · v1.24.0 · Page 1 of 2 ·
+// · Uplift · v1.29.0 · Page 1 of 2 ·
 // `extra` is a short line of the panel's own, like its answer time.
 export function panelFooter({ lang = 'en', extra = '', page = null, pages = null } = {}) {
   const parts = [];
@@ -108,25 +90,20 @@ export function intro(text) {
   return `${S.slash} *${String(text ?? '').trim()}*`.slice(0, 900);
 }
 
-export function divider(width = 14) {
-  return S.line.repeat(Math.max(3, width));
-}
-
 export function mono(text) {
   return `\`${text}\``;
 }
 
-// 91 of 100 with room for 10 blocks -> nine full, one empty.
-export function bar(value, max = 100, width = 10) {
+// v1.29.0: a value as a share of its maximum, in words and a number.
+export function bar(value, max = 100) {
   const ceiling = Number(max) > 0 ? Number(max) : 100;
   const ratio = Math.max(0, Math.min(1, Number(value ?? 0) / ceiling));
-  const filled = Math.round(ratio * width);
-  return S.on.repeat(filled) + S.off.repeat(Math.max(0, width - filled));
+  return `${Math.round(ratio * 100)}%`;
 }
 
-// A number in monospace plus its bar: `91` ████████░░
-export function meter(value, max = 100, width = 10) {
-  return `${mono(String(Math.round(Number(value ?? 0))).padStart(2, ' '))} ${bar(value, max, width)}`;
+// A number in monospace, followed by its share: `91` 91%
+export function meter(value, max = 100) {
+  return `${mono(String(Math.round(Number(value ?? 0))).padStart(2, ' '))} ${bar(value, max)}`;
 }
 
 export function bullets(lines) {
@@ -143,7 +120,7 @@ export function ticks(entries) {
 }
 
 export function hex(color) {
-  return `#${(Number(color) >>> 0).toString(16).padStart(6, '0').toUpperCase()}`;
+  return `#${(Number(color) >>> 0).toString(16).padStart(6, '0')}`.toUpperCase();
 }
 
 export function clamp(text, max = 1024) {
