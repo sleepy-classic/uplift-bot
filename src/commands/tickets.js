@@ -11,6 +11,7 @@ import { recentSpec, ticketLog } from '../features/ticket-flow.js';
 import { byNumber, findTranscript, historySpec, latestTranscripts, transcriptsOf } from '../features/transcripts.js';
 import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { replyPanel, page, section } from '../ui/panel.js';
+import { card as textCard, sendCard } from '../ui/card.js';
 
 const E = MessageFlags.Ephemeral;
 
@@ -113,14 +114,16 @@ async function transcript(interaction, { lang }) {
       pages: [page({ title: t(lang, 'history.title'), intro: t(lang, 'history.missing'), sections: [] })],
     });
   }
-  return interaction.reply({
-    content: t(lang, 'history.sent', {
-      number: String(entry.number ?? '-'),
-      messages: String(Number(entry.messages) || 0),
+  return sendCard(
+    interaction,
+    textCard({
+      text: t(lang, 'history.sent', {
+        number: String(entry.number ?? '-'),
+        messages: String(Number(entry.messages) || 0),
+      }),
     }),
-    files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
-    flags: E,
-  });
+    { ephemeral: true, files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }] },
+  );
 }
 
 export const handlers = { 'ticket-stats': ticketStats, transcript };
