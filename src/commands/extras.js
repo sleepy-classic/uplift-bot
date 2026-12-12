@@ -10,6 +10,7 @@ import { logAction } from '../features/log.js';
 import { logError } from '../logger.js';
 import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
+import { card } from '../ui/embeds.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { BADGE_KEYS } from './profile.js';
 import { changelogSpec, postRelease } from '../features/changelog.js';
@@ -136,7 +137,7 @@ async function suggest(interaction, { lang, store, client }) {
     const thread = await sent
       .startThread?.({ name: `idea ${String(saved.id).padStart(2, '0')}`, reason: 'Uplift suggestion' })
       .catch(() => null);
-    if (thread) await thread.send(`${t(lang, 'suggest.thread')} ${interaction.user}`).catch(() => {});
+    if (thread) await thread.send(card({ text: `${t(lang, 'suggest.thread')} ${interaction.user}` })).catch(() => {});
     return replyPanel(interaction, {
       lang,
       image: 'support',
