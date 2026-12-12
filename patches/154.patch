@@ -1,0 +1,134 @@
+diff --git a/src/commands/tickets.js b/src/commands/tickets.js
+index 7a3f2ba..4bf8499 100644
+--- a/src/commands/tickets.js
++++ b/src/commands/tickets.js
+@@ -7,6 +7,8 @@ import { t } from '../i18n.js';
+ import { isStaff } from '../guards.js';
+ import { isTicketChannel } from '../features/tickets.js';
+ import { recentSpec, ticketLog } from '../features/ticket-flow.js';
++// Piece 42: the transcript index of one member, with the files.
++import { byNumber, findTranscript, historySpec, latestTranscripts, transcriptsOf } from '../features/transcripts.js';
+ import { S, formatDuration, formatNumber, mono } from '../ui/theme.js';
+ import { replyPanel, page, section } from '../ui/panel.js';
+ 
+@@ -42,6 +44,12 @@ async function ticketStats(interaction, { lang, store }) {
+     });
+   }
+ 
++  // Piece 42: with a member, the card is that member's past tickets and files.
++  const member = interaction.options?.getUser?.('member') ?? null;
++  if (member) {
++    return replyPanel(interaction, historySpec(lang, member.id, transcriptsOf(member.id)));
++  }
++
+   const stats = statsOf(store, interaction.guildId, interaction.guild);
+   // v1.13.0: page two is read only: the last ten tickets and the count per category.
+   const recent = recentSpec(lang, ticketLog().recent(10));
+@@ -65,6 +73,56 @@ async function ticketStats(interaction, { lang, store }) {
+   });
+ }
+ 
+-export const handlers = { 'ticket-stats': ticketStats };
++// Piece 43: the transcript file of one ticket, found by its number.
++async function transcript(interaction, { lang }) {
++  if (!isStaff(interaction.member)) {
++    return replyPanel(interaction, {
++      lang,
++      image: 'support',
++      ephemeral: true,
++      pages: [page({ title: t(lang, 'history.title'), intro: t(lang, 'history.staffOnly'), sections: [] })],
++    });
++  }
++  const wanted = interaction.options?.getInteger?.('number');
++  // No number: the newest files, ten lines, so staff can pick one.
++  if (wanted === null || wanted === undefined) {
++    const rows = latestTranscripts(10);
++    const lines = rows
++      .map((row) => `#${row.number ?? '-'} ${S.dot} <@${row.memberId}> ${S.dot} ${String(row.category || '-')}`)
++      .join('\n');
++    return replyPanel(interaction, {
++      lang,
++      image: 'support',
++      ephemeral: true,
++      pages: [
++        page({
++          title: t(lang, 'history.recentTitle'),
++          intro: rows.length > 0 ? t(lang, 'history.recentIntro') : t(lang, 'history.recentNone'),
++          sections: rows.length > 0 ? [section(t(lang, 'history.open'), lines)] : [],
++        }),
++      ],
++    });
++  }
++  const entry = byNumber(wanted);
++  const file = entry ? findTranscript(entry.name) : null;
++  if (!file) {
++    return replyPanel(interaction, {
++      lang,
++      image: 'support',
++      ephemeral: true,
++      pages: [page({ title: t(lang, 'history.title'), intro: t(lang, 'history.missing'), sections: [] })],
++    });
++  }
++  return interaction.reply({
++    content: t(lang, 'history.sent', {
++      number: String(entry.number ?? '-'),
++      messages: String(Number(entry.messages) || 0),
++    }),
++    files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
++    flags: E,
++  });
++}
++
++export const handlers = { 'ticket-stats': ticketStats, transcript };
+ 
+ export { E };
+diff --git a/src/features/ticket-log.js b/src/features/ticket-log.js
+index 9336459..b198cfe 100644
+--- a/src/features/ticket-log.js
++++ b/src/features/ticket-log.js
+@@ -151,6 +151,15 @@ export function createTicketLog({ dir = config.dataDir } = {}) {
+         what: String(entry.what ?? '').slice(0, 100),
+         details: String(entry.details ?? '').slice(0, 1500),
+         link: String(entry.link ?? '').slice(0, 500),
++        // Piece 42: the three answers of a new member, when they exist.
++        onboarding:
++          entry.onboarding && typeof entry.onboarding === 'object'
++            ? {
++                kind: String(entry.onboarding.kind ?? '').slice(0, 200),
++                domain: String(entry.onboarding.domain ?? '').slice(0, 200),
++                goal: String(entry.onboarding.goal ?? '').slice(0, 200),
++              }
++            : null,
+         openedAt: Number(entry.openedAt ?? Date.now()) || Date.now(),
+         claimedBy: null,
+         claimedAt: null,
+diff --git a/src/features/tickets.js b/src/features/tickets.js
+index da4f4ec..25fee15 100644
+--- a/src/features/tickets.js
++++ b/src/features/tickets.js
+@@ -18,6 +18,8 @@ import { pictureFile } from './ask-picture.js';
+ import { CLOSE_REASONS } from './ticket-log.js';
+ // Piece 41: the rating card after a close.
+ import { ratingPayload } from './ticket-rating.js';
++// Piece 42: one line per closed ticket in the transcript index.
++import { addTranscript } from './transcripts.js';
+ 
+ const E = MessageFlags.Ephemeral;
+ export const TICKET_CLOSE_ID = 'ticket:close';
+@@ -310,6 +312,16 @@ export async function finishClose(interaction, { lang, store, reason = '', key =
+   const { text, count } = await buildTranscript(channel);
+   const name = `${channel.name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+   saveTranscript(name, text);
++  // Piece 42: the index line, so a staff member finds the file by member.
++  if (openerId) {
++    addTranscript({
++      memberId: openerId,
++      name,
++      messages: count,
++      reason: String(reason ?? '').slice(0, 200),
++      closedBy: interaction.user.id,
++    });
++  }
+ 
+   const modLog = await findInCache(guild.channels?.cache, 'mod-log');
+   if (modLog?.send) {
