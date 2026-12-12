@@ -1,8 +1,7 @@
-// Every embed the bot sends is built here. Same accent, same footer, same order:
-// title with a mark, one italic intro line, ruled fields, timestamp.
+// Every card the bot sends is built here. Same accent, same footer, same order:
+// title with a mark, one italic intro line, ruled rows, timestamp.
 // Nothing is styled inside a command.
 
-import { EmbedBuilder } from 'discord.js';
 import fs from 'node:fs';
 import {
   C,
@@ -11,13 +10,10 @@ import {
   MAX_REPLY,
   PALETTE,
   S,
-  TONE,
   bar,
   bullets,
   clamp,
   colourStrip,
-  divider,
-  headline,
   hex,
   meter,
   mono,
@@ -25,6 +21,7 @@ import {
 } from './theme.js';
 import { t } from '../i18n.js';
 import { HEADER_FILE } from './assets.js';
+import { PICTURES, card as buildCard } from './card.js';
 
 // v1.26.0: the one header picture of the bot, drawn once and kept in the repo.
 export const HEADER_NAME = 'header.png';
@@ -39,62 +36,39 @@ export function headerFile() {
   return { attachment: HEADER_FILE, name: HEADER_NAME };
 }
 
-const RULE = () => divider();
-
-function ruled(value) {
-  return `${RULE()}\n${value}`;
-}
-
 function field(name, value, inline = false) {
   return { name: String(name).slice(0, 256), value: String(value), inline };
 }
 
-// Base card. Trims fields when a card would pass 4000 characters.
+// Base card: every card of the bot is one payload from the shared builder.
+// v1.29.0: ink panel, thin gold line, gold labels, light body, small footer.
 export function card(options = {}) {
-  const { lang = 'en', title = '', intro = '', fields = [], tone = 'calm', thumbnail, image, header = false } = options;
-
-  const embed = new EmbedBuilder()
-    .setColor(TONE[tone] ?? TONE.calm)
-    .setTitle(`${S.mark} ${String(title).trim()}`.slice(0, 256))
-    .setFooter({ text: FOOTER })
-    .setTimestamp();
-
-  // v1.26.0: one shape for every reply. The bold headline, a thin rule of box
-  // characters, then the content. The gold trim is the accent and the title mark.
-  const line = divider(18);
-  embed.setDescription(intro ? `${headline(intro)}\n${line}` : line);
-
-  const clean = fields
+  const {
+    lang = 'en',
+    title = '',
+    intro = '',
+    fields = [],
+    tone = 'calm',
+    thumbnail,
+    image,
+    header = false,
+    text: body = '',
+    buttons = [],
+    menus = [],
+    extra = '',
+  } = options;
+  const rows = fields
     .filter((item) => item && item.value !== undefined && item.value !== null && String(item.value).trim() !== '')
-    .slice(0, 25)
-    .map((item) => ({
-      name: `${S.arrow} ${String(item.name).slice(0, 250)}`,
-      value: String(item.value),
-      inline: Boolean(item.inline),
-    }));
+    .slice(0, 12)
+    .map((item) => ({ label: String(item.name).slice(0, 80), value: String(item.value) }));
 
-  // Keep the whole reply under MAX_REPLY characters, including the footer.
+  // Keep the whole card under MAX_REPLY characters.
   const size = () =>
-    (embed.data.title?.length ?? 0) +
-    (embed.data.description?.length ?? 0) +
-    clean.reduce((sum, item) => sum + item.name.length + item.value.length, 0) +
-    FOOTER.length;
+    String(title ?? '').length + String(intro ?? '').length + rows.reduce((sum, item) => sum + item.label.length + item.value.length, 0);
+  while (rows.length > 1 && size() > MAX_REPLY - 120) rows.pop();
 
-  while (clean.length > 0 && size() > MAX_REPLY - 80) {
-    const last = clean[clean.length - 1];
-    const overflow = size() - (MAX_REPLY - 80);
-    if (last.value.length - overflow > 40) {
-      last.value = clamp(last.value.slice(0, last.value.length - overflow), 1024);
-    } else {
-      clean.pop();
-    }
-  }
-
-  if (clean.length > 0) embed.addFields(clean);
-  if (thumbnail) embed.setThumbnail(thumbnail);
-  if (header) embed.setImage(HEADER_REF);
-  if (image) embed.setImage(image);
-  return embed;
+  const art = image ? { ref: String(image) } : header ? PICTURES.header : null;
+  return buildCard({ lang, tone, title, intro, rows, picture: art, thumbnail: thumbnail ?? null, text: body, buttons, menus, extra });
 }
 
 // A list card that knows its page. Used by /help, /ideas, /leaderboard and the rest.
@@ -166,7 +140,7 @@ export function scoreTone(score) {
   return score >= 90 ? 'ok' : 'calm';
 }
 
-// The check card: the bar with the number, the three biggest fixes, the page.
+// The check card: the share with the number, the three biggest fixes, the page.
 export function scoreCard(lang, result, options = {}) {
   const { title = t(lang, 'score.title'), intro } = options;
   const failing = result.failing ?? [];
@@ -208,7 +182,7 @@ export function beforeAfterCard(lang, { host, before, after, extra = [] }) {
   });
 }
 
-// A ranked list, top ten: place, name, bar, number. The own row is highlighted.
+// A ranked list, top ten: place, name and number. The own row is highlighted.
 export function rankCard(lang, { title, intro, rows = [], mine = null, tone = 'calm', note = null }) {
   const best = Math.max(1, ...rows.map((row) => Number(row.value ?? 0)));
   const lines = rows.map((row, index) =>
@@ -234,7 +208,7 @@ export function priceCard(lang, { free = false, title, intro, extra = [] } = {})
   });
 }
 
-// The full /audit card: every check, ticked or crossed, with its weight.
+// The full /audit card: every check, ticked or circled, with its weight.
 export function auditCard(lang, result) {
   const rows = (result.results ?? []).map((entry) => {
     const mark = entry.pass ? S.tick : S.cross;
@@ -247,7 +221,7 @@ export function auditCard(lang, result) {
     tone: scoreTone(result.score),
     fields: [
       field(t(lang, 'audit.fieldScore'), `${meter(result.score)}\n${clamp(verdict(lang, result.score), 900)}`),
-      field(t(lang, 'audit.fieldChecks'), `${rows.join('\n')}\n${RULE()}\n${mono(`${result.passed}/${result.total}`)} ${bar(result.passed, result.total, 6)}`),
+      field(t(lang, 'audit.fieldChecks'), `${rows.join('\n')}\n${mono(`${result.passed}/${result.total}`)} ${bar(result.passed, result.total, 6)}`),
       field(t(lang, 'audit.fieldNext'), t(lang, 'audit.nextLine')),
       field(t(lang, 'score.fieldUrl'), `[${hostOf(result.finalUrl ?? result.url)}](${result.finalUrl ?? result.url})`),
     ],
@@ -357,20 +331,19 @@ export function colorsCard(lang) {
 
 export function welcomeCard(lang, member) {
   const name = member?.displayName ?? member?.user?.username ?? t(lang, 'common.unknown');
-  const embed = card({
+  const avatar = member?.user?.displayAvatarURL?.({ size: 128 });
+  return card({
     lang,
     title: t(lang, 'welcome.title', { user: name }),
     intro: t(lang, 'welcome.body'),
     tone: 'ok',
+    thumbnail: avatar ?? null,
     fields: [
       field(t(lang, 'welcome.rulesTitle'), t(lang, 'welcome.rulesBody')),
       field(t(lang, 'welcome.nextField'), t(lang, 'welcome.nextStep')),
       field(t(lang, 'welcome.roleField'), `${S.tick} ${t(lang, 'welcome.roleGiven')}`),
     ],
   });
-  const avatar = member?.user?.displayAvatarURL?.({ size: 128 });
-  if (avatar) embed.setThumbnail(avatar);
-  return embed;
 }
 
 // v1.26.0: a room opened from an answer starts with what was asked before.
