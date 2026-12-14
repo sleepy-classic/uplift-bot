@@ -40,6 +40,8 @@ export function healthSpec(lang, view = {}) {
     errors = [],
     apis = [],
     linked = 0,
+    speed = null,
+    cache = null,
   } = view;
 
   const envLines = env
@@ -56,6 +58,24 @@ export function healthSpec(lang, view = {}) {
           })
           .join('\n')
       : t(lang, 'health.noErrors');
+
+  // v1.31.0: the reply time and the cache, both read from memory.
+  const speedLine =
+    speed && Number(speed.count) > 0
+      ? t(lang, 'health.speedLine', {
+          p50: `${Math.round(Number(speed.p50) || 0)} ms`,
+          p95: `${Math.round(Number(speed.p95) || 0)} ms`,
+          count: mono(String(Number(speed.count) || 0)),
+        })
+      : t(lang, 'health.never');
+  const cacheLine =
+    cache && Number(cache.hits) + Number(cache.misses) > 0
+      ? t(lang, 'health.cacheLine', {
+          hits: mono(String(Number(cache.hits) || 0)),
+          misses: mono(String(Number(cache.misses) || 0)),
+          rate: String(Math.round((Number(cache.hitRate) || 0) * 100)),
+        })
+      : null;
 
   const apiLines = apis
     .map((entry) => {
@@ -82,6 +102,11 @@ export function healthSpec(lang, view = {}) {
           ),
           section(t(lang, 'health.env'), envLines || t(lang, 'health.never')),
           section(t(lang, 'health.apis'), apiLines || t(lang, 'health.never')),
+          // v1.31.0: how fast the bot answers, and how often the cache helped.
+          section(
+            t(lang, 'health.speed'),
+            cacheLine ? `${speedLine}\n-# ${t(lang, 'health.cache')} ${cacheLine}` : speedLine,
+          ),
           section(t(lang, 'health.errors'), errorLines),
           section(t(lang, 'health.linked'), mono(String(linked))),
         ],

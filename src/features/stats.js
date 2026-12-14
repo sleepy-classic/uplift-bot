@@ -5,6 +5,8 @@
 import { redact } from '../logger.js';
 
 const ERROR_KEEP = 20;
+// v1.31.0: the last two hundred replies, so the bot can show its own speed.
+const TIMING_KEEP = 200;
 
 function dayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -16,6 +18,15 @@ export function createStats({ now = () => new Date() } = {}) {
   let today = { messages: 0, commands: 0, names: {} };
   const startedAt = Date.now();
   const errors = [];
+  const timings = [];
+  const byName = new Map();
+
+  const sortNumbers = (list) => [...list].sort((a, b) => a - b);
+  const quantile = (sorted, q) => {
+    if (sorted.length === 0) return null;
+    const at = Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1));
+    return Math.round(sorted[at]);
+  };
 
   function roll() {
     const current = dayKey(now());
@@ -39,6 +50,30 @@ export function createStats({ now = () => new Date() } = {}) {
       today.names[key] = (today.names[key] ?? 0) + 1;
     },
     // One short line per failed command. A secret is never kept.
+    // v1.31.0: a reply time, for /health.
+    timing(name, ms) {
+      const value = Math.max(0, Number(ms) || 0);
+      const key = String(name ?? 'reply').slice(0, 40);
+      timings.push({ name: key, ms: value, at: Date.now() });
+      if (timings.length > TIMING_KEEP) timings.splice(0, timings.length - TIMING_KEEP);
+      const list = byName.get(key) ?? [];
+      list.push(value);
+      if (list.length > TIMING_KEEP) list.splice(0, list.length - TIMING_KEEP);
+      byName.set(key, list);
+      return value;
+    },
+    speed() {
+      const all = sortNumbers(timings.map((entry) => entry.ms));
+      const slowest = timings.reduce((top, entry) => (entry.ms > (top?.ms ?? -1) ? entry : top), null);
+      return {
+        count: all.length,
+        p50: quantile(all, 0.5),
+        p95: quantile(all, 0.95),
+        average: all.length > 0 ? Math.round(all.reduce((sum, value) => sum + value, 0) / all.length) : null,
+        slowest,
+        names: [...byName.keys()].slice(0, 20),
+      };
+    },
     error(where, cause) {
       const message = redact(String(cause?.message ?? cause ?? '')).slice(0, 160);
       errors.push({ name: String(where ?? '?').slice(0, 40), message, at: Date.now() });
