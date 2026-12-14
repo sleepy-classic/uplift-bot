@@ -1,5 +1,5 @@
-// German texts, part 33 (v1.31.0): der Seiten-Check mit einem Tipp und die
-// Antwortzeit der Health-Karte.
+// German texts, part 33 (v1.32.0): der Seiten-Check mit einem Tipp und die
+// Antwortzeit der Health-Karte, mit dem langsamsten Befehl der Stunde.
 export default {
   quick: {
     title: 'Seite prüfen',
@@ -29,7 +29,11 @@ export default {
     speed: 'Antwortzeit',
     speedLine: 'p50 {p50} · p95 {p95} · {count} Antworten',
     cache: 'Cache',
+    slowest: 'Langsamster Befehl dieser Stunde: {name} · {ms} · {count} Antworten',
     cacheLine: '{hits} Treffer · {misses} Fehlgriffe · {rate}%',
+  },
+  main: {
+    replyTime: 'Antwortzeit',
   },
   support: {
     checkNow: 'Jetzt prüfen',

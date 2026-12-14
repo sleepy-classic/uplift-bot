@@ -1,5 +1,5 @@
-// English texts, part 33 (v1.31.0): the one-tap site check and the reply time
-// of the health card.
+// English texts, part 33 (v1.32.0): the one-tap site check and the reply time
+// of the health card, with the slowest command of the hour.
 export default {
   quick: {
     title: 'Check my site',
@@ -29,7 +29,11 @@ export default {
     speed: 'Reply time',
     speedLine: 'p50 {p50} · p95 {p95} · {count} replies',
     cache: 'Cache',
+    slowest: 'Slowest this hour: {name} · {ms} · {count} replies',
     cacheLine: '{hits} hits · {misses} misses · {rate}%',
+  },
+  main: {
+    replyTime: 'Reply time',
   },
   support: {
     checkNow: 'Check now',
