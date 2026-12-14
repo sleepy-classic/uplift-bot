@@ -8,6 +8,7 @@ import { t } from '../i18n.js';
 import { S, bar, formatNumber, meter, mono } from '../ui/theme.js';
 import { PANEL_FLAGS, actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
 import { linkButton } from '../ui/components.js';
+import { errorCard } from '../ui/embeds.js';
 import { scoreSite } from '../score.js';
 import { recordCheck } from './checks.js';
 import { logError } from '../logger.js';
@@ -252,7 +253,7 @@ export async function ensureWallPanel(channel, { store, lang, sites } = {}) {
 // ------------------------------------------------------------ wall buttons
 
 function expiredNote(lang) {
-  return { content: t(lang, 'wall.expired'), flags: E };
+  return { embeds: [errorCard(lang, t(lang, 'wall.expired'))], flags: E };
 }
 
 function checkSpec(lang, host, result) {
@@ -320,7 +321,7 @@ export async function handleWallButton(interaction, { store, lang } = {}) {
     }
     const site = entry.sites[Number(rawSlot) || 0];
     if (!site) {
-      await interaction.reply({ content: t(lang, 'wall.notFound'), flags: E });
+      await interaction.reply({ embeds: [errorCard(lang, t(lang, 'wall.notFound'))], flags: E });
       return true;
     }
     await interaction.deferReply({ flags: E });

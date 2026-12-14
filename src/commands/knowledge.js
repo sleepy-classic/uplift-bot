@@ -6,8 +6,7 @@ import { MessageFlags } from 'discord.js';
 import { config } from '../config.js';
 import { isStaff } from '../guards.js';
 import { t } from '../i18n.js';
-import { card } from '../ui/embeds.js';
-import { sendCard } from '../ui/card.js';
+import { card, errorCard } from '../ui/embeds.js';
 
 const field = (name, value, inline = false) => ({ name, value, inline });
 import { loadKnowledge, FETCH_MS, TOTAL_MS, readDesignLibrary } from '../knowledge/live.js';
@@ -69,7 +68,7 @@ export function knowledgeCard(lang, summary) {
 
 async function knowledge(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
-    return sendCard(interaction, card({ text: t(lang, 'knowledge.notStaff') }), { ephemeral: true });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'knowledge.notStaff'))], flags: E });
   }
   // The card comes after the read: two requests in a row, so defer when we can.
   if (typeof interaction.deferReply === 'function' && !interaction.deferred && !interaction.replied) {
@@ -85,7 +84,9 @@ async function knowledge(interaction, { lang }) {
     perPageMs: FETCH_MS,
     totalMs: TOTAL_MS,
   });
-  return sendCard(interaction, knowledgeCard(lang, summary), { ephemeral: true });
+  const payload = { embeds: [knowledgeCard(lang, summary)], flags: E };
+  if (typeof interaction.editReply === 'function' && interaction.deferred) return interaction.editReply(payload);
+  return interaction.reply(payload);
 }
 
 // ------------------------------------------------------------------- piece 42

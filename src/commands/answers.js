@@ -3,8 +3,7 @@
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
-import { card } from '../ui/embeds.js';
-import { sendCard, withRows } from '../ui/card.js';
+import { card, errorCard, okCard } from '../ui/embeds.js';
 import { quietButton, row } from '../ui/components.js';
 import { answers, removeFact, saveFact } from '../features/learn.js';
 import { isTicketChannel } from '../features/tickets.js';
@@ -46,21 +45,22 @@ export function answersPayload(lang, items, page = 0) {
       ),
     );
   }
-  return withRows(embed, { components: rows, ephemeral: true });
+  return { embeds: [embed], components: rows, flags: E };
 }
 
 // The plain confirm: one line and two buttons.
 export function confirmPayload(lang, id) {
   const embed = card({ lang, title: t(lang, 'answers.confirmTitle'), intro: t(lang, 'answers.confirm'), fields: [] });
-  return withRows(embed, {
+  return {
+    embeds: [embed],
     components: [row(quietButton(`ans:yes:${id}`, t(lang, 'answers.yes')), quietButton('ans:no', t(lang, 'answers.no')))],
-    ephemeral: true,
-  });
+    flags: E,
+  };
 }
 
 async function answersCommand(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
-    return sendCard(interaction, card({ text: t(lang, 'answers.notStaff') }), { ephemeral: true });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'answers.notStaff'))], flags: E });
   }
 
   // Piece 43: save a new answer with /answers add:<question> answer:<text>.
@@ -68,23 +68,32 @@ async function answersCommand(interaction, { lang }) {
   const text = String(interaction.options?.getString?.('answer') ?? '').trim();
   if (question || text) {
     if (!question || !text) {
-      return sendCard(interaction, card({ text: t(lang, 'canned.needText') }), { ephemeral: true });
+      return interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.needText'))], flags: E });
     }
     const fact = saveFact({ question, answer: text, lang, staff: interaction.user?.username ?? '' });
-    if (!fact) return sendCard(interaction, card({ text: t(lang, 'canned.needText') }), { ephemeral: true });
-    return sendCard(interaction, card({ text: t(lang, 'canned.added') }), { ephemeral: true });
+    if (!fact) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.needText'))], flags: E });
+    return interaction.reply({ embeds: [okCard(lang, t(lang, 'canned.added'))], flags: E });
   }
 
   // Piece 43: send one into the ticket, by its number in the list.
   const send = interaction.options?.getInteger?.('send');
   if (send !== null && send !== undefined) {
     if (!isTicketChannel(interaction.channel)) {
-      return sendCard(interaction, card({ text: t(lang, 'canned.noTicket') }), { ephemeral: true });
+      return interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.noTicket'))], flags: E });
     }
     const item = answers()[Number(send) - 1];
-    if (!item) return sendCard(interaction, card({ text: t(lang, 'canned.notFound') }), { ephemeral: true });
+    if (!item) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.notFound'))], flags: E });
     return interaction.reply({
-      ...card({ text: `**${String(item.question).slice(0, 200)}**\n${String(item.answer).slice(0, 900)}` }),
+      embeds: [
+        card({
+          lang,
+          title: t(lang, 'canned.title'),
+          fields: [
+            { name: t(lang, 'canned.answerTitle'), value: String(item.answer).slice(0, 900) },
+            { name: t(lang, 'answers.title'), value: String(item.question).slice(0, 200), inline: false },
+          ],
+        }),
+      ],
       allowedMentions: { parse: [] },
     });
   }
@@ -97,7 +106,7 @@ async function answersCommand(interaction, { lang }) {
 export async function handleAnswersPress(interaction, { lang }) {
   const id = String(interaction.customId ?? '');
   if (!isStaff(interaction.member)) {
-    await sendCard(interaction, card({ text: t(lang, 'answers.notStaff') }), { ephemeral: true }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'answers.notStaff'))], flags: E }).catch(() => {});
     return true;
   }
   if (id.startsWith('ans:rm:')) {

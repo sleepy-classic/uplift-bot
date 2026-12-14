@@ -6,7 +6,7 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.29.0';
+export const VERSION = '1.30.0';
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -28,19 +28,20 @@ export const TONE = {
   quiet: C.warm,
 };
 
-// v1.29.0: text marks only. No box characters, no bars, no blocks.
+// v1.30.0: text marks only. No box characters, no block bars, no emoji.
 export const S = {
   mark: '◆',
   arrow: '▸',
+  // An em dash is typography, not a box character.
+  line: '—',
   slash: '╱',
+  // A filled diamond for a full step and a hollow one for an empty step.
+  on: '◆',
+  off: '◇',
   tick: '✓',
-  // Piece 41: no cross anywhere. A check that did not pass gets a hollow circle.
+  // No cross anywhere. A check that did not pass gets a hollow circle.
   cross: '○',
   dot: '·',
-  // v1.29.0: the old bar marks are gone. They stay as plain text, so an older
-  // caller that still repeats them reads a short line instead of crashing.
-  on: '|',
-  off: '·',
 };
 
 // A reply may hold more than this in theory. The bot keeps each card below it.
@@ -61,16 +62,31 @@ export const GLASS = Object.freeze({
 // The accent of a container block and of every embed.
 export const ACCENT = GLASS.gold;
 
-// The heading of a card: ## ◆ Profile
+// Soft gold rule as text, for the cards that cannot carry a separator.
+export function softRule(width = 14) {
+  return divider(width);
+}
+
+// The heading of a container block: ## ◆ Profile
 export function header(text) {
   return `## ${S.mark} ${String(text ?? '').trim()}`.slice(0, 100);
 }
 
-// A row of a ranked card: the place, the name and the number.
-export function rankLine(place, name, value, max = 100, { mine = false } = {}) {
+// v1.26.0: the one shape of every reply. A gold-trimmed title line, one bold
+// headline, a thin rule of box characters, the content, the footer.
+export function headline(text) {
+  return `**${String(text ?? '').trim()}**`.slice(0, 950);
+}
+
+export function rule(width = 18) {
+  return divider(width);
+}
+
+// A row of a ranked card: the place, the name, a bar and the number.
+export function rankLine(place, name, value, max = 100, { mine = false, width = 8 } = {}) {
   const mark = mine ? S.arrow : place === 1 ? S.mark : S.dot;
   const label = mine ? `**${String(name)}**` : String(name);
-  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${mono(String(Math.round(Number(value ?? 0))))}`;
+  return `${mark} ${mono(`#${place}`.padStart(3, ' '))} ${label} ${S.dot} ${bar(value, max, width)} ${mono(String(Math.round(Number(value ?? 0))))}`;
 }
 
 // The one footer line of every panel, always with the version:
@@ -94,20 +110,25 @@ export function intro(text) {
   return `${S.slash} *${String(text ?? '').trim()}*`.slice(0, 900);
 }
 
+export function divider(width = 14) {
+  return S.line.repeat(Math.max(3, width));
+}
+
 export function mono(text) {
   return `\`${text}\``;
 }
 
-// v1.29.0: a value as a share of its maximum, in words and a number.
-export function bar(value, max = 100) {
+// 91 of 100 with room for 10 blocks -> nine full, one empty.
+export function bar(value, max = 100, width = 10) {
   const ceiling = Number(max) > 0 ? Number(max) : 100;
   const ratio = Math.max(0, Math.min(1, Number(value ?? 0) / ceiling));
-  return `${Math.round(ratio * 100)}%`;
+  const filled = Math.round(ratio * width);
+  return S.on.repeat(filled) + S.off.repeat(Math.max(0, width - filled));
 }
 
-// A number in monospace, followed by its share: `91` 91%
-export function meter(value, max = 100) {
-  return `${mono(String(Math.round(Number(value ?? 0))).padStart(2, ' '))} ${bar(value, max)}`;
+// A number in monospace plus its bar: `91` ◆◆◆◆◆◆◆◆◆◇
+export function meter(value, max = 100, width = 10) {
+  return `${mono(String(Math.round(Number(value ?? 0))).padStart(2, ' '))} ${bar(value, max, width)}`;
 }
 
 export function bullets(lines) {
