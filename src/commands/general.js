@@ -7,7 +7,7 @@ import { POLL_MAX_OPTIONS, describe, SECTIONS } from './definitions.js';
 import { scoreSite } from '../score.js';
 import { findChannel } from '../setup.js';
 import { config } from '../config.js';
-import { isStaff, permissionError } from '../guards.js';
+import { cooldownWait, isStaff, permissionError } from '../guards.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
 import { card, errorCard, headerFile, helpCards, okCard, priceCard, scoreCard } from '../ui/embeds.js';
@@ -59,6 +59,11 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
     payload.files = [file];
   }
   return payload;
+}
+
+// v1.30.0: /help, private, one group at a time, from the same cards as before.
+async function help(interaction, { lang }) {
+  return interaction.reply({ ...helpPayload(lang, 'start', { staff: isStaff(interaction.member) }), flags: E });
 }
 
 async function ping(interaction, { lang }) {
@@ -121,7 +126,7 @@ async function serverinfo(interaction, { lang }) {
       { name: t(lang, 'serverinfo.roles'), value: mono(String(guild.roles?.cache?.size ?? 0)), inline: true },
       { name: t(lang, 'serverinfo.boosts'), value: mono(String(guild.premiumSubscriptionCount ?? 0)), inline: true },
       { name: t(lang, 'serverinfo.tier'), value: mono(String(guild.premiumTier ?? 0)), inline: true },
-      { name: t(lang, 'serverinfo.owner'), value: owner ? `<@${owner.id ?? owner.user?.id}>` : `<@${guild.ownerId}>` },
+      { name: t(lang, 'serverinfo.owner'), value: owner ? `<@${owner.id ?? owner.user?.id}>` : `<@${owner.id ?? guild.ownerId}>` },
       {
         name: t(lang, 'serverinfo.created'),
         value: guild.createdTimestamp ? `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>` : t(lang, 'common.unknown'),
@@ -398,7 +403,11 @@ async function language(interaction, { lang, store }) {
   return interaction.reply({ embeds: [embed], flags: E });
 }
 
-async function score(interaction, { lang }) {
+async function score(interaction, { lang, store = null }) {
+  const wait = cooldownWait(store, interaction.guildId, interaction.user?.id, 'score');
+  if (wait !== null) {
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.hurry', { seconds: wait }))], flags: E });
+  }
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
@@ -464,5 +473,5 @@ async function statusPublic(interaction, { lang, store = null, live = null }) {
   return replyPanel(interaction, statusBoardSpec(lang, view));
 }
 
-export const handlers = { ping, status, 'status-public': statusPublic, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
+export const handlers = { help, ping, status, 'status-public': statusPublic, serverinfo, userinfo, poll, announce, rules, language, score, site, invite };
 export { helpPayload };
