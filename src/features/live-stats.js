@@ -9,6 +9,7 @@ import { linkButton } from '../ui/components.js';
 import { ButtonStyle } from 'discord.js';
 import { t } from '../i18n.js';
 import { config } from '../config.js';
+import { card } from '../ui/embeds.js';
 import { roomWeek } from './room-check.js';
 import { logError, logWarn } from '../logger.js';
 import { ensureWallPanel, normalizeSites } from './wall.js';
@@ -193,7 +194,7 @@ export function chartRows({ data = null, history = [], now = Date.now() } = {}) 
 
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// One row per day: Mon ████░░ 12. A day with no answer shows a quiet dash.
+// One row per day: Mon ◆◆◆◇◇ 12. A day with no answer shows a quiet dash.
 export function sevenDayChart(rows, { width = 6, empty = false } = {}) {
   const values = rows.map((row) => Number(row.visitors ?? 0));
   const peak = Math.max(1, ...values);
@@ -415,7 +416,13 @@ export async function notifyUpgrades(client, store, guildId, data, lang) {
     try {
       const user = await client.users.fetch(userId);
       await user.send({
-        content: t(lang, 'subscribe.dmBody', { total, added: total - previous }),
+        embeds: [
+          card({
+            lang,
+            title: t(lang, 'subscribe.title'),
+            intro: t(lang, 'subscribe.dmBody', { total, added: total - previous }),
+          }),
+        ],
       });
       sent += 1;
     } catch {
