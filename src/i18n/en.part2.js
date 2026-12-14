@@ -83,11 +83,11 @@ export default {
     "fieldShops": "The three"
   },
   "price": {
-    "title": "Free to look. 29 € to keep the code.",
+    "title": "Free to look. Premium 24.99 € a month, Max 49.99 €, code 19 €.",
     "intro": "One page at a time. No account, no card.",
     "fieldLook": "Look — 0 €",
     "look": "The full audit with every finding. All four designs and three examples.",
-    "fieldKeep": "Keep — 29 €",
+    "fieldKeep": "Premium, Max or the code",
     "keep": "The new page as one HTML file. No scripts, no trackers, no lock-in. Free while the beta runs.",
     "fieldNote": "Note",
     "note": "Beta price. No checkout yet, so the download stays free until launch.",
@@ -119,7 +119,7 @@ export default {
     "answerTitle": "Question",
     "fieldAnswer": "Answer",
     "q1": "Is it really free?",
-    "a1": "The audit and the examples are free. The code costs 29 €, and during the beta the download is free too.",
+    "a1": "The audit and the examples are free. Premium is 24.99 € a month for 5 sites, Max 49.99 € for unlimited sites, and the code alone is 19 €.",
     "q2": "Do I need an account?",
     "a2": "No. Paste a public address and read the result. No sign-up, no card.",
     "q3": "Does Uplift rewrite my text?",
