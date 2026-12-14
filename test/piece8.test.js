@@ -40,8 +40,8 @@ const SAMPLE = {
       scoreBefore: 62,
       scoreAfter: 91,
       style: 'Quiet',
-      when: '2026-12-09T10:00:00Z',
       tookUpgrade: true,
+      when: '2026-12-09T10:00:00Z',
     },
   ],
 };
