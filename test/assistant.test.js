@@ -97,7 +97,7 @@ test('the knowledge file holds every fact the assistant needs', () => {
   for (const demo of FACTS.demos) {
     assert.ok(text.includes(`${SITE_URL}${demo.path}`), `${demo.name} has no link`);
   }
-  assert.match(text, /29 €/);
+  assert.match(text, /24\.99 €/);
   assert.match(text, /Free to look/);
   assert.match(text, /seven styles/i);
   for (const style of FACTS.styles.shown) assert.ok(text.includes(style.name), `${style.name} is missing`);
@@ -113,13 +113,13 @@ test('without a key the assistant answers from the knowledge file, in the member
   assert.equal(german.ok, true);
   assert.equal(german.lang, 'de');
   assert.equal(german.source, 'written');
-  assert.match(german.text, /29/);
+  assert.match(german.text, /24,99/);
   assert.ok(german.text.length <= MAX_ANSWER);
 
   const english = await askAssistant({ question: 'How much does it cost?', env: {}, store: null });
   assert.equal(english.lang, 'en');
   assert.equal(english.source, 'written');
-  assert.match(english.text, /29/);
+  assert.match(english.text, /24\.99/);
 
   const styles = await askAssistant({ question: 'Which styles do you have?', env: {}, store: null });
   assert.match(styles.text, /Quiet/);
@@ -267,7 +267,7 @@ test('a failed or slow call falls back to the written answer', async () => {
   });
   assert.equal(failing.ok, true);
   assert.equal(failing.source, 'written');
-  assert.match(failing.text, /29/);
+  assert.match(failing.text, /24\.99/);
 
   const hanging = (url, init) =>
     new Promise((_, reject) => {

@@ -2,9 +2,6 @@
 // Long-running process: login, register commands, run the idempotent setup, listen.
 
 import { pathToFileURL } from 'node:url';
-// v1.29.0: patch the send methods before anything loads, so every old caller
-// becomes the one gold card. See src/ui/intercept.js.
-import './ui/intercept.js';
 import {
   Client,
   ChannelType,
@@ -39,6 +36,8 @@ import { handleUiInteraction } from './features/ui-router.js';
 import { isTicketChannel } from './features/tickets.js';
 import { handleTicketFlow } from './features/ticket-flow.js';
 import { handleFlow, startFlow } from './features/flow.js';
+// v1.30.0: the site brief form and its plan picker.
+import { handleBriefInteraction } from './features/briefs.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 // v1.27.0: one short read of the site at boot, and the copy on disk.
 import { loadKnowledge } from './knowledge/live.js';
@@ -55,7 +54,6 @@ import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
 import { errorCard } from './ui/embeds.js';
-import { withRows } from './ui/card.js';
 import { VERSION } from './ui/theme.js';
 import { t } from './i18n.js';
 
@@ -208,11 +206,17 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     try {
       if (interaction.isChatInputCommand()) {
         if (!interaction.inGuild()) {
-          return await safeReply(interaction, withRows(errorCard(config.defaultLanguage, t(config.defaultLanguage, 'common.guildOnly')), { ephemeral: true }));
+          return await safeReply(interaction, {
+            embeds: [errorCard(config.defaultLanguage, t(config.defaultLanguage, 'common.guildOnly'))],
+            flags: E,
+          });
         }
         const command = commands.get(interaction.commandName);
         if (!command) {
-          return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
+          return await safeReply(interaction, {
+            embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))],
+            flags: E,
+          });
         }
         stats.command(interaction.commandName);
         // v1.14.0: the shared flow. A command with input asks first, then answers.
@@ -228,10 +232,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           // v1.11.0: one short line for /health, then the usual log line.
           stats.error?.(interaction.commandName, error);
           logError(`/${interaction.commandName}`, error);
-          await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
+          await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
         }
         return undefined;
       }
+
+      // v1.30.0: the brief form and the plan picker answer their own presses.
+      if (await handleBriefInteraction(interaction, { store, lang })) return undefined;
 
       // v1.14.0: the shared flow answers its own buttons, picks and forms.
       if (await handleFlow(interaction, { store, client })) return undefined;
@@ -243,21 +250,21 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
 
       if (interaction.isModalSubmit?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.expired')), { ephemeral: true }));
+        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
       }
     } catch (error) {
       logError('interaction', error);
-      await safeReply(interaction, withRows(errorCard(lang, t(lang, 'common.somethingWrong')), { ephemeral: true }));
+      await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
     }
     return undefined;
   });
@@ -408,7 +415,7 @@ async function verifyGuild(guild, store) {
       image: embed?.image?.url ?? null,
       descriptionChars: embed?.description?.length ?? 0,
       components: message?.components?.length ?? 0,
-      header: header ? String(header.content ?? '').split('\n')[0] : null,
+      header: header ? String(header.embeds?.[0]?.title ?? header.content ?? '').split('\n')[0] : null,
     };
   }
 
