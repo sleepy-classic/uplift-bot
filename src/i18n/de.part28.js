@@ -29,7 +29,7 @@ export default {
       list: 'Die vier Dinge',
       line1: 'Seite prüfen: eine Punktzahl von 100 und die drei Dinge, die zuerst dran sind.',
       line2: 'Neu bauen in einem der Stile, oder erst eine Demo ansehen, bevor du dich entscheidest.',
-      line3: 'Die erste Prüfung ist gratis. Den Code behalten kostet 29 EUR, einmal bezahlt.',
+      line3: 'Die erste Prüfung ist gratis. Premium kostet 24,99 EUR im Monat, Max 49,99 EUR, nur der Code 19 EUR.',
       line4: 'Frag mich hier, oder öffne ein Ticket, dann liest es ein Mensch.',
       nextLabel: 'Nächster Schritt',
       next: 'Drück „Seite prüfen“, oder öffne ein Ticket. Ein Mensch antwortet binnen eines Tages.',

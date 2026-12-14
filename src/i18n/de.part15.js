@@ -2,7 +2,7 @@
 export default {
   welcomePanel: {
     title: 'Willkommen auf {server}',
-    intro: 'Kostenlos ansehen. 29 EUR für den Code.',
+    intro: 'Kostenlos ansehen. Premium 24,99 EUR im Monat, Max 49,99 EUR, nur der Code 19 EUR.',
     tourLabel: 'Die Tour',
     tour1: '1 Trag deine Seite ein.',
     tour2: '2 Wähle einen Stil.',

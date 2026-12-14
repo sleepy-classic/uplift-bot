@@ -29,7 +29,7 @@ export default {
       list: 'The four things',
       line1: 'Check your site: a score out of 100, and the three things to fix first.',
       line2: 'Build it again in one of the styles, or look at a demo before you decide.',
-      line3: 'The first check is free. Keep the code for 29 EUR, paid once.',
+      line3: 'The first check is free. Premium is 24.99 EUR a month, Max 49.99 EUR, the code alone 19 EUR.',
       line4: 'Ask me here, or open a ticket and a person reads it.',
       nextLabel: 'Next step',
       next: 'Press "Check my site", or open a ticket. A person answers within a day.',
