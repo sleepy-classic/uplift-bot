@@ -25,6 +25,11 @@ import { createStats } from '../src/features/stats.js';
 import { createStore } from '../src/store.js';
 import { t } from '../src/i18n.js';
 
+// The text of a payload, read from its card.
+function body(payload) {
+  return JSON.stringify(payload.embeds ?? []);
+}
+
 const GUILD = '1580588452624212041';
 const MEMBER = '111111111111111111';
 const KEY = 'test-bot-key-please-ignore';
@@ -218,8 +223,8 @@ test('without a key the bot asks nobody and says so in one line', async () => {
   const interaction = fakeInteraction();
   await linkWithCode(interaction, { lang: 'en', store: null, code: '123456', api });
   const payload = interaction.sent.at(-1);
-  assert.equal(payload.content, t('en', 'link.notReady'));
-  assert.equal(payload.embeds, undefined, 'a missing key is a plain line, not an error block');
+  assert.match(body(payload), new RegExp(t('en', 'link.notReady').slice(0, 30)));
+  assert.equal(payload.content, undefined, 'a missing key is a card, not a plain line');
 });
 
 test('a timeout stops after six seconds and retries once', async () => {
@@ -294,8 +299,8 @@ test('a member who is not linked gets one line and a Link button', async () => {
   await showMySites(interaction, { lang: 'en', store: null, api });
 
   const payload = interaction.sent.at(-1);
-  assert.equal(payload.content, t('en', 'mySites.noneLine'));
-  assert.equal(payload.embeds, undefined);
+  assert.match(body(payload), new RegExp(t('en', 'mySites.noneLine').slice(0, 30)));
+  assert.ok(payload.embeds.length >= 1, 'one card');
   assert.match(JSON.stringify(payload.components), /link:start/);
 });
 

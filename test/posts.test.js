@@ -123,7 +123,7 @@ test('the announcement words stay as written and the welcome panel keeps the own
     assert.ok(welcomePanel(lang).body.includes(t(lang, 'welcomePanel.intro')));
   }
   assert.ok(ANNOUNCEMENT_TEXT.startsWith('Uplift is open.'));
-  assert.equal(t('en', 'welcomePanel.intro'), 'Free to look. 29 EUR to keep the code.');
+  assert.equal(t('en', 'welcomePanel.intro'), 'Free to look. Premium 24.99 EUR a month, Max 49.99 EUR, the code alone 19 EUR.');
 });
 
 test('the welcome panel has three buttons, no menu, and each menu answer keeps its link', () => {
@@ -269,7 +269,7 @@ test('section headers are two lines in our marks, in both languages', () => {
       assert.equal(lines.length, 2, `${lang}/${key}: two lines`);
       assert.match(lines[0], /^▸ [A-ZÄÖÜ ]+$/, `${lang}/${key}: mark and uppercase label`);
       assert.equal(lines[0].slice(2), t(lang, `posts.section.${key}`));
-      assert.match(lines[1], /^─+$/);
+      assert.match(lines[1], /^—+$/);
     }
   }
 });
