@@ -8,7 +8,6 @@ import { logAction } from '../features/log.js';
 import { logError } from '../logger.js';
 import { askConfirm } from '../ui/components.js';
 import { card, errorCard, okCard } from '../ui/embeds.js';
-import { sendCard } from '../ui/card.js';
 import { S, bar, mono } from '../ui/theme.js';
 
 const E = MessageFlags.Ephemeral;
@@ -16,7 +15,7 @@ const WARN_LIMIT = 3;
 const WARN_TIMEOUT_MS = 10 * 60 * 1000;
 
 async function deny(interaction, lang, message) {
-  await sendCard(interaction, errorCard(lang, message), { ephemeral: true });
+  await interaction.reply({ embeds: [errorCard(lang, message)], flags: E });
   return null;
 }
 
@@ -44,9 +43,9 @@ function resultCard(lang, title, rows) {
 // Uses the confirm message when there is one, else sends a new ephemeral card.
 async function respond(interaction, embed) {
   if (interaction.replied || interaction.deferred) {
-    return sendCard(interaction, embed).catch(() => {});
+    return interaction.editReply({ embeds: [embed] }).catch(() => {});
   }
-  return sendCard(interaction, embed, { ephemeral: true });
+  return interaction.reply({ embeds: [embed], flags: E });
 }
 
 async function logMod(interaction, lang, { title, member, reason, extra = [], tone = 'quiet' }) {
@@ -83,13 +82,17 @@ async function kick(interaction, { lang }) {
     await member.kick(reason);
   } catch (error) {
     logError('/kick', error);
-    return sendCard(interaction, errorCard(lang, t(lang, 'common.somethingWrong')));
+    return interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))] });
   }
   await logMod(interaction, lang, { title: t(lang, 'log.kick'), member, reason, tone: 'calm' });
-  return sendCard(interaction, resultCard(lang, t(lang, 'log.kick'), [
-    [t(lang, 'mod.fieldTarget'), member.user?.tag ?? member.id],
-    [t(lang, 'mod.fieldReason'), reason],
-  ]));
+  return interaction.editReply({
+    embeds: [
+      resultCard(lang, t(lang, 'log.kick'), [
+        [t(lang, 'mod.fieldTarget'), member.user?.tag ?? member.id],
+        [t(lang, 'mod.fieldReason'), reason],
+      ]),
+    ],
+  });
 }
 
 async function ban(interaction, { lang }) {
@@ -109,13 +112,17 @@ async function ban(interaction, { lang }) {
     await interaction.guild.bans.create(member.id, { reason });
   } catch (error) {
     logError('/ban', error);
-    return sendCard(interaction, errorCard(lang, t(lang, 'common.somethingWrong')));
+    return interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))] });
   }
   await logMod(interaction, lang, { title: t(lang, 'log.ban'), member, reason, tone: 'error' });
-  return sendCard(interaction, resultCard(lang, t(lang, 'log.ban'), [
-    [t(lang, 'mod.fieldTarget'), member.user?.tag ?? member.id],
-    [t(lang, 'mod.fieldReason'), reason],
-  ]));
+  return interaction.editReply({
+    embeds: [
+      resultCard(lang, t(lang, 'log.ban'), [
+        [t(lang, 'mod.fieldTarget'), member.user?.tag ?? member.id],
+        [t(lang, 'mod.fieldReason'), reason],
+      ]),
+    ],
+  });
 }
 
 async function timeout(interaction, { lang }) {
@@ -200,7 +207,7 @@ async function warn(interaction, { lang, store }) {
       ...(extraLine ? [{ name: t(lang, 'common.note'), value: extraLine }] : []),
     ],
   });
-  return sendCard(interaction, embed, { ephemeral: true });
+  return interaction.reply({ embeds: [embed], flags: E });
 }
 
 async function clear(interaction, { lang }) {
@@ -226,7 +233,7 @@ async function clear(interaction, { lang }) {
     deleted = removed?.size ?? 0;
   } catch (error) {
     logError('/clear', error);
-    return sendCard(interaction, errorCard(lang, t(lang, 'common.somethingWrong')));
+    return interaction.editReply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))] });
   }
 
   await logAction(
@@ -243,13 +250,17 @@ async function clear(interaction, { lang }) {
     lang,
   );
 
-  return sendCard(interaction, card({
-    lang,
-    title: t(lang, 'log.clear'),
-    intro: t(lang, 'mod.clearHint'),
-    tone: 'ok',
-    fields: [{ name: t(lang, 'common.numbers'), value: `${mono(String(deleted))} ${S.dot} ${t(lang, 'mod.clearDone', { count: deleted })}` }],
-  }));
+  return interaction.editReply({
+    embeds: [
+      card({
+        lang,
+        title: t(lang, 'log.clear'),
+        intro: t(lang, 'mod.clearHint'),
+        tone: 'ok',
+        fields: [{ name: t(lang, 'common.numbers'), value: `${mono(String(deleted))} ${S.dot} ${t(lang, 'mod.clearDone', { count: deleted })}` }],
+      }),
+    ],
+  });
 }
 
 async function slowmode(interaction, { lang }) {
@@ -282,13 +293,18 @@ async function slowmode(interaction, { lang }) {
     lang,
   );
 
-  return sendCard(interaction, card({
-    lang,
-    title: t(lang, 'log.slowmode'),
-    intro: t(lang, 'mod.slowmodeDone', { channel: `<#${interaction.channelId}>`, seconds }),
-    tone: 'ok',
-    fields: [{ name: t(lang, 'common.numbers'), value: `${mono(`${seconds}s`)}  ${bar(seconds, 300, 10)}` }],
-  }));
+  return interaction.reply({
+    embeds: [
+      card({
+        lang,
+        title: t(lang, 'log.slowmode'),
+        intro: t(lang, 'mod.slowmodeDone', { channel: `<#${interaction.channelId}>`, seconds }),
+        tone: 'ok',
+        fields: [{ name: t(lang, 'common.numbers'), value: `${mono(`${seconds}s`)}  ${bar(seconds, 300, 10)}` }],
+      }),
+    ],
+    flags: E,
+  });
 }
 
 async function setChannelLocked(interaction, lang, locked) {
