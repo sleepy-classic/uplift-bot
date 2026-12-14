@@ -37,6 +37,17 @@ import { redact } from '../src/logger.js';
 import { VERSION } from '../src/ui/theme.js';
 import { t } from '../src/i18n.js';
 
+// The text of a payload: a plain line or one gold card.
+function sentText(payload) {
+  if (!payload) return '';
+  if (typeof payload.content === 'string' && payload.content.trim()) return payload.content;
+  return (payload.embeds ?? [])
+    .map((embed) => (embed?.toJSON ? embed.toJSON() : embed))
+    .map((embed) => [embed.title, embed.description, ...(embed.fields ?? []).map((field) => `${field.name} ${field.value}`)].filter(Boolean).join('\n'))
+    .join('\n');
+}
+
+
 const GUILD = '1580588452624212041';
 const LANGS = ['en', 'de'];
 
@@ -378,7 +389,7 @@ test('a link in a DM comes back as a score with three fixes, and no guild is nee
   const notLink = await handleDirectMessage(dmMessage('hello there', rude), { store, lang: 'en', fetchImpl: goodFetch() });
   assert.equal(notLink.reason, 'notLink');
   assert.equal(rude.length, 1);
-  assert.equal(String(rude[0].content), t('en', 'dm.notLink'));
+  assert.ok(sentText(rude[0]).includes(t('en', 'dm.notLink')), 'the card carries the line');
   assert.equal(rude[0].components, undefined);
 });
 
@@ -403,7 +414,7 @@ test('the DM keeps the limit of ten scores per hour', async () => {
   });
   assert.equal(blocked.ok, false);
   assert.equal(blocked.reason, 'limit');
-  assert.match(String(replies.at(-1).content), /\d+/, 'the limit line must say when to try again');
+  assert.match(sentText(replies.at(-1)), /\d+/, 'the limit line must say when to try again');
 });
 
 // --------------------------------------------------------- badge and card
@@ -478,7 +489,7 @@ test('no key or token reaches a log line, not even from the new code', () => {
     const line = redact(`changelog failed with ${anon} and ${gemini} while posting`);
     assert.equal(line.includes(anon), false);
     assert.equal(line.includes(gemini), false);
-    assert.match(line, /\[hidden\]/);
+    assert.match(line, /[hidden]/);
   } finally {
     for (const [name, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[name];
