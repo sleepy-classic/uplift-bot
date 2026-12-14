@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.24.0). It logs in to Discord, registers 81 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
+Uplift is one Node.js process (v1.30.0). It logs in to Discord, registers 93 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
 
@@ -173,9 +173,8 @@ Data lives in `data/store.json` (warnings, language, pinned message ids, reminde
 
 The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.
 
-## 8. Changes go through patches
+## 8. Changes
 
-1. One part per file group, `patches/47.patch`, `48.patch` and so on, under 6000 bytes, split at a file boundary, in order, one context line per hunk.
-2. Check every part with `git apply --check` before the push and against a fresh clone after it.
-3. `.github/workflows/apply-patch.yml` runs on a push that touches `patches/[0-9]*.patch`: it applies every numbered patch that still fits, runs `npm ci`, `npm test` and `npm run dry`, then commits as `Apply the patches in patches/ (v<version>)`.
-4. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`. `CHANGELOG.md` gets one section, and the changelog card reads it.
+1. Edit the files in `src/` and their tests in `test/` on one branch.
+2. Run `npm test` and `npm run dry`, then push once. There are no patch files and no patch workflow.
+3. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`. `CHANGELOG.md` gets one section, and the changelog card reads it.
