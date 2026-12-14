@@ -22,6 +22,17 @@ import { offerRow, handleLearnPress, questionFrom, LEARN_SAVE } from '../src/fea
 import { answerFields, answersPayload, confirmPayload, handleAnswersPress } from '../src/commands/answers.js';
 import { recapNumbers, recapSpec, recapCount } from '../src/features/recap.js';
 
+// The text of a payload: a plain line or one gold card.
+function sentText(payload) {
+  if (!payload) return '';
+  if (typeof payload.content === 'string' && payload.content.trim()) return payload.content;
+  return (payload.embeds ?? [])
+    .map((embed) => (embed?.toJSON ? embed.toJSON() : embed))
+    .map((embed) => [embed.title, embed.description, ...(embed.fields ?? []).map((field) => `${field.name} ${field.value}`)].filter(Boolean).join('\n'))
+    .join('\n');
+}
+
+
 const STAFF = { permissions: { has: () => true }, roles: { cache: new Map([['staff', true]]) }, id: 's1' };
 const MEMBER = { permissions: { has: () => false }, roles: { cache: new Map() }, id: 'm1' };
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'uplift-a-'));
@@ -120,7 +131,7 @@ test('a member can never save an answer', async () => {
 
   const { interaction, seen } = fakePress(`${LEARN_SAVE}:${offerId}`, MEMBER);
   await handleLearnPress(interaction, { lang: 'en' });
-  assert.match(seen.replied.content, /Only staff may save an answer/);
+  assert.match(sentText(seen.replied), /Only staff may save an answer/);
   assert.equal(answers().length, 0);
 });
 
@@ -132,13 +143,13 @@ test('one tap saves the fact, and the first save shows the rule once', async () 
   const { interaction, seen } = fakePress(`${LEARN_SAVE}:${offerId}`, STAFF);
   await handleLearnPress(interaction, { lang: 'en' });
   assert.equal(answers().length, 1);
-  assert.match(seen.updated.content, /Saved answers come from staff only/);
+  assert.match(sentText(seen.updated), /Saved answers come from staff only/);
 
   const second = rememberOffer({ question: 'Do you build cafés?', answer: 'Yes.', lang: 'en', staff: 'Mara' });
   const again = fakePress(`${LEARN_SAVE}:${second}`, STAFF);
   await handleLearnPress(again.interaction, { lang: 'en' });
   assert.equal(answers().length, 2);
-  assert.doesNotMatch(again.seen.updated.content, /Saved answers come from staff only/);
+  assert.doesNotMatch(sentText(again.seen.updated), /Saved answers come from staff only/);
 
   // The FAQ button stores the same fact, and the FAQ list shows it.
   const third = rememberOffer({ question: 'Is there a waitlist?', answer: 'Yes, on the site.', lang: 'en', staff: 'Mara' });
@@ -153,7 +164,7 @@ test('one tap saves the fact, and the first save shows the rule once', async () 
   const never = fakePress(`learn:never:${fourth}`, STAFF);
   await handleLearnPress(never.interaction, { lang: 'en' });
   assert.equal(answers().length, 3);
-  assert.match(never.seen.updated.content, /Nothing saved/);
+  assert.match(sentText(never.seen.updated), /Nothing saved/);
 });
 
 test('removal asks a plain question and only yes removes', async () => {
