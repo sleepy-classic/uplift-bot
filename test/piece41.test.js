@@ -131,7 +131,7 @@ test('the command list shows only commands that exist', () => {
     }
   }
   const text = JSON.stringify(json(buildPanelPayload(commandsSpec('en', 'start'), 0, null)).components);
-  assert.ok(!text.includes('/help'), 'the command list still shows /help');
+  assert.ok(text.includes('/help'), 'the command list must show /help');
   assert.ok(text.includes('main:group'), 'the group menu is missing');
 });
 
@@ -292,7 +292,7 @@ test('both languages carry every new text, and /support is the door', () => {
   assert.match(t('de', 'main.languageSet', { lang: 'Deutsch' }), /Deutsch/);
   const panel = JSON.stringify(json(buildPanelPayload(supportSpec('en'), 0, null)).components);
   assert.ok(panel.includes('support:human'));
-  assert.ok(!commandPayloads().some((payload) => payload.name === 'help'), '/help is still registered');
+  assert.ok(commandPayloads().some((payload) => payload.name === 'help'), '/help is registered again');
   assert.equal(C.gold, ACCENT);
 });
 
