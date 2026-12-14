@@ -9,6 +9,7 @@ import { askConfirm } from '../ui/components.js';
 import { replyPanel } from '../ui/panel.js';
 import { uplink } from '../features/upl-api.js';
 import { envReport, healthSpec } from '../features/health.js';
+import { cacheStats as checkCacheStats } from '../features/quick-check.js';
 import { checkReadiness, readinessSpec } from '../features/preflight.js';
 import { isStaff } from '../guards.js';
 import {
@@ -82,6 +83,9 @@ async function health(interaction, { lang, store, stats, live }) {
       errors: stats?.errors?.(10) ?? [],
       apis,
       linked: store?.linkedCount?.(interaction.guildId) ?? 0,
+      // v1.31.0: the measured reply time and the site check cache.
+      speed: stats?.speed?.() ?? null,
+      cache: checkCacheStats(),
     }),
     ephemeral: true,
   });

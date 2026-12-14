@@ -14,6 +14,8 @@ import { S } from '../ui/theme.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section, selectMenu } from '../ui/panel.js';
 import { registerPage } from '../ui/pages.js';
 import { rememberAnswer, recordAnswer, withVotes } from '../features/answer-votes.js';
+// v1.31.0: the one-tap site check behind the last step of the check flow.
+import { CHECK_OPEN_ID } from '../features/quick-check.js';
 
 export const CATEGORIES = ['check', 'upgrade', 'price', 'account', 'bug', 'other'];
 export const QUESTIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
@@ -142,6 +144,10 @@ export function flowSpec(lang, category, ids = {}) {
     // v1.12.0: back to the door, and a way to close the answer.
     const back = answerRow(lang, ids);
     if (back) stepPage.buttons.push(back);
+    // v1.31.0: the site check is one tap away, not a text answer.
+    if (step === total && key === 'check') {
+      stepPage.buttons.push(buttonRow(primaryButton(CHECK_OPEN_ID, t(lang, 'support.checkNow'))));
+    }
     if (step === total) {
       stepPage.buttons.push(
         buttonRow(
