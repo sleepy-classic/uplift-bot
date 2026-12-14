@@ -21,11 +21,11 @@ export const FACTS = {
 
   // The price wording. Use these words, never a different number.
   price: {
-    line: 'Free to look. 29 € to keep the code.',
-    look: 'The audit, the fix list and the three examples are free. No account and no card.',
-    keep: 'One page at a time, 29 € for the new page as one HTML file.',
-    beta: 'While the beta runs the download is free. There is no checkout yet.',
-    never: 'No monthly fee and no subscription.',
+    line: 'Free to look. Premium is 24.99 € a month for 5 sites, Max 49.99 € for unlimited sites, and the code alone is 19 €.',
+    look: 'The audit, the fix list and the demos are free. No account and no card.',
+    keep: 'Premium includes 5 sites a month and the code. Max has no site limit. The code alone is 19 € for one site.',
+    beta: 'There is no checkout in Discord. Write to signtouplift@gmail.com and a person answers.',
+    never: 'No yearly fee. Premium and Max run month by month; the code alone is one payment.',
   },
 
   // What the score means, for the bot and for the site.
@@ -148,7 +148,9 @@ export function knowledgeFacts() {
   return [
     SITE_URL,
     FACTS.price.line,
-    '29 €',
+    '24.99 €',
+    '49.99 €',
+    '19 €',
     'free',
     ...FACTS.demos.map((demo) => demo.name),
     ...FACTS.demos.map((demo) => `${SITE_URL}${demo.path}`),
