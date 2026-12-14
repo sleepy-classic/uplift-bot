@@ -102,7 +102,7 @@ test('a missing channel keeps the version open, and the next boot tries again', 
   assert.equal(readState(dir).version, VERSION);
 });
 
-test('the card carries the changes of this version and stays short', () => {
+test('the card carries the changes of this version and stays short', async () => {
   const card = releaseCard('en', { version: VERSION, lines: ['one thing', 'another thing'] });
   const body = card.embeds[0].fields.find((field) => field.value.includes('one thing'));
   assert.ok(body, 'the changes are missing');

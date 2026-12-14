@@ -17,12 +17,12 @@ const text = (payload) => JSON.stringify(payload);
 function storeWithAnswer() {
   const store = createStore({ memory: true });
   const id = recordAnswer({ store, guildId: GUILD, command: 'ask', topic: 'price', lang: 'en' });
-  store.logAnswer(GUILD, { id, userId: 'u1', question: 'What does it cost?', answer: 'Free to look. 29 € to keep the code.', lang: 'en' });
+  store.logAnswer(GUILD, { id, userId: 'u1', question: 'What does it cost?', answer: 'Free to look. Premium 24.99 € a month. Code 19 €.', lang: 'en' });
   for (const entry of [
     { role: 'user', text: 'hi' },
     { role: 'assistant', text: 'Hello. Ask me about Uplift.' },
     { role: 'user', text: 'What does it cost?' },
-    { role: 'assistant', text: 'Free to look. 29 € to keep the code.' },
+    { role: 'assistant', text: 'Free to look. Premium 24.99 € a month. Code 19 €.' },
   ]) {
     store.pushTalk(GUILD, 'u1', entry);
   }
@@ -73,17 +73,17 @@ test('a ticket from an answer carries the question, the answer and three message
   const { store, id } = storeWithAnswer();
   const prior = priorOf(store, GUILD, store.answerEntry(GUILD, id));
   assert.equal(prior.question, 'What does it cost?');
-  assert.match(prior.answer, /29 €/);
+  assert.match(prior.answer, /24.99 €|49.99 €|19 €/);
   assert.equal(prior.messages.length, 3, 'the last three messages, no more');
 
   const json = ticketCard('en', { toString: () => '<@u1>' }, prior).toJSON();
   assert.match(text(json), /What they asked before/);
   assert.match(text(json), /The answer they got/);
   assert.match(text(json), /The three last messages/);
-  assert.match(text(json), /29 €/);
+  assert.match(text(json), /24\.99 €|49\.99 €|19 €/);
   assert.match(text(json), /Member: What does it cost\?/);
   assert.match(text(json), /Uplift assistant: Free to look/);
-  assert.match(json.footer.text, /^Uplift · v1\.28\.0$/);
+  assert.match(json.footer.text, /^Uplift · v1\.30\.0$/);
 
   const german = priorFields('de', prior);
   assert.match(text(german), /Was vorher gefragt wurde/);

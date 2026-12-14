@@ -16,6 +16,13 @@ import {
 import { reasonSelect, TICKET_REASON_SELECT, TICKET_CLOSE_ID } from '../src/features/tickets.js';
 import { reasonLabel } from '../src/features/ticket-care.js';
 
+// A sent payload is one gold card. The words sit in the embed, never in content.
+function bodyOf(payload) {
+  const embed = payload?.embeds?.[0];
+  const json = embed?.toJSON ? embed.toJSON() : embed ?? {};
+  return [json.title, json.description, ...(json.fields ?? []).map((field) => field.value)].join('\n');
+}
+
 const DAY = 86_400_000;
 const NOW = 1_700_000_000_000;
 
@@ -62,7 +69,7 @@ test('seven quiet days get one calm line, and not a second one', async () => {
 
   await carePass({ guild, store, now: NOW, lang: 'en' });
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content, /This ticket is still open\. Write here if you need help\./);
+  assert.match(bodyOf(sent[0]), /This ticket is still open\. Write here if you need help\./);
   assert.ok(room.nudged);
   assert.equal(careAction(room, NOW + 1000), 'none');
 
@@ -76,7 +83,7 @@ test('fourteen quiet days close the ticket, with the exact line', async () => {
   const { guild, sent } = fakeGuild(room);
   await carePass({ guild, store: fakeStore(room), now: NOW, lang: 'en' });
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].content, 'Closed itself after 14 days quiet.');
+  assert.match(bodyOf(sent[0]), /Closed itself after 14 days quiet\./);
   assert.equal(careAction({ lastAt: NOW - 13 * DAY, nudged: NOW - 5 * DAY }, NOW), 'none');
   assert.equal(QUIET_NUDGE_MS, 7 * DAY);
   assert.equal(QUIET_CLOSE_MS, 14 * DAY);
@@ -93,7 +100,7 @@ test('the care line speaks German too', async () => {
   const room = { lastAt: NOW - 8 * DAY };
   const { guild, sent } = fakeGuild(room);
   await carePass({ guild, store: fakeStore(room), now: NOW, lang: 'de' });
-  assert.match(sent[0].content, /Dieses Ticket ist noch offen/);
+  assert.match(bodyOf(sent[0]), /Dieses Ticket ist noch offen/);
 });
 
 test('a staff close asks one of four plain reasons and keeps it', () => {
