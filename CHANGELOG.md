@@ -4,6 +4,18 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.31.0 — 2026-12-14
+
+- One ticket path: `/ticket` answers with one gold card, one category menu (site upgrade, account and billing, bug, other) and one short form. No long text, no second menu.
+- The form opens one private room with a gold card: the words, who opened it, when, a quiet "Waiting for the team" line, and Claim and Close.
+- Claim is one press and the card names the one who took it. Close writes the closed line, renames the room `closed-…` and clears the record.
+- The person who opened the ticket gets one DM when the team answers. Later answers send nothing.
+- A right click on a member has a new "Profile card" menu: plan, sites checked, tickets, last check and joined date in one short card.
+- A new one-tap site check: the last step of the check flow has a Check now button, a short form for the link and a gold score card with three fixes, every check and the last checks of the server.
+- The score is kept for five minutes. A second look costs no network and no wait, and two presses for the same site share one read. `/score`, `/audit`, `/compare` and the share tools read the same cache first.
+- `/health` shows the measured reply time (p50 and p95 of the last two hundred presses), the cache hits, and the slowest command of the last hour.
+- No new slash command, so the count stays 93. The member menu is a user command, not a slash command.
+
 ## 1.30.0 — 2026-12-14
 
 - One card builder, one look. No emoji, no box characters, no plain text reply: every message the bot sends is one gold embed card with a short title, short lines and the footer.
