@@ -8,7 +8,6 @@ import { levelInfo, rankOf, topLevels } from '../features/levels.js';
 import { checkSetup } from '../features/setupcheck.js';
 import { closeTicket, closeQuestion, openTicket } from '../features/tickets.js';
 import { card, errorCard, listCard, okCard, welcomeCard } from '../ui/embeds.js';
-import { sendCard } from '../ui/card.js';
 import { askConfirm, primaryButton, row } from '../ui/components.js';
 import { pagedReply } from '../ui/pages.js';
 import { page, replyPanel, section } from '../ui/panel.js';
@@ -21,8 +20,8 @@ const BOARD_PER_PAGE = 10;
 
 async function idea(interaction, { lang, store }) {
   const text = (interaction.options.getString('text') ?? '').trim();
-  if (!text) return sendCard(interaction, errorCard(lang, t(lang, 'idea.needText')), { ephemeral: true });
-  if (text.length > 400) return sendCard(interaction, errorCard(lang, t(lang, 'idea.tooLong')), { ephemeral: true });
+  if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'idea.needText'))], flags: E });
+  if (text.length > 400) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'idea.tooLong'))], flags: E });
 
   const saved = store.addIdea(interaction.guildId, { text, by: interaction.user.id });
   const embed = card({
@@ -36,16 +35,16 @@ async function idea(interaction, { lang, store }) {
       { name: t(lang, 'common.note'), value: `${t(lang, 'idea.saved')} ${t(lang, 'idea.staffNote')}` },
     ],
   });
-  return sendCard(interaction, embed, { ephemeral: true });
+  return interaction.reply({ embeds: [embed], flags: E });
 }
 
 async function ideas(interaction, { lang, store }) {
   if (!isStaff(interaction.member)) {
-    return sendCard(interaction, errorCard(lang, t(lang, 'ideas.staffOnly')), { ephemeral: true });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'ideas.staffOnly'))], flags: E });
   }
   const list = store.ideas(interaction.guildId);
   if (list.length === 0) {
-    return sendCard(interaction, okCard(lang, t(lang, 'ideas.title'), t(lang, 'ideas.empty')), { ephemeral: true });
+    return interaction.reply({ embeds: [okCard(lang, t(lang, 'ideas.title'), t(lang, 'ideas.empty'))], flags: E });
   }
   return pagedReply(interaction, {
     items: list,
@@ -100,13 +99,13 @@ async function rank(interaction, { lang, store }) {
       },
     ],
   });
-  return sendCard(interaction, embed);
+  return interaction.reply({ embeds: [embed] });
 }
 
 async function leaderboard(interaction, { lang, store }) {
   const entries = topLevels(store, interaction.guildId, 100);
   if (entries.length === 0) {
-    return sendCard(interaction, okCard(lang, t(lang, 'leaderboard.title'), t(lang, 'leaderboard.empty')));
+    return interaction.reply({ embeds: [okCard(lang, t(lang, 'leaderboard.title'), t(lang, 'leaderboard.empty'))] });
   }
   const place = rankOf(store, interaction.guildId, interaction.user.id);
   const nameOf = (id) => interaction.guild.members?.cache?.get?.(id)?.displayName ?? `<@${id}>`;
@@ -149,11 +148,11 @@ async function leaderboard(interaction, { lang, store }) {
 async function remind(interaction, { lang, store, client }) {
   const when = (interaction.options.getString('when', true) ?? '').trim();
   const text = (interaction.options.getString('what', true) ?? '').trim();
-  if (!text) return sendCard(interaction, errorCard(lang, t(lang, 'remind.needText')), { ephemeral: true });
+  if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'remind.needText'))], flags: E });
 
   const parsed = parseWhen(when);
   if (parsed.error) {
-    return sendCard(interaction, errorCard(lang, t(lang, `remind.bad.${parsed.error}`)), { ephemeral: true });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, `remind.bad.${parsed.error}`))], flags: E });
   }
 
   const saved = store.addReminder(interaction.guildId, { userId: interaction.user.id, text, due: parsed.at });
@@ -217,11 +216,11 @@ async function stats(interaction, { lang, store, stats: counter }) {
       { name: t(lang, 'common.note'), value: `${t(lang, 'stats.top', { list: topLine })}\n${t(lang, 'stats.reset')}` },
     ],
   });
-  return sendCard(interaction, embed, { ephemeral: true });
+  return interaction.reply({ embeds: [embed], flags: E });
 }
 
 async function welcomePreview(interaction, { lang }) {
-  return sendCard(interaction, welcomeCard(lang, interaction.member), { ephemeral: true });
+  return interaction.reply({ embeds: [welcomeCard(lang, interaction.member)], flags: E });
 }
 
 function setupCard(lang, guildName, report) {
@@ -250,11 +249,11 @@ function setupCard(lang, guildName, report) {
 
 async function setupCheck(interaction, { lang, store }) {
   const report = await checkSetup(interaction.guild, { store, lang });
-  return sendCard(
-    interaction,
-    setupCard(lang, interaction.guild.name, report),
-    { components: report.missing === 0 ? [] : [row(primaryButton('setup:fix', t(lang, 'setupCheck.fixButton')))], ephemeral: true },
-  );
+  return interaction.reply({
+    embeds: [setupCard(lang, interaction.guild.name, report)],
+    components: report.missing === 0 ? [] : [row(primaryButton('setup:fix', t(lang, 'setupCheck.fixButton')))],
+    flags: E,
+  });
 }
 
 export const handlers = {
