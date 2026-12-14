@@ -77,6 +77,17 @@ export function healthSpec(lang, view = {}) {
         })
       : null;
 
+  // v1.32.0: the one command that is slow this hour, so the next fix is clear.
+  const hour = speed?.hour ?? null;
+  const hourLine =
+    hour && hour.name
+      ? t(lang, 'health.slowest', {
+          name: mono(String(hour.name).slice(0, 24)),
+          ms: `${Math.round(Number(hour.ms) || 0)} ms`,
+          count: mono(String(Number(hour.count) || 0)),
+        })
+      : null;
+
   const apiLines = apis
     .map((entry) => {
       const at = when(entry.at);
@@ -105,7 +116,9 @@ export function healthSpec(lang, view = {}) {
           // v1.31.0: how fast the bot answers, and how often the cache helped.
           section(
             t(lang, 'health.speed'),
-            cacheLine ? `${speedLine}\n-# ${t(lang, 'health.cache')} ${cacheLine}` : speedLine,
+            [speedLine, cacheLine ? `-# ${t(lang, 'health.cache')} ${cacheLine}` : null, hourLine ? `-# ${hourLine}` : null]
+              .filter(Boolean)
+              .join('\n'),
           ),
           section(t(lang, 'health.errors'), errorLines),
           section(t(lang, 'health.linked'), mono(String(linked))),

@@ -22,6 +22,16 @@ export function createStats({ now = () => new Date() } = {}) {
   const byName = new Map();
 
   const sortNumbers = (list) => [...list].sort((a, b) => a - b);
+  // The slowest name of the last hour, with how often it ran.
+  function slowestHour(hours = 1) {
+    const since = Date.now() - Math.max(1, Number(hours) || 1) * 3_600_000;
+    const recent = timings.filter((entry) => entry.at >= since);
+    if (recent.length === 0) return null;
+    const worst = recent.reduce((top, entry) => (entry.ms > (top?.ms ?? -1) ? entry : top), null);
+    const same = recent.filter((entry) => entry.name === worst?.name);
+    const list = sortNumbers(same.map((entry) => entry.ms));
+    return { name: worst?.name ?? null, ms: Math.round(Number(worst?.ms) || 0), count: same.length, p50: quantile(list, 0.5) };
+  }
   const quantile = (sorted, q) => {
     if (sorted.length === 0) return null;
     const at = Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1));
@@ -71,6 +81,8 @@ export function createStats({ now = () => new Date() } = {}) {
         p95: quantile(all, 0.95),
         average: all.length > 0 ? Math.round(all.reduce((sum, value) => sum + value, 0) / all.length) : null,
         slowest,
+        // v1.32.0: the slowest command of the last hour, for /health.
+        hour: slowestHour(),
         names: [...byName.keys()].slice(0, 20),
       };
     },
