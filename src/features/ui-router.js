@@ -5,7 +5,7 @@
 import { MessageFlags } from 'discord.js';
 import { langLabel, normalizeLang, t } from '../i18n.js';
 import { DESIGNS, VERSION, bar, designByKey } from '../ui/theme.js';
-import { errorCard, fixCard, okCard } from '../ui/embeds.js';
+import { card, errorCard, fixCard, okCard } from '../ui/embeds.js';
 import { askConfirm } from '../ui/components.js';
 import { getPage, handlePageButton } from '../ui/pages.js';
 import { PANEL_FLAGS, buildPanelPayload, page, replyPanel, section, togglePicture } from '../ui/panel.js';
@@ -279,7 +279,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     if (id === TICKET_CLOSE_ID) {
       // v1.28.0: one short reason from a select list, then the close.
       await interaction
-        .reply({ content: t(lang, 'ticketClose.pick'), components: [reasonSelect(lang, interaction.channelId)], flags: E })
+        .reply({
+          embeds: [card({ lang, title: t(lang, 'ticketClose.pick') })],
+          components: [reasonSelect(lang, interaction.channelId)],
+          flags: E,
+        })
         .catch(() => {});
       return true;
     }
@@ -450,16 +454,16 @@ async function guessStep(interaction, { lang, store, id }) {
   const [, action, channelId] = String(id).split(':');
   const state = store.guess(interaction.guildId, channelId);
   if (!state) {
-    await interaction.reply({ content: t(lang, 'guess.missing'), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'guess.missing'))], flags: E });
     return;
   }
   if (String(state.starter) !== interaction.user.id && !isStaff(interaction.member)) {
-    await interaction.reply({ content: t(lang, 'guess.starterOnly'), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'guess.starterOnly'))], flags: E });
     return;
   }
   if (action === 'reveal') revealRound(state);
   else if (!nextRound(state)) {
-    await interaction.reply({ content: t(lang, 'guess.final'), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'guess.final'))], flags: E });
     return;
   }
   store.setGuess(interaction.guildId, channelId, state);
@@ -470,22 +474,22 @@ async function guessAnswer(interaction, { lang, store, id }) {
   const channelId = String(id).split(':')[2] ?? interaction.channelId;
   const state = store.guess(interaction.guildId, channelId);
   if (!state) {
-    await interaction.reply({ content: t(lang, 'guess.missing'), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'guess.missing'))], flags: E });
     return;
   }
   const result = submitGuess(state, interaction.user.id, interaction.fields.getTextInputValue('score'));
   if (!result.ok) {
-    await interaction.reply({ content: t(lang, `guess.reason.${result.reason}`), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, `guess.reason.${result.reason}`))], flags: E });
     return;
   }
   store.setGuess(interaction.guildId, channelId, state);
   await interaction.message?.edit(guessPayload(lang, state)).catch((error) => logError('guess answer', error));
-  await interaction.reply({ content: t(lang, 'guess.saved', { guess: result.guess }), flags: E });
+  await interaction.reply({ embeds: [okCard(lang, t(lang, 'guess.saved', { guess: result.guess }))], flags: E });
 }
 
 async function feedbackStats(interaction, { lang, store }) {
   if (!isStaff(interaction.member)) {
-    await interaction.reply({ content: t(lang, 'feedbackStats.notStaff'), flags: E });
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'feedbackStats.notStaff'))], flags: E });
     return;
   }
   const payload = buildPanelPayload({ lang, pages: [feedbackStatsPage(lang, store, interaction.guildId)] }, 0, null);
@@ -568,7 +572,7 @@ async function pollVote(interaction, { lang, store, id }) {
   }
   await interaction.update(buildPanelPayload(pollSpec(lang, poll), 0, null)).catch((error) => logError('poll update', error));
   return interaction
-    .followUp({ content: t(lang, 'poll.voted', { option: poll.options[Number(rawIndex)]?.text ?? '' }), flags: E })
+    .followUp({ embeds: [okCard(lang, t(lang, 'poll.voted', { option: poll.options[Number(rawIndex)]?.text ?? '' }))], flags: E })
     .catch(() => {});
 }
 
@@ -1002,28 +1006,28 @@ async function postStatusCard(interaction, { lang, store, live }) {
 // Piece 42: the menu of saved answers posts one in the room, as the bot.
 async function cannedPost(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
-    await interaction.reply({ content: t(lang, 'canned.staffOnly'), flags: E }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.staffOnly'))], flags: E }).catch(() => {});
     return;
   }
   const item = cannedAnswer(interaction.values?.[0], answers());
   if (!item) {
-    await interaction.reply({ content: t(lang, 'canned.notFound'), flags: E }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.notFound'))], flags: E }).catch(() => {});
     return;
   }
   const sent = await interaction.channel
-    ?.send?.({ content: String(item.answer).slice(0, 1800), allowedMentions: { parse: [] } })
+    ?.send?.({ embeds: [okCard(lang, t(lang, 'canned.title'), String(item.answer).slice(0, 1800))], allowedMentions: { parse: [] } })
     .catch(() => null);
   if (!sent) {
-    await interaction.reply({ content: t(lang, 'canned.onlyTicket'), flags: E }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.onlyTicket'))], flags: E }).catch(() => {});
     return;
   }
-  await interaction.reply({ content: t(lang, 'canned.posted'), flags: E }).catch(() => {});
+  await interaction.reply({ embeds: [okCard(lang, t(lang, 'canned.posted'))], flags: E }).catch(() => {});
 }
 
 // Piece 42: the file itself, in private, for the team only.
 async function transcriptSend(interaction, { lang }) {
   if (!isStaff(interaction.member)) {
-    await interaction.reply({ content: t(lang, 'history.staffOnly'), flags: E }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'history.staffOnly'))], flags: E }).catch(() => {});
     return;
   }
   const memberId = String(interaction.customId ?? '').split(':')[2] ?? '';
@@ -1031,15 +1035,17 @@ async function transcriptSend(interaction, { lang }) {
   const entry = transcriptsOf(memberId).find((row) => row.name === name) ?? null;
   const file = findTranscript(name);
   if (!file) {
-    await interaction.reply({ content: t(lang, 'history.missing'), flags: E }).catch(() => {});
+    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'history.missing'))], flags: E }).catch(() => {});
     return;
   }
   await interaction
     .reply({
-      content: t(lang, 'history.sent', {
-        number: String(entry?.number ?? '-'),
-        messages: String(Number(entry?.messages ?? 0)),
-      }),
+      embeds: [
+        okCard(lang, t(lang, 'history.sent', {
+          number: String(entry?.number ?? '-'),
+          messages: String(Number(entry?.messages ?? 0)),
+        })),
+      ],
       files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
       flags: E,
     })
