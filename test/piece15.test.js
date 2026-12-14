@@ -115,7 +115,7 @@ test('the welcome panel has the server name, the line, three buttons and the tou
     }
     assert.equal(tourLines(lang).split('\n').length, 3);
   }
-  assert.equal(t('en', 'welcomePanel.intro'), 'Free to look. 29 EUR to keep the code.');
+  assert.equal(t('en', 'welcomePanel.intro'), 'Free to look. Premium 24.99 EUR a month, Max 49.99 EUR, the code alone 19 EUR.');
 });
 
 test('the welcome panel is posted once and never doubled', async () => {
@@ -337,7 +337,7 @@ test('the card shows the numbers it knows, and the newest site with a link', () 
 });
 
 test('the command count stays 87', () => {
-  assert.equal(COMMAND_NAMES.length, 89);
+  assert.equal(COMMAND_NAMES.length, 93);
   assert.ok(COMMAND_NAMES.includes('roles'));
   for (const lang of LANGS) {
     assert.notEqual(t(lang, 'welcomePanel.help'), 'welcomePanel.help');
