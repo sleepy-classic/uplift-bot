@@ -15,7 +15,7 @@ const text = (payload) => JSON.stringify(payload);
 function storeWithAnswer() {
   const store = createStore({ memory: true });
   const id = recordAnswer({ store, guildId: GUILD, command: 'ask', topic: 'price', lang: 'en' });
-  store.logAnswer(GUILD, { id, userId: 'u1', question: 'What does it cost?', answer: 'Free to look. 29 € to keep the code.', lang: 'en' });
+  store.logAnswer(GUILD, { id, userId: 'u1', question: 'What does it cost?', answer: 'Free to look. Premium 24.99 € a month. Code 19 €.', lang: 'en' });
   return { store, id };
 }
 

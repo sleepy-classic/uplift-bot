@@ -156,3 +156,4 @@ export async function askConfirm(interaction, options = {}) {
 }
 
 export const BUTTON_STYLES = { primary: ButtonStyle.Primary, quiet: ButtonStyle.Secondary, danger: ButtonStyle.Danger };
+export const ACCENT = C.gold;

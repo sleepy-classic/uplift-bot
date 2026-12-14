@@ -57,7 +57,7 @@ test('/start: the two doors inside Discord, and the four things in plain words',
 
   const what = startWhatSpec('en');
   const body = text(what.pages[0]);
-  for (const line of ['Check your site', '29 EUR', 'open a ticket', 'score out of 100']) {
+  for (const line of ['Check your site', '24.99 EUR', 'open a ticket', 'score out of 100']) {
     assert.ok(body.includes(line), `the four things miss "${line}"`);
   }
   assert.equal(what.buttons[0].components[0].data.custom_id, START_HOME_ID, 'no way back');
@@ -68,7 +68,7 @@ test('/start speaks German too', () => {
   const labels = buttons(spec).map((button) => button.label);
   assert.deepEqual(labels.slice(0, 6), ['Seite prüfen', 'Bestes der Woche', 'Die Wand', 'Hilfe holen', 'Meine Tickets', 'Die Website']);
   const what = text(startWhatSpec('de').pages[0]);
-  assert.ok(what.includes('29 EUR') && what.includes('Ticket'));
+  assert.ok(what.includes('24,99 EUR') && what.includes('Ticket'));
   assert.match(text(startTicketsSpec('de', '123').pages[0]), /Dein Ticket ist hier/);
   assert.match(text(startTicketsSpec('de').pages[0]), /kein offenes Ticket/);
 });
