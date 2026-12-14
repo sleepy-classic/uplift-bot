@@ -51,7 +51,7 @@ test('one shape: a marked title, a bold headline and a thin rule of box characte
   assert.equal(json.description, `${headline('The ten best upgrades.')}\n${divider(18)}`);
   assert.match(json.description, /—{18}/);
   assert.equal(json.footer.text, FOOTER);
-  assert.match(FOOTER, /^Uplift · v1\.30\.0$/);
+  assert.match(FOOTER, /^Uplift · v1\.31\.0$/);
   for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
   assert.doesNotMatch(text(json), emoji);
 });

@@ -83,7 +83,7 @@ test('a ticket from an answer carries the question, the answer and three message
   assert.match(text(json), /24\.99 €|49\.99 €|19 €/);
   assert.match(text(json), /Member: What does it cost\?/);
   assert.match(text(json), /Uplift assistant: Free to look/);
-  assert.match(json.footer.text, /^Uplift · v1\.30\.0$/);
+  assert.match(json.footer.text, /^Uplift · v1\.31\.0$/);
 
   const german = priorFields('de', prior);
   assert.match(text(german), /Was vorher gefragt wurde/);
