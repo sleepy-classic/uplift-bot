@@ -1,4 +1,4 @@
-// v1.30.0: the site brief, the plan card, the referral card and /help.
+// v1.31.0: the site brief, the plan card, the referral card and /help.
 // No network and no Discord: the store is in memory and every reply is captured.
 
 import test from 'node:test';
@@ -420,7 +420,7 @@ test('/help answers with one card of groups, in both languages, and it is regist
     const payload = sent[0];
     assert.equal(payload.flags, E, `${lang}: private`);
     assert.ok(payload.embeds.length >= 1, `${lang}: no card`);
-    assert.equal(payload.embeds[0].toJSON().footer.text, `Uplift · v1.30.0`);
+    assert.equal(payload.embeds[0].toJSON().footer.text, `Uplift · v1.31.0`);
     assert.ok(payload.components.length >= 1, `${lang}: no group menu`);
     assert.match(text(payload), new RegExp(strings[lang].help.groups.start));
     assert.doesNotMatch(text(payload), EMOJI);
