@@ -49,9 +49,9 @@ test('one shape: a marked title, a bold headline and a thin rule of box characte
   const json = card({ title: 'The wall', intro: 'The ten best upgrades.' }).toJSON();
   assert.equal(json.title, `${S.mark} The wall`);
   assert.equal(json.description, `${headline('The ten best upgrades.')}\n${divider(18)}`);
-  assert.match(json.description, /─{18}/);
+  assert.match(json.description, /—{18}/);
   assert.equal(json.footer.text, FOOTER);
-  assert.match(FOOTER, /^Uplift · v1\.28\.0$/);
+  assert.match(FOOTER, /^Uplift · v1\.30\.0$/);
   for (const field of json.fields ?? []) assert.match(field.name, /^▸ /);
   assert.doesNotMatch(text(json), emoji);
 });
@@ -61,7 +61,7 @@ test('the check card: ten blocks and the number, then the three biggest fixes', 
   const score = json.fields.find((field) => field.name.includes(t('en', 'card.score')));
   assert.ok(score, 'no score field');
   assert.match(score.value, new RegExp(`${result.score} / 100`));
-  const blocks = score.value.match(/[█░]{10}/g) ?? [];
+  const blocks = score.value.match(/[◆◇]{10}/g) ?? [];
   assert.equal(blocks.length, 1, 'the bar must be ten blocks');
   assert.equal(blocks[0], bar(result.score, 100, 10));
   const fixes = json.fields.find((field) => field.name.includes(t('en', 'card.threeFixes')));
