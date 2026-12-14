@@ -198,7 +198,7 @@ export default {
     "intro": "Better pages for small shops.",
     "description": "We make websites look better and work better.\n\nSend your link with `/score` and get a score out of 100. Then we build the new version for you.",
     "fieldOffer": "What you get",
-    "offer": "A full audit, four designs, three examples. Free to look, 29 € to keep the code.",
+    "offer": "A full audit, four designs, three examples. Free to look. Premium 24.99 € a month, Max 49.99 €, the code alone 19 €.",
     "button": "Open the site"
   },
   "invite": {
