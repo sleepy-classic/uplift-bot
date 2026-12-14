@@ -118,15 +118,15 @@ test('every card keeps the one shape: a marked title, a bold headline, a thin ru
   const json = card({ title: 'Title', intro: 'Short intro.' }).toJSON();
   assert.equal(json.title, '◆ Title');
   assert.equal(json.description, `**Short intro.**\n${divider(18)}`);
-  assert.match(divider(18), /^─+$/);
+  assert.match(divider(18), /^—+$/);
 });
 
 test('numbers read at a glance: monospace score and a bar', () => {
-  assert.equal(bar(91, 100, 10), '█████████░');
-  assert.equal(bar(100, 100, 10), '██████████');
-  assert.equal(bar(0, 100, 10), '░░░░░░░░░░');
-  assert.equal(bar(3, 3, 3), '██████'.slice(0, 3));
-  assert.equal(meter(91), '`91` █████████░');
+  assert.equal(bar(91, 100, 10), '◆◆◆◆◆◆◆◆◆◇');
+  assert.equal(bar(100, 100, 10), '◆◆◆◆◆◆◆◆◆◆');
+  assert.equal(bar(0, 100, 10), '◇◇◇◇◇◇◇◇◇◇');
+  assert.equal(bar(3, 3, 3), '◆◆◆');
+  assert.equal(meter(91), '`91` ◆◆◆◆◆◆◆◆◆◇');
   assert.ok(meter(5).startsWith('` 5`'));
 });
 
@@ -261,6 +261,6 @@ test('German has every key and every card renders in German', () => {
 
 test('the marks are unicode shapes, not emoji', () => {
   const marks = Object.values(S).join('');
-  assert.ok(marks.includes('◆') && marks.includes('▸') && marks.includes('█') && marks.includes('░'));
+  assert.ok(marks.includes('◆') && marks.includes('▸') && marks.includes('◇'));
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(marks), 'a mark is an emoji');
 });
