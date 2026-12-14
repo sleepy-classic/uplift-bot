@@ -27,7 +27,7 @@ import { logError } from '../logger.js';
 import { logAction } from './log.js';
 import { createTicketLog, REASONS } from './ticket-log.js';
 import { S, clamp, mono } from '../ui/theme.js';
-import { okCard } from '../ui/embeds.js';
+import { errorCard, okCard } from '../ui/embeds.js';
 // Piece 41: the rating after a close, one tap.
 import { ratingPayload } from './ticket-rating.js';
 // Piece 42: the three short questions of a new member.
@@ -746,7 +746,9 @@ export async function handleTicketFlow(interaction, { store = null, client = nul
     // Piece 42: the saved answers, for the team only.
     if (id === CANNED_OPEN_ID) {
       if (!isStaff(interaction.member)) {
-        await interaction.reply({ content: t(lang, 'canned.staffOnly'), flags: E }).catch(() => {});
+        await interaction
+          .reply({ embeds: [errorCard(lang, t(lang, 'canned.staffOnly'))], flags: E })
+          .catch(() => {});
         return true;
       }
       await replyPanel(interaction, cannedSpec(lang, answers()));
