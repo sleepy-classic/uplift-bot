@@ -27,7 +27,7 @@ export default {
     categories: {
       check: { label: 'Meine Seite prüfen', hint: 'Kostenlose Note von 100' },
       upgrade: { label: 'Upgrade', hint: 'Wir bauen die Seite neu' },
-      price: { label: 'Preis und Zahlung', hint: '29 EUR, eine Seite' },
+      price: { label: 'Preis und Zahlung', hint: 'Free, Premium, Max oder nur der Code' },
       account: { label: 'Konto', hint: 'Sprache, Pings, Verwarnungen' },
       bug: { label: 'Bug', hint: 'Etwas ist kaputt' },
       other: { label: 'Etwas anderes', hint: 'Frag einen Menschen' },
@@ -77,7 +77,7 @@ export default {
       },
       price: {
         title: 'Preis und Zahlung',
-        intro: 'Ansehen kostenlos. Zahlen nur, wenn du die neue Seite behältst.',
+        intro: 'Ansehen kostenlos. Premium oder Max für eine Seite im Monat, oder nur der Code.',
         steps: {
           1: {
             title: 'Kostenlos ansehen',
@@ -85,8 +85,8 @@ export default {
             button: 'Zur Website',
           },
           2: {
-            title: '29 EUR, eine Seite',
-            body: 'Ein Preis für eine neu gebaute Seite. Zahlung per Karte oder Überweisung, nach deinem Ja.',
+            title: 'Premium, Max oder der Code',
+            body: 'Premium kostet 24,99 EUR im Monat für 5 Seiten, Code enthalten. Max kostet 49,99 EUR im Monat für unbegrenzte Seiten. Nur der Code kostet 19 EUR, einmalig.',
             button: 'Zum Preis',
           },
         },
@@ -146,7 +146,7 @@ export default {
       },
     },
     questions: {
-      1: { q: 'Was kostet Uplift?', a: 'Ansehen kostenlos. 29 EUR für eine neu gebaute Seite. Keine Monatsgebühr.' },
+      1: { q: 'Was kostet Uplift?', a: 'Ansehen kostenlos. Premium kostet 24,99 EUR im Monat für 5 Seiten, Max 49,99 EUR im Monat für unbegrenzte Seiten, und nur der Code kostet 19 EUR.' },
       2: { q: 'Wie lange dauert ein Check?', a: 'Unter einer Minute. Der Bot liest die Seite einmal und prüft zehn Punkte.' },
       3: { q: 'Brauche ich ein Konto?', a: 'Nein. Schick den Link mit `/score` und lies die Antwort.' },
       4: { q: 'Was ändert ihr?', a: 'Schrift, Abstand, Handy-Layout, Bilder und Tempo. Deine Wörter bleiben.' },

@@ -27,7 +27,7 @@ export default {
     categories: {
       check: { label: 'Check my site', hint: 'Free score out of 100' },
       upgrade: { label: 'Upgrade', hint: 'We rebuild the page' },
-      price: { label: 'Price and payment', hint: '29 EUR, one page' },
+      price: { label: 'Price and payment', hint: 'Free, Premium, Max, or the code' },
       account: { label: 'Account', hint: 'Language, pings, warnings' },
       bug: { label: 'Bug', hint: 'Something is broken' },
       other: { label: 'Something else', hint: 'Ask a person' },
@@ -77,7 +77,7 @@ export default {
       },
       price: {
         title: 'Price and payment',
-        intro: 'Free to look. You pay only when you keep the new page.',
+        intro: 'Free to look. Premium or Max for a site a month, or the code alone.',
         steps: {
           1: {
             title: 'Free to look',
@@ -85,8 +85,8 @@ export default {
             button: 'Open the site',
           },
           2: {
-            title: '29 EUR, one page',
-            body: 'One flat price for one rebuilt page. Payment by card or bank transfer after you say yes.',
+            title: 'Premium, Max or the code',
+            body: 'Premium is 24.99 EUR a month for 5 sites, code included. Max is 49.99 EUR a month for unlimited sites. The code alone is 19 EUR, paid once.',
             button: 'See the price',
           },
         },
@@ -146,7 +146,7 @@ export default {
       },
     },
     questions: {
-      1: { q: 'How much does Uplift cost?', a: 'Free to look. 29 EUR for one rebuilt page. No monthly fee.' },
+      1: { q: 'How much does Uplift cost?', a: 'Free to look. Premium is 24.99 EUR a month for 5 sites, Max 49.99 EUR a month for unlimited sites, and the code alone is 19 EUR.' },
       2: { q: 'How long does a check take?', a: 'Under a minute. The bot reads your page once and scores ten checks.' },
       3: { q: 'Do I need an account?', a: 'No. Send the link with `/score` and read the answer.' },
       4: { q: 'What do you change?', a: 'Type, spacing, the phone layout, the images and the speed. Your words stay.' },
