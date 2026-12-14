@@ -1,5 +1,13 @@
 // Simple website score out of 100, no dependency, no paid API.
 // Ten checks with fixed weights that add up to 100.
+//
+// v1.31.0: a page read in the last five minutes answers from the cache, so the
+// same link costs no network and no wait. An error is never kept.
+
+import { createCache } from './features/cache.js';
+
+export const SCORE_CACHE_MS = 5 * 60 * 1000;
+export const scoreCache = createCache({ ttlMs: SCORE_CACHE_MS, max: 200 });
 
 export const MAX_BYTES = 3 * 1024 * 1024;
 
@@ -173,6 +181,18 @@ export function analyzeSite({ url, html = '', bytes = 0, contentType = 'text/htm
 export async function scoreSite(input, options = {}) {
   const url = normalizeUrl(input);
   if (!url) return { error: 'badUrl' };
+  const { force = false, fetchImpl = null, ...rest } = options;
+  // A caller with its own fetch (a test, a stub) reads the page itself, so the
+  // cache never holds a stand-in.
+  if (typeof fetchImpl === 'function') return readSite(url, { ...rest, fetchImpl });
+  const key = url.toString();
+  // Two presses for one link share one read, and the answer stays for a while.
+  const { value, cached, ageMs, shared } = await scoreCache.memo(key, () => readSite(url, rest), { force });
+  if (!cached && value?.error) scoreCache.delete(key);
+  return { ...value, cached, ageMs: cached ? ageMs : 0, shared };
+}
+
+async function readSite(url, options = {}) {
   const page = await fetchSite(url, options);
   if (page.error) return { error: page.error === 'timeout' ? 'timeout' : 'fetch', detail: page.error, url: url.toString() };
   const analysis = analyzeSite({
