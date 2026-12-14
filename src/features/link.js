@@ -13,6 +13,7 @@ import { t } from '../i18n.js';
 import { config } from '../config.js';
 import { S, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, primaryButton, row } from '../ui/components.js';
+import { card } from '../ui/embeds.js';
 import { buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
 import { uplink } from './upl-api.js';
 
@@ -50,9 +51,15 @@ export function linkModal(lang) {
   };
 }
 
-// A plain line, the way this piece answers a problem: no error block.
-export async function plainReply(interaction, text, ...buttons) {
-  const payload = { content: String(text), flags: MessageFlags.Ephemeral };
+// v1.30.0: one calm card, never a plain line. The last argument may be the
+// language; the other arguments are buttons.
+export function plainReply(interaction, text, ...rest) {
+  const lang = typeof rest.at(-1) === 'string' ? rest.pop() : 'en';
+  const buttons = rest.filter(Boolean);
+  const payload = {
+    embeds: [card({ lang, title: t(lang, 'common.note'), fields: [{ name: t(lang, 'common.detail'), value: String(text) }] })],
+    flags: MessageFlags.Ephemeral,
+  };
   if (buttons.length > 0) payload.components = [row(...buttons)];
   if (interaction.deferred || interaction.replied) {
     const { flags, ...rest } = payload;
@@ -240,9 +247,9 @@ export async function refreshLink(store, guildId, userId, api = uplink) {
 export async function linkWithCode(interaction, { lang, store, code, api = uplink }) {
   const result = await api.exchange(code, interaction.user.id, interaction.user.username);
   if (!result.ok) {
-    if (result.reason === 'code') return plainReply(interaction, t(lang, 'link.badCode'));
-    if (result.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'));
-    return plainReply(interaction, t(lang, 'link.busy'));
+    if (result.reason === 'code') return plainReply(interaction, t(lang, 'link.badCode'), lang);
+    if (result.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
+    return plainReply(interaction, t(lang, 'link.busy'), lang);
   }
   store?.setLink?.(interaction.guildId, interaction.user.id, {
     name: result.account?.name ?? '',
@@ -260,10 +267,11 @@ export async function showMySites(interaction, { lang, store, api = uplink, forc
         interaction,
         t(lang, 'mySites.noneLine'),
         primaryButton(LINK_START, t(lang, 'linkDot.connect')),
+        lang,
       );
     }
-    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'));
-    return plainReply(interaction, t(lang, 'mySites.failed'));
+    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
+    return plainReply(interaction, t(lang, 'mySites.failed'), lang);
   }
 
   store?.setLink?.(interaction.guildId, interaction.user.id, {
@@ -284,7 +292,7 @@ export async function showMyBuilds(interaction, { lang, store, api = uplink, for
         primaryButton(LINK_START, t(lang, 'linkDot.connect')),
       );
     }
-    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'));
+    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
     return plainReply(interaction, t(lang, 'myBuilds.failed'));
   }
 
