@@ -38,6 +38,8 @@ import { handleTicketFlow } from './features/ticket-flow.js';
 import { handleFlow, startFlow } from './features/flow.js';
 // v1.30.0: the site brief form and its plan picker.
 import { handleBriefInteraction } from './features/briefs.js';
+// v1.31.0: the one-tap site check, and the reply time in /health.
+import { handleQuickCheck } from './features/quick-check.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 // v1.27.0: one short read of the site at boot, and the copy on disk.
 import { loadKnowledge } from './knowledge/live.js';
@@ -203,6 +205,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     const lang = interaction.guildId
       ? store.languageFor(interaction.guildId, interaction.user?.id)
       : config.defaultLanguage;
+    // v1.31.0: every press gets its reply time in the speed numbers.
+    const startedAt = Date.now();
+    const timedName = interaction.isChatInputCommand?.()
+      ? `/${interaction.commandName}`
+      : `button:${String(interaction.customId ?? '').split(':')[0] || 'panel'}`;
     try {
       if (interaction.isChatInputCommand()) {
         if (!interaction.inGuild()) {
@@ -237,6 +244,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         return undefined;
       }
 
+      // v1.31.0: the site check answers its own button, form and pages.
+      if (await handleQuickCheck(interaction, { store, lang })) return undefined;
+
       // v1.30.0: the brief form and the plan picker answer their own presses.
       if (await handleBriefInteraction(interaction, { store, lang })) return undefined;
 
@@ -265,6 +275,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     } catch (error) {
       logError('interaction', error);
       await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+    } finally {
+      // v1.31.0: one number per press, for /health.
+      stats.timing?.(timedName, Date.now() - startedAt);
     }
     return undefined;
   });
