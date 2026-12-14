@@ -37,7 +37,7 @@ test('one theme module holds the ink ground, the gold accent, the rule and the f
   assert.equal(ACCENT, C.gold);
   assert.equal(GLASS.soft, 0xd8b16a, 'the rule is a soft gold');
   assert.equal(FOOTER, `Uplift · v${VERSION}`);
-  assert.match(FOOTER, /v1\.28\.0/);
+  assert.match(FOOTER, /v1\.30\.0/);
 
   assert.equal(header('Profile'), `## ${S.mark} Profile`);
   assert.ok(softRule().length >= 3, 'the rule must draw something');
@@ -57,7 +57,7 @@ test('every container carries the gold accent, the header and one footer', () =>
     assert.equal(container.accent_color, ACCENT, `${lang}: the accent is not the theme gold`);
     const text = JSON.stringify(container);
     assert.match(text, new RegExp(`## ${S.mark}`), `${lang}: no header`);
-    assert.match(text, /v1\.28\.0/, `${lang}: the footer has no version`);
+    assert.match(text, /v1\.30\.0/, `${lang}: the footer has no version`);
   }
 });
 
@@ -101,7 +101,7 @@ test('the fallback is a clean embed with the same colour and the same buttons', 
     assert.equal(plain.embeds.length, 1, `${lang}: the fallback has no embed`);
     assert.equal(plain.embeds[0].color, ACCENT, `${lang}: the fallback lost the gold`);
     assert.match(JSON.stringify(plain.embeds[0]), /Fallback/, `${lang}: the fallback lost the title`);
-    assert.match(JSON.stringify(plain.embeds[0]), /v1\.28\.0/, `${lang}: the fallback lost the footer`);
+    assert.match(JSON.stringify(plain.embeds[0]), /v1\.30\.0/, `${lang}: the fallback lost the footer`);
     assert.match(JSON.stringify(plain.components), /test:back/, `${lang}: the fallback lost the button`);
     assert.equal(plain.files?.[0]?.name, PICTURES.profile.name, `${lang}: the fallback lost the picture`);
   }
@@ -165,16 +165,16 @@ test('/support is the door: categories, an answer with back and close, a ticket'
   }
 });
 
-test('/support is the one door, and /help is gone', () => {
+test('/support is the one door, and /help is its own card', () => {
   assert.ok(COMMAND_NAMES.includes('support'), '/support must exist');
-  assert.ok(!COMMAND_NAMES.includes('help'), '/help must not be a command any more');
+  assert.ok(COMMAND_NAMES.includes('help'), '/help must be a command');
   const listed = SECTIONS.flatMap((entry) => entry.commands);
   assert.ok(listed.includes('support'), '/support is in a list');
-  assert.ok(!listed.includes('help'), '/help is in no list');
+  assert.ok(listed.includes('help'), '/help is in a list');
   // Piece 41: the command list lives behind a button of the support panel.
   const text = JSON.stringify(json(buildPanelPayload(supportSpec('en'), 0, null)).components);
   assert.match(text, /support:cmds/, 'the support panel has no command list button');
-  assert.equal(COMMAND_NAMES.length, 89);
+  assert.equal(COMMAND_NAMES.length, 93);
 });
 
 // --------------------------------------------------------------- the badges
