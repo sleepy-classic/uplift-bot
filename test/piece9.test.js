@@ -489,7 +489,7 @@ test('no key or token reaches a log line, not even from the new code', () => {
     const line = redact(`changelog failed with ${anon} and ${gemini} while posting`);
     assert.equal(line.includes(anon), false);
     assert.equal(line.includes(gemini), false);
-    assert.match(line, /[hidden]/);
+    assert.match(line, /\[hidden\]/);
   } finally {
     for (const [name, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[name];
