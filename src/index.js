@@ -40,6 +40,9 @@ import { handleFlow, startFlow } from './features/flow.js';
 import { handleBriefInteraction } from './features/briefs.js';
 // v1.31.0: the one-tap site check, and the reply time in /health.
 import { handleQuickCheck } from './features/quick-check.js';
+// v1.31.0: the one ticket card, and the member menu.
+import { handleTicketCard, maybeNotify, openTicketCard } from './features/ticket-card.js';
+import { handleProfileCard, isProfileCard, profileCardPayload } from './features/profile-card.js';
 import { handleAssistantMessage, isAssistantThread } from './features/assistant.js';
 // v1.27.0: one short read of the site at boot, and the copy on disk.
 import { loadKnowledge } from './knowledge/live.js';
@@ -89,7 +92,7 @@ export function createClient() {
 
 async function registerCommands(client) {
   const rest = new REST({ version: '10' }).setToken(config.token);
-  const body = commandPayloads();
+  const body = [...commandPayloads(), profileCardPayload()];
   if (config.guildId) {
     await rest.put(Routes.applicationGuildCommands(client.user.id, config.guildId), { body });
     log(`Registered ${body.length} commands in guild ${config.guildId}.`);
@@ -211,6 +214,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       ? `/${interaction.commandName}`
       : `button:${String(interaction.customId ?? '').split(':')[0] || 'panel'}`;
     try {
+      // v1.31.0: a right click on a member answers with one card.
+      if (interaction.isUserContextMenuCommand?.() && isProfileCard(interaction.commandName)) {
+        return await handleProfileCard(interaction, { store, lang });
+      }
+
       if (interaction.isChatInputCommand()) {
         if (!interaction.inGuild()) {
           return await safeReply(interaction, {
@@ -226,6 +234,10 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           });
         }
         stats.command(interaction.commandName);
+        // v1.31.0: /ticket answers with the one card, not a bare room.
+        if (interaction.commandName === 'ticket') {
+          return await openTicketCard(interaction, { lang, store });
+        }
         // v1.14.0: the shared flow. A command with input asks first, then answers.
         try {
           if (await startFlow(interaction, { lang, store })) return undefined;
@@ -246,6 +258,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
 
       // v1.31.0: the site check answers its own button, form and pages.
       if (await handleQuickCheck(interaction, { store, lang })) return undefined;
+
+      // v1.31.0: the ticket card, the category form, Claim and Close.
+      if (await handleTicketCard(interaction, { store, lang })) return undefined;
 
       // v1.30.0: the brief form and the plan picker answer their own presses.
       if (await handleBriefInteraction(interaction, { store, lang })) return undefined;
@@ -309,6 +324,10 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       if (message.channel?.isThread?.() && isAssistantThread(store, message.guild.id, message.channel)) {
         await handleAssistantMessage(message, { store });
         return;
+      }
+      // v1.31.0: one DM to the opener when the team answers.
+      if (message.channel?.topic && String(message.channel.topic).startsWith('ticket ')) {
+        await maybeNotify(message, { store });
       }
       // v1.20.0: a link in #show-your-site gets its own private check.
       if (String(message.channel?.name ?? '').toLowerCase() === 'show-your-site') {
@@ -461,7 +480,7 @@ async function runSetupOnly(store, manifest = null) {
   log(`Guild: ${guild.name} (${guild.id}).`);
 
   const rest = new REST({ version: '10' }).setToken(config.token);
-  const body = commandPayloads();
+  const body = [...commandPayloads(), profileCardPayload()];
   const registered = await rest.put(Routes.applicationGuildCommands(client.user.id, config.guildId), {
     body,
   });
