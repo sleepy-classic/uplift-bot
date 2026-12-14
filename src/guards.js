@@ -44,6 +44,18 @@ export function hasPerm(member, flagName) {
   return Boolean(member?.permissions?.has?.(PermissionFlagsBits[flagName]));
 }
 
+// v1.30.0: one slow down for the three checks. Returns null when the member may
+// run it now, or the seconds still to wait. A store without the rate table (a
+// test double) never blocks.
+export const CHECK_COOLDOWN_MS = 10_000;
+
+export function cooldownWait(store, guildId, userId, key = 'check', ms = CHECK_COOLDOWN_MS) {
+  if (!store?.allow || !store?.rateLeft || !guildId || !userId) return null;
+  const mark = `cooldown:${key}:${userId}`;
+  if (store.allow(guildId, mark, ms)) return null;
+  return Math.max(1, Math.ceil(store.rateLeft(guildId, mark, ms) / 1000));
+}
+
 // Returns a ready-to-send error string, or null when the member may continue.
 export function permissionError(member, flagName, lang) {
   if (hasPerm(member, flagName)) return null;

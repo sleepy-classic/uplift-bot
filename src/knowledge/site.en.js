@@ -65,12 +65,12 @@ export default [
     url: '/#price',
     title: 'The price',
     tags: 'price cost euro free pay buy subscription first check trial preis kostet kosten teuer guenstig gratis erste pruefung bezahlen kaufen monatlich',
-    quote: 'Free to look. 29 € to keep the code.',
+    quote: 'Free to look. Premium 24.99 € a month, Max 49.99 €, the code alone 19 €.',
     lines: [
-      'The audit, the fix list and the three examples are free: no account, no card.',
-      'One page at a time, 29 € for the new page as one HTML file.',
-      'While the beta runs the download is free. There is no checkout yet.',
-      'No monthly fee and no subscription.',
+      'The audit, the fix list and the demos are free: no account, no card.',
+      'Premium is 24.99 € a month for 5 sites, code included. Max is 49.99 € a month for unlimited sites.',
+      'The code alone is 19 € for one site, paid once.',
+      'There is no checkout in Discord. Write to signtouplift@gmail.com.',
     ],
   },
   {

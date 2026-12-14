@@ -45,12 +45,12 @@ export default [
   {
     id: 'price',
     title: 'Der Preis',
-    quote: 'Ansehen ist frei. 29 € für den Code.',
+    quote: 'Ansehen ist frei. Premium 24,99 € im Monat, Max 49,99 €, nur der Code 19 €.',
     lines: [
-      'Die Prüfung, die Fehlerliste und die drei Beispiele sind frei: kein Konto, keine Karte.',
-      'Eine Seite auf einmal, 29 € für die neue Seite als eine HTML-Datei.',
-      'Während der Beta ist der Download frei. Es gibt noch keine Kasse.',
-      'Keine Monatsgebühr und kein Abo.',
+      'Die Prüfung, die Fehlerliste und die Demos sind frei: kein Konto, keine Karte.',
+      'Premium kostet 24,99 € im Monat für 5 Seiten, Code enthalten. Max kostet 49,99 € im Monat für unbegrenzte Seiten.',
+      'Nur der Code kostet 19 € für eine Seite, einmalig.',
+      'Es gibt keine Kasse in Discord. Schreib an signtouplift@gmail.com.',
     ],
   },
   {
