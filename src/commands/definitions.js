@@ -4,7 +4,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.28.0';
+export const VERSION = '1.30.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
@@ -58,8 +58,8 @@ function urlOption(builder, describe, describeDe) {
 
 export const builders = [
   // ------------------------------------------------------------ start here
-  // Piece 41: /help is gone. /support is the one door, and the whole command
-  // list sits behind a button on that panel.
+  // v1.30.0: /help is back as its own gold card, one group at a time.
+  base('help', 'What I can do, one group at a time.', 'Was ich kann, Gruppe für Gruppe.'),
   base('ping', 'Checks that I am awake.', 'Prüft, ob ich wach bin.'),
   base('status', 'Uptime, latency and what I am doing.', 'Laufzeit, Latenz und was ich tue.'),
   // Piece 42: the public status card, in a channel and by command.
@@ -101,18 +101,35 @@ export const builders = [
   // v1.15.0: the two commands that use the site's own functions.
   base(
     'build',
-    'Builds a site from one line: style, business, language.',
-    'Baut eine Seite aus einer Zeile: Stil, Geschäft, Sprache.',
+    'Builds a site from one line.',
+    'Baut eine Seite aus einer Zeile.',
   ),
   base(
     'upgrade',
-    'Upgrades a site: score before and after, and the code.',
-    'Upgradet eine Seite: Punktzahl vorher/nachher und Code.',
+    'Upgrades a site, with the code.',
+    'Upgradet eine Seite, mit Code.',
+  ),
+  // v1.30.0: the site brief and the plan card read what is stored.
+  base('brief', 'Opens a site brief in a private thread.', 'Öffnet eine Seitenbeschreibung in einem privaten Thread.'),
+  base(
+    'plan',
+    'Your plan and what this month used.',
+    'Dein Plan und was diesen Monat genutzt wurde.',
+  ).addUserOption((option) =>
+    option
+      .setName('member')
+      .setDescription('Another member. Staff only.')
+      .setDescriptionLocalizations({ de: 'Ein anderes Mitglied. Nur Team.' })
+      .setRequired(false),
   ),
   base('theme', 'Shows the four Uplift designs.', 'Zeigt die vier Uplift-Designs.'),
   base('colors', 'Shows the Uplift colour palette.', 'Zeigt die Uplift-Farbpalette.'),
   base('demos', 'The three demo shops.', 'Die drei Demo-Läden.'),
-  base('price', 'Free to look, 29 EUR to keep.', 'Kostenlos ansehen, 29 EUR behalten.'),
+  base(
+    'price',
+    'Free to look. Premium 24.99, Max 49.99, code 19 EUR.',
+    'Kostenlos ansehen. Premium 24,99, Max 49,99, Code 19 EUR.',
+  ),
   // v1.10.0: the three share tools live here, so the command count stays 74.
   base(
     'links',
@@ -148,13 +165,26 @@ export const builders = [
         .setMaxLength(20),
     ),
   base('faq', 'Six short questions and answers.', 'Sechs kurze Fragen und Antworten.'),
+  // v1.30.0: the referral card and the partner code.
+  base(
+    'referral',
+    'Shows your code, or saves a friend\'s.',
+    'Zeigt deinen Code oder speichert den eines Freundes.',
+  ).addStringOption((option) =>
+    option
+      .setName('code')
+      .setDescription('A friend\'s code, like UP-1ED82.')
+      .setDescriptionLocalizations({ de: 'Der Code eines Freundes, z. B. UP-1ED82.' })
+      .setRequired(false)
+      .setMaxLength(20),
+  ),
 
   // ------------------------------------------------------------ community
   (() => {
     const poll = base(
       'poll',
-      'Starts a poll with buttons and a live count. Staff only.',
-      'Startet eine Umfrage mit Buttons und Live-Zähler. Nur Team.',
+      'A poll with buttons and a live count.',
+      'Umfrage mit Buttons und Live-Zähler.',
       PermissionFlagsBits.ManageMessages,
       'staff',
     );
@@ -317,7 +347,7 @@ export const builders = [
     'admin',
   ),
   // ------------------------------------------------------------- v1.5.0 panels
-  base('support', 'The big help panel: categories, questions and a human.', 'Das große Hilfe-Panel: Kategorien, Fragen und ein Mensch.'),
+  base('support', 'The help panel: categories, questions and a person.', 'Das Hilfe-Panel: Kategorien, Fragen, ein Mensch.'),
   base('profile', 'Your profile: level, badges, top commands and rank.', 'Dein Profil: Level, Abzeichen, Top-Befehle und Platz.').addUserOption((option) =>
     option
       .setName('user')
@@ -361,7 +391,7 @@ export const builders = [
   ),
   // -------------------------------------------------------- v1.6.0 server life
   base('roles', 'Pick your roles. Pick again to take one off.', 'Wähle deine Rollen. Nochmal wählen nimmt sie weg.'),
-  base('apply', 'Applies for the team. Staff reads it in #applications.', 'Bewirbt dich fürs Team. Das Team liest es in #applications.'),
+  base('apply', 'Applies for the team.', 'Bewirb dich fürs Team.'),
   base('event', 'Creates a real event and announces it.', 'Erstellt ein echtes Event und kündigt es an.')
     .addStringOption((option) =>
       option
@@ -507,8 +537,8 @@ export const builders = [
     ),
   base(
     'recap',
-    'The week: tickets, questions, saved answers. Staff only.',
-    'Die Woche: Tickets, Fragen, gespeicherte Antworten. Nur Team.',
+    'The week in numbers. Staff only.',
+    'Die Woche in Zahlen. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
 
@@ -702,7 +732,7 @@ export const builders = [
       .setMaxLength(200),
   ),
   base('hall-of-fame', 'The best upgrade of the last seven days.', 'Das beste Upgrade der letzten sieben Tage.'),
-  base('guess', 'Guess the after score. Three rounds, closest wins.', 'Rate den Punktestand danach. Drei Runden, am nächsten dran gewinnt.'),
+  base('guess', 'Guess the after score. Three rounds.', 'Rate den Punktestand. Drei Runden.'),
   base('streak', 'Days in a row you checked a site.', 'Tage in Folge, an denen du eine Seite geprüft hast.').addUserOption(
     (option) =>
       option
@@ -724,7 +754,7 @@ export const builders = [
   // --------------------------------------------------- v1.11.0 the member account
   base(
     'link',
-    'Links Discord to your account with a six-digit code.',
+    'Links Discord to your account.',
     'Verbindet Discord mit deinem Konto, mit einem sechsstelligen Code.',
   ),
   base('my-sites', 'Your sites, with views, version and live state.', 'Deine Seiten, mit Aufrufen, Version und Status.'),
@@ -732,8 +762,8 @@ export const builders = [
   base('unlink', 'Removes the link to your account.', 'Entfernt die Verbindung zu deinem Konto.'),
   base(
     'health',
-    'Version, uptime and the state of every key. Owner only.',
-    'Version, Laufzeit und Zustand jedes Schlüssels. Nur Owner.',
+    'Version, uptime and every key.',
+    'Version, Laufzeit und jeder Schlüssel.',
     PermissionFlagsBits.ManageMessages,
     'staff',
   ).addBooleanOption((option) =>
@@ -809,6 +839,7 @@ export const SECTIONS = [
       'docs',
       'about',
       'badges',
+      'help',
     ],
   },
   {
@@ -823,6 +854,8 @@ export const SECTIONS = [
       'colors',
       'demos',
       'price',
+      'brief',
+      'plan',
       'links',
       'faq',
       'changelog',
@@ -850,6 +883,7 @@ export const SECTIONS = [
       'guess',
       'streak',
       'style-vote',
+      'referral',
       'random',
       'my-stats',
       'subscribe',
