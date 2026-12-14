@@ -126,7 +126,7 @@ async function serverinfo(interaction, { lang }) {
       { name: t(lang, 'serverinfo.roles'), value: mono(String(guild.roles?.cache?.size ?? 0)), inline: true },
       { name: t(lang, 'serverinfo.boosts'), value: mono(String(guild.premiumSubscriptionCount ?? 0)), inline: true },
       { name: t(lang, 'serverinfo.tier'), value: mono(String(guild.premiumTier ?? 0)), inline: true },
-      { name: t(lang, 'serverinfo.owner'), value: owner ? `<@${owner.id ?? owner.user?.id}>` : `<@${owner.id ?? guild.ownerId}>` },
+      { name: t(lang, 'serverinfo.owner'), value: owner ? `<@${owner.id ?? owner.user?.id}>` : `<@${guild.ownerId}>` },
       {
         name: t(lang, 'serverinfo.created'),
         value: guild.createdTimestamp ? `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>` : t(lang, 'common.unknown'),

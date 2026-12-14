@@ -39,9 +39,9 @@ const SAMPLE = {
       title: 'Bakery Sommer',
       scoreBefore: 62,
       scoreAfter: 91,
-      tookUpgrade: true,
       style: 'Quiet',
       when: '2026-12-09T10:00:00Z',
+      tookUpgrade: true,
     },
   ],
 };
