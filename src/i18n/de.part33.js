@@ -1,5 +1,5 @@
-// German texts, part 33 (v1.31.0): der Seiten-Check mit einem Tipp, die
-// Ticket-Priorität und die Antwortzeit der Status-Karte.
+// German texts, part 33 (v1.31.0): der Seiten-Check mit einem Tipp und die
+// Antwortzeit der Health-Karte.
 export default {
   quick: {
     title: 'Seite prüfen',
@@ -25,27 +25,11 @@ export default {
     fresh: 'Jetzt gelesen. Die Punkte bleiben fünf Minuten.',
     footer: 'Kostenlose Punkte · zehn Prüfungen',
   },
-  priority: {
-    low: 'Niedrig',
-    normal: 'Normal',
-    high: 'Hoch',
-    urgent: 'Dringend',
-    lowHint: 'Keine Eile',
-    normalHint: 'Der übliche Fall',
-    highHint: 'Eine Person ist blockiert',
-    urgentHint: 'Die Seite ist down',
-    label: 'Priorität',
-    set: 'Die Priorität ist jetzt {level}.',
-    staffOnly: 'Nur das Team ändert die Priorität.',
-  },
   health: {
     speed: 'Antwortzeit',
     speedLine: 'p50 {p50} · p95 {p95} · {count} Antworten',
     cache: 'Cache',
     cacheLine: '{hits} Treffer · {misses} Fehlgriffe · {rate}%',
-  },
-  main: {
-    replyTime: 'Antwortzeit',
   },
   support: {
     checkNow: 'Jetzt prüfen',

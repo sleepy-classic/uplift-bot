@@ -1,5 +1,5 @@
-// English texts, part 33 (v1.31.0): the one-tap site check, the ticket
-// priority and the reply time of the status card.
+// English texts, part 33 (v1.31.0): the one-tap site check and the reply time
+// of the health card.
 export default {
   quick: {
     title: 'Check my site',
@@ -25,27 +25,11 @@ export default {
     fresh: 'Read now. The score is kept for five minutes.',
     footer: 'Free score · ten checks',
   },
-  priority: {
-    low: 'Low',
-    normal: 'Normal',
-    high: 'High',
-    urgent: 'Urgent',
-    lowHint: 'No hurry',
-    normalHint: 'The usual case',
-    highHint: 'A person is blocked',
-    urgentHint: 'The site is down',
-    label: 'Priority',
-    set: 'Priority is now {level}.',
-    staffOnly: 'Only the team changes the priority.',
-  },
   health: {
     speed: 'Reply time',
     speedLine: 'p50 {p50} · p95 {p95} · {count} replies',
     cache: 'Cache',
     cacheLine: '{hits} hits · {misses} misses · {rate}%',
-  },
-  main: {
-    replyTime: 'Reply time',
   },
   support: {
     checkNow: 'Check now',
