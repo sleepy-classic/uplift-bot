@@ -39,8 +39,8 @@ const SAMPLE = {
       title: 'Bakery Sommer',
       scoreBefore: 62,
       scoreAfter: 91,
-      style: 'Quiet',
       tookUpgrade: true,
+      style: 'Quiet',
       when: '2026-12-09T10:00:00Z',
     },
   ],
@@ -153,9 +153,9 @@ test('the seven-day chart holds seven days of blocks', () => {
 
   const chart = sevenDayChart(rows);
   assert.equal(chart.split('\n').length, 7);
-  assert.match(chart, /█/);
-  assert.match(chart, /░/);
-  assert.equal(sevenDayChart(rows, { empty: true }).includes('█'), false);
+  assert.match(chart, /◆/);
+  assert.match(chart, /◇/);
+  assert.equal(sevenDayChart(rows, { empty: true }).includes('◆'), false);
   // The chart draws with blocks only, never with a made-up value for a gap.
   assert.equal(chart.split('\n').at(-1).includes('12'), true);
   assert.equal(chart.split('\n')[0].includes('·'), true, 'a day with no answer is a dash');
