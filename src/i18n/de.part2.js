@@ -83,11 +83,11 @@ export default {
     "fieldShops": "Die drei"
   },
   "price": {
-    "title": "Kostenlos ansehen. 29 € für den Code.",
+    "title": "Kostenlos ansehen. Premium 24,99 € im Monat, Max 49,99 €, Code 19 €.",
     "intro": "Eine Seite nach der anderen. Kein Konto, keine Karte.",
     "fieldLook": "Ansehen — 0 €",
     "look": "Der vollständige Check mit jedem Fund. Alle vier Designs und drei Beispiele.",
-    "fieldKeep": "Behalten — 29 €",
+    "fieldKeep": "Premium, Max oder der Code",
     "keep": "Die neue Seite als eine HTML-Datei. Keine Skripte, kein Tracking, kein Lock-in. In der Beta kostenlos.",
     "fieldNote": "Hinweis",
     "note": "Beta-Preis. Noch keine Kasse, der Download bleibt bis zum Start kostenlos.",
@@ -119,7 +119,7 @@ export default {
     "answerTitle": "Frage",
     "fieldAnswer": "Antwort",
     "q1": "Ist es wirklich kostenlos?",
-    "a1": "Der Check und die Beispiele sind kostenlos. Der Code kostet 29 €, in der Beta ist auch der Download kostenlos.",
+    "a1": "Der Check und die Beispiele sind kostenlos. Premium kostet 24,99 € im Monat für 5 Seiten, Max 49,99 € für unbegrenzte Seiten, nur der Code 19 €.",
     "q2": "Brauche ich ein Konto?",
     "a2": "Nein. Öffentliche Adresse einfügen und das Ergebnis lesen. Keine Anmeldung, keine Karte.",
     "q3": "Schreibt Uplift meinen Text um?",
