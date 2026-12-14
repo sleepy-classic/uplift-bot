@@ -1,12 +1,13 @@
 # Uplift bot
 
-A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 81 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold, and a build and an upgrade straight from Discord.
+A Discord bot that builds and runs the Uplift server: it creates the four categories, the channels, roles and pinned posts on first start, scores websites out of 100, keeps the place tidy, answers support questions, and answers with big panels (picture, sections, buttons, two or three pages). 93 slash commands, a changelog the bot writes by itself, a score by direct message, share tools, live numbers from the site, a wall of upgraded sites, English and German, one card design in ink, cream and gold, and a build and an upgrade straight from Discord.
 
 ## What it does
 
 - **First start builds the server.** Four categories, 25 channels (24 rooms and the voice room **Lounge**), Member/Admin roles, and one pinned card per room. It is idempotent: a second start adds nothing and posts nothing twice. The layout is in `LAYOUT` in `src/setup.js`: **Support** (`#start-here`, `#rules`, `#announcements`, `#changelog`, `#support`, `#ask-the-assistant`, `#open-a-ticket`, `#faq`), **Uplift** (`#uplift`, `#wall`, `#stats`, `#demos`, `#styles`), **Community** (`#general`, `#introduce-yourself`, `#design-talk`, `#show-your-site`, `#off-topic`, voice `Lounge`), **Staff** (`#mod-log`, `#applications`, `#reports`, `#bugs`, `#staff-notes`, `#team-chat`). `#bugs` stays open to members.
 - **A changelog the bot writes.** On every start the bot compares `VERSION` with the last version in `DATA_DIR/changelog.json`. A new version posts one card in `#changelog` with the version, the changes from `CHANGELOG.md` (or a generated list of the new commands) and the build date. A restart posts nothing twice. `/changelog` shows the last five entries in a panel.
-- **Every command explains itself.** `/help` shows a group at a time with the same menu. Under each command: one line, an `Example`, and a `Note` where it hides something, like the 24-hour rule in `#show-your-site`. Staff see the permission word; members do not. The words live in the i18n parts 23 to 25, and `test/piece27.test.js` fails on a gap, on English and German drift, or on a count other than 81.
+- **Every command explains itself.** `/help` shows a group at a time with the same menu. Under each command: one line, an `Example`, and a `Note` where it hides something, like the 24-hour rule in `#show-your-site`. Staff see the permission word; members do not. The words live in the i18n parts 23 to 32, and `test/piece27.test.js` fails on a gap, on English and German drift, or on a count other than 93.
+- **Your site, from one brief.** `/brief` asks four short questions, saves the brief and opens a private thread with the brief and the plan picker. `/plan` shows your plan, the sites used this month and what is left. `/referral` shows your code, the partner code `UP-1ED82`, and saves a friend's code once. `/help` lists every command, group by group.
 - **Website audit.** `/score` gives a score out of 100 with a bar and a fix list. `/audit` shows all ten checks, ticked or crossed. `/compare` shows what Uplift would change.
 - **Build and upgrade from Discord.** `/build` takes one of the 11 styles, one line about the business and the language, then builds the site and returns the name, the style, the pages, a preview link and the zip. `/upgrade` takes a link, or sends you to the site for a file, then the strength, asks once because a job is spent, and returns the score before and after, the facts and pictures kept, the result page and the code.
 - **Support assistant.** The "Ask the assistant" button in `#support` opens a private thread and answers there; `/ask` answers one question in private. It answers from `src/knowledge/`: the words of the site pages, read at boot, and the commands here. It runs the ten checks on a pasted link and hands over to a person with "Talk to a human". `/assistant-stats` shows the numbers for staff.
@@ -123,18 +124,17 @@ The anon key reads public functions only. Put a volume on `DATA_DIR` to keep war
 
 The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice.
 
-## Changes go through patches
+## Changes
 
-Every change lands on `main` as numbered parts in `patches/`:
+One branch, one pull request, one push. There are no patch files and no patch workflow.
 
-1. One part per file group, `patches/47.patch`, `48.patch` and so on, under 6000 bytes, split at a file boundary, in order, one context line per hunk.
-2. Every part is checked with `git apply --check` against a clean tree before the push, and against a fresh clone after it.
-3. `.github/workflows/apply-patch.yml` runs on a push that touches `patches/[0-9]*.patch`: it applies every numbered patch that still fits, runs `npm ci`, `npm test` and `npm run dry`, then commits as `Apply the patches in patches/ (v<version>)`.
-4. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`; `CHANGELOG.md` gets one section, and the changelog card reads it.
+1. Edit the files in `src/` and their tests in `test/`.
+2. Run `npm test` and `npm run dry`.
+3. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`; `CHANGELOG.md` gets one section, and the changelog card reads it.
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), unicode marks instead of emoji (◆ ▸ ─ ╱ █ ░ ✓ ✕), a monospace bar for every number, and the footer `Uplift · v1.24.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), plain text marks instead of emoji (◆ ▸ — ╱ ✓ ○), a bar of filled and hollow diamonds for every number, and the footer `Uplift · v1.30.0`. Content cards are gold, a pass is green, an error is red.
 
 The look is gold on ink glass, and `src/ui/theme.js` holds it: the ink ground, the gold accent, the soft gold rule and the footer. A list or a choice panel is one container block with a gold accent, a header, its rows, a select menu and buttons. When a client cannot send a container, `src/ui/panel.js` sends the same page as a clean embed with the same colours, so a panel never fails to send.
 

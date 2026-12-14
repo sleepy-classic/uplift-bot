@@ -4,6 +4,17 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.30.0 — 2026-12-14
+
+- One card builder, one look. No emoji, no box characters, no plain text reply: every message the bot sends is one gold embed card with a short title, short lines and the footer.
+- New /brief: a short form, a saved brief and a private thread with the plan picker.
+- New /plan: your plan, the sites used this month, what is left and all four plans.
+- New /referral: your code, the partner code UP-1ED82, and one saved code per member.
+- /help is back: the command list, group by group, in one private card.
+- Prices follow the offer: free, Premium 24.99 EUR a month for 5 sites, Max 49.99 EUR a month for unlimited sites, code alone 19 EUR.
+- The patch pipeline is gone. One branch, one push, no patch files.
+- Four new commands, so the count is 93.
+
 ## 1.28.0 — 2026-12-11
 
 - In a ticket room every staff reply gets three buttons: save as an answer, save as FAQ, never mind.
