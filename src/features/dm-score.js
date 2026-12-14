@@ -6,6 +6,7 @@ import { t } from '../i18n.js';
 import { scoreSite } from '../score.js';
 import { linkButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+import { errorCard } from '../ui/embeds.js';
 import { meter } from '../ui/theme.js';
 import { logError } from '../logger.js';
 
@@ -85,7 +86,7 @@ export async function handleDirectMessage(
 
   const link = linkIn(message.content);
   if (!link) {
-    await answer({ content: t(lang, 'dm.notLink'), allowedMentions: { parse: [] } });
+    await answer({ embeds: [errorCard(lang, t(lang, 'dm.notLink'))], allowedMentions: { parse: [] } });
     return { handled: true, ok: false, reason: 'notLink' };
   }
 
@@ -101,13 +102,13 @@ export async function handleDirectMessage(
 
   if (!gate.ok) {
     const minutes = Math.max(1, Math.ceil(Number(gate.retryAfterMs ?? DM_WINDOW_MS) / 60_000));
-    await answer({ content: t(lang, 'dm.slow', { minutes }), allowedMentions: { parse: [] } });
+    await answer({ embeds: [errorCard(lang, t(lang, 'dm.slow', { minutes }))], allowedMentions: { parse: [] } });
     return { handled: true, ok: false, reason: 'limit' };
   }
 
   const result = await scoreSite(link, fetchImpl ? { fetchImpl } : {});
   if (result?.error) {
-    await answer({ content: t(lang, 'dm.fail'), allowedMentions: { parse: [] } });
+    await answer({ embeds: [errorCard(lang, t(lang, 'dm.fail'))], allowedMentions: { parse: [] } });
     return { handled: true, ok: false, reason: 'fetch' };
   }
 

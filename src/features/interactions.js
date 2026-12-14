@@ -5,7 +5,7 @@ import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { t } from '../i18n.js';
 import { findRole, findInCache } from '../setup.js';
 import { logError } from '../logger.js';
-import { errorCard, okCard } from '../ui/embeds.js';
+import { card, errorCard, okCard } from '../ui/embeds.js';
 // v1.16.0: the four ping buttons of /roles.
 import { TOGGLE_PREFIX, toggleRoleButton } from '../commands/roles.js';
 import { MessageFlags } from 'discord.js';
@@ -58,7 +58,13 @@ async function openHelp(interaction, lang) {
       if (thread.members?.add) await thread.members.add(member.id).catch(() => {});
       await thread
         .send({
-          content: t(lang, 'helpButton.threadIntro', { user: `<@${member.id}>` }),
+          embeds: [
+            card({
+              lang,
+              title: t(lang, 'helpButton.button'),
+              intro: t(lang, 'helpButton.threadIntro', { user: `<@${member.id}>` }),
+            }),
+          ],
           allowedMentions: { users: [member.id] },
         })
         .catch(() => {});
@@ -112,7 +118,13 @@ async function openHelp(interaction, lang) {
     });
     await helpChannel
       .send({
-        content: t(lang, 'helpButton.threadIntro', { user: `<@${member.id}>` }),
+        embeds: [
+          card({
+            lang,
+            title: t(lang, 'helpButton.button'),
+            intro: t(lang, 'helpButton.threadIntro', { user: `<@${member.id}>` }),
+          }),
+        ],
         allowedMentions: { users: [member.id] },
       })
       .catch(() => {});
@@ -178,7 +190,13 @@ export async function handleReaction(reaction, user, added, { store }) {
     if (channel?.send) {
       const notice = await channel
         .send({
-          content: `<@${user.id}> ${t(lang, added ? 'pingRole.added' : 'pingRole.removed')}`,
+          embeds: [
+            card({
+              lang,
+              title: t(lang, 'pingRole.title'),
+              intro: `<@${user.id}> ${t(lang, added ? 'pingRole.added' : 'pingRole.removed')}`,
+            }),
+          ],
           allowedMentions: { users: [user.id] },
         })
         .catch(() => null);
