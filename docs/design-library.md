@@ -39,7 +39,7 @@ file at boot, so an answer about design comes from here and not from memory.
 - The check: one field, one button, a score out of 100.
 - The examples: three demo shops, before and after.
 - The designs: the eleven styles, one card each.
-- The price: free to look, 29 EUR to keep the code.
+- The plans: free to look, Premium 24.99 EUR a month for 5 sites, Max 49.99 EUR a month for unlimited sites, the code alone 19 EUR.
 
 ## The tone
 

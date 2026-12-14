@@ -14,10 +14,10 @@ export default {
     rankList: 'Die Liste',
     rankNote: 'Dein eigener Platz trägt das Zeichen ▸.',
     priceField: 'Preis',
-    pricePaid: '29 €',
+    pricePaid: '24,99 €',
     priceFree: '0 €',
     promise: 'Das Gratis-Versprechen',
-    freePromise: 'Kostenlos ansehen: der ganze Check, alle vier Designs und die drei Demos. 29 € zahlst du erst, wenn du den Code behältst.',
+    freePromise: 'Kostenlos ansehen: der ganze Check, die Designs und die Demos. Premium kostet 24,99 € im Monat für 5 Seiten, Max 49,99 € im Monat für unbegrenzte Seiten, und nur der Code kostet 19 €.',
   },
   release: {
     items: {

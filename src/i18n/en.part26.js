@@ -14,10 +14,10 @@ export default {
     rankList: 'The list',
     rankNote: 'Your own place carries the ▸ mark.',
     priceField: 'Price',
-    pricePaid: '29 €',
+    pricePaid: '24.99 €',
     priceFree: '0 €',
     promise: 'The free promise',
-    freePromise: 'Free to look: the whole check, all four designs and the three demos. You pay 29 € only when you keep the code.',
+    freePromise: 'Free to look: the whole check, the designs and the demos. Premium is 24.99 € a month for 5 sites, Max 49.99 € a month for unlimited sites, and the code alone is 19 €.',
   },
   release: {
     items: {
