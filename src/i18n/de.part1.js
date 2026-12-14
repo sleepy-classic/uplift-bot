@@ -198,7 +198,7 @@ export default {
     "intro": "Bessere Seiten für kleine Läden.",
     "description": "Wir machen Websites schöner und besser.\n\nSchick deinen Link mit `/score` und du bekommst eine Note von 100. Danach bauen wir die neue Version für dich.",
     "fieldOffer": "Was du bekommst",
-    "offer": "Einen vollständigen Check, vier Designs, drei Beispiele. Kostenlos ansehen, 29 € für den Code.",
+    "offer": "Einen vollständigen Check, vier Designs, drei Beispiele. Kostenlos ansehen. Premium 24,99 € im Monat, Max 49,99 €, nur der Code 19 €.",
     "button": "Zur Website"
   },
   "invite": {
