@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { t } from './i18n.js';
 import { logError, logWarn } from './logger.js';
+import { card as sectionCard } from './ui/embeds.js';
 import { ensureAssets } from './ui/assets.js';
 import { ensureHeader } from './ui/header.js';
 import { postFile } from './features/post-sync.js';
@@ -18,11 +19,10 @@ import {
   BANNER_PATH,
   ICON_PATH,
   buildPost,
+  sectionHeader,
   ANNOUNCEMENT_TEXT,
   WELCOME_TEXT,
 } from './ui/posts.js';
-// v1.29.0: the alias keeps the name `card` free for a posted message below.
-import { card as buildCard } from './ui/card.js';
 
 export { WELCOME_TEXT, ANNOUNCEMENT_TEXT };
 
@@ -420,14 +420,18 @@ export async function setupGuild(guild, options = {}) {
         key: def.postKey,
         channel: def.name,
         id: card.id,
-        image: Boolean(payload.files?.length),
+        image: Boolean(payload.embeds?.[0]?.image),
         components: (payload.components ?? []).length,
       });
     }
 
     if (def.section) {
-      // v1.29.0: the small section header is a card too, not plain text.
-      const header = buildCard({ text: `**${t(lang, `posts.section.${def.section}`)}**` });
+      // v1.30.0: the section header is one short card, never plain text.
+      const header = {
+        embeds: [sectionCard({ lang, title: t(lang, `posts.section.${def.section}`) })],
+        components: [],
+        files: [],
+      };
       await safe(`header in #${def.name}`, () =>
         postFile(channel, guild.id, `${def.postKey}.header`, header, {
           summary,
