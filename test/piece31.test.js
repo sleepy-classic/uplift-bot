@@ -66,11 +66,11 @@ test('a question inside the file is answered with the words of that page', () =>
   const price = groundedAnswer('en', 'What does it cost?');
   assert.equal(price.ok, true);
   assert.equal(price.entry.id, 'price');
-  assert.match(price.text, /29 €/);
+  assert.match(price.text, /24\.99 €/);
 
   const german = groundedAnswer('de', 'Was kostet das?');
   assert.equal(german.ok, true);
-  assert.match(german.text, /29 €/);
+  assert.match(german.text, /24,99 €/);
   assert.match(german.text, /Nächster Schritt/);
 
   const styles = groundedAnswer('en', 'Which styles do you have?');
@@ -90,7 +90,7 @@ test('a question inside the file is answered with the words of that page', () =>
 test('the model sees only the matched pages, never the whole file', () => {
   const matches = searchKnowledge('What is the price?');
   const block = knowledgeFor(matches, 'en');
-  assert.match(block, /29 €/);
+  assert.match(block, /24\.99 €/);
   assert.doesNotMatch(block, /Baeckerei Sommer/);
   assert.equal(knowledgeFor([], 'en'), '');
 });
@@ -100,7 +100,7 @@ test('/answer quotes the closest pages, with no model at all', async () => {
   await handlers.answer(interaction, { lang: 'en' });
   const sent = interaction.sent[0];
   const json = JSON.stringify(sent.embeds[0]?.toJSON ? sent.embeds[0].toJSON() : sent.embeds[0]);
-  assert.match(json, /29 €/);
+  assert.match(json, /24\.99 €/);
   assert.match(json, /wall/i);
   assert.equal(sent.components, undefined, 'a found page needs no button');
   assert.match(json, /no AI/i);
@@ -108,7 +108,7 @@ test('/answer quotes the closest pages, with no model at all', async () => {
   const german = fakeInteraction('Preis');
   await handlers.answer(german, { lang: 'de' });
   const text = JSON.stringify(german.sent[0].embeds[0]?.toJSON ? german.sent[0].embeds[0].toJSON() : german.sent[0].embeds[0]);
-  assert.match(text, /29 €/);
+  assert.match(text, /24,99 €/);
   assert.match(text, /ohne KI/i);
 });
 
