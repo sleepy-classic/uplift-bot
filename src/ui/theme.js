@@ -6,7 +6,10 @@
 
 import { t } from '../i18n.js';
 
-export const VERSION = '1.31.0';
+import { VERSION as VERSION_FROM_PACKAGE } from '../version.js';
+
+// v1.32.0: the version comes from package.json, through src/version.js.
+export const VERSION = VERSION_FROM_PACKAGE;
 export const FOOTER = `Uplift · v${VERSION}`;
 
 export const C = {
@@ -28,7 +31,7 @@ export const TONE = {
   quiet: C.warm,
 };
 
-// v1.30.0: text marks only. No box characters, no block bars, no emoji.
+// v1.31.0: text marks only. No box characters, no block bars, no emoji.
 export const S = {
   mark: '◆',
   arrow: '▸',
