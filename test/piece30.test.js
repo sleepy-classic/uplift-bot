@@ -18,7 +18,7 @@ test('the wall and the leaderboard: a ranked list with the bar and the own place
   const cardJson = rankCard('en', { title: 'The wall', intro: 'Top ten.', rows: rows.slice(0, 10), mine: 'member3' }).toJSON();
   const list = cardJson.fields[0].value.split('\n');
   assert.equal(list.length, 10, 'the card shows the top ten');
-  for (const line of list) assert.match(line, /[█░]{8}/, 'every place carries the bar');
+  for (const line of list) assert.match(line, /[◆◇]{8}/, 'every place carries the bar');
   assert.match(list[3], /^▸ /, 'the own place is marked');
   assert.match(list[3], /\*\*member3\*\*/);
 
@@ -31,12 +31,12 @@ test('the wall and the leaderboard: a ranked list with the bar and the own place
   });
   const first = board.pages[0].sections[0].value.split('\n');
   assert.equal(first.length, 10, 'the leaderboard puts ten on a page');
-  for (const line of first) assert.match(line, /[█░]{8}/, 'every place carries the bar');
+  for (const line of first) assert.match(line, /[◆◇]{8}/, 'every place carries the bar');
   assert.match(first[3], /^▸ /, 'the own place is marked');
 });
 
 test('the price card and the free page: one big price line, the promise, two buttons', () => {
-  for (const [free, price] of [[false, '29 €'], [true, '0 €']]) {
+  for (const [free, price] of [[false, '24.99 €'], [true, '0 €']]) {
     const json = priceCard('en', { free }).toJSON();
     const line = json.fields.find((field) => field.name.includes(t('en', 'card.priceField')));
     assert.ok(line.value.startsWith(`**${price}**`), `${price}: no big price line`);
