@@ -2,6 +2,7 @@
 // Seven days with no message: one calm line. Seven more days: the room closes
 // with "Closed itself after 14 days quiet." No message is ever sent twice.
 import { t } from '../i18n.js';
+import { card } from '../ui/embeds.js';
 import { logError } from '../logger.js';
 import { isTicketChannel } from './tickets.js';
 import { CLOSE_REASONS } from './ticket-log.js';
@@ -35,7 +36,10 @@ export function careAction(room, now = Date.now()) {
 // Locks the room for everyone and deletes it after the usual short wait.
 async function closeQuietly(channel, { guild, lang, store, now }) {
   await channel
-    .send({ content: t(lang, 'ticketCare.closedSelf'), allowedMentions: { parse: [] } })
+    .send({
+      embeds: [card({ lang, title: t(lang, 'ticket.title'), intro: t(lang, 'ticketCare.closedSelf') })],
+      allowedMentions: { parse: [] },
+    })
     .catch((error) => logError('ticket care line', error));
   await channel.permissionOverwrites
     ?.edit?.(guild?.roles?.everyone?.id, { SendMessages: false }, { reason: 'Ticket care' })
@@ -64,7 +68,10 @@ export async function carePass({ guild, store, now = Date.now(), lang = 'en' } =
     const action = careAction(room, now);
     if (action === 'nudge') {
       try {
-        await channel.send({ content: t(lang, 'ticketCare.stillOpen'), allowedMentions: { parse: [] } });
+        await channel.send({
+          embeds: [card({ lang, title: t(lang, 'ticket.title'), intro: t(lang, 'ticketCare.stillOpen') })],
+          allowedMentions: { parse: [] },
+        });
       } catch (error) {
         logError('ticket care nudge', error);
         continue;

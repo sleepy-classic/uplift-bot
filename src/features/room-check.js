@@ -9,6 +9,8 @@ import { t } from '../i18n.js';
 import { scoreSite } from '../score.js';
 import { firstUrl } from './assistant.js';
 import { buildPanelPayload } from '../ui/panel.js';
+import { card } from '../ui/embeds.js';
+import { S } from '../ui/theme.js';
 import { isStaff } from '../guards.js';
 import { logError } from '../logger.js';
 import { hostOf, roomAgainSpec, roomFailSpec, roomScoreSpec } from './room-cards.js';
@@ -89,7 +91,20 @@ async function ensureThread(message, url, lang = 'en') {
       reason: `Site check for ${message.author?.id ?? 'a member'}`,
     });
     if (thread?.members?.add && message.author?.id) await thread.members.add(message.author.id).catch(() => {});
-    await message.reply?.({ content: `<#${thread.id}> ${t(lang, 'room.opened')}` }).catch(() => {});
+    // v1.30.0: the one gold card under the message, never a plain line.
+    await message
+      .reply?.({
+        embeds: [
+          card({
+            lang,
+            title: t(lang, 'room.title'),
+            intro: t(lang, 'room.opened'),
+            fields: [{ name: t(lang, 'room.thread'), value: `${S.arrow} <#${thread.id}>` }],
+          }),
+        ],
+        allowedMentions: { parse: [] },
+      })
+      .catch(() => {});
     return thread;
   } catch (error) {
     logError('room thread', error);

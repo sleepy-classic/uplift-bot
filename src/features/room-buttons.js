@@ -7,7 +7,7 @@
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { scoreSite } from '../score.js';
-import { verdict } from '../ui/embeds.js';
+import { card, verdict } from '../ui/embeds.js';
 import { S, meter, mono } from '../ui/theme.js';
 import { buildPanelPayload, page, section } from '../ui/panel.js';
 import { isStaff } from '../guards.js';
@@ -40,15 +40,16 @@ export function mayRemove({ interaction, ownerId = '' } = {}) {
   return isStaff(interaction?.member);
 }
 
-function line(interaction, text) {
-  const payload = { content: text, flags: MessageFlags.Ephemeral };
+// v1.30.0: one card, never a plain line.
+function line(interaction, text, lang = 'en') {
+  const payload = { embeds: [card({ lang, title: t(lang, 'common.note'), fields: [{ name: t(lang, 'common.detail'), value: String(text) }] })], flags: MessageFlags.Ephemeral };
   if (interaction.replied || interaction.deferred) return interaction.followUp(payload);
   return interaction.reply(payload);
 }
 
 export async function handleRemove(interaction, { lang = 'en' } = {}) {
   const ownerId = String(interaction.customId ?? '').split(':')[2] ?? '';
-  if (!mayRemove({ interaction, ownerId })) return line(interaction, t(lang, 'room.onlyOwner'));
+  if (!mayRemove({ interaction, ownerId })) return line(interaction, t(lang, 'room.onlyOwner'), lang);
   const thread = interaction.channel;
   if (thread?.delete) await thread.delete().catch(() => {});
   return { ok: true, removed: true };

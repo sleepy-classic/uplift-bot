@@ -5,6 +5,7 @@ import { PermissionFlagsBits } from 'discord.js';
 import { t } from '../i18n.js';
 import { isStaff } from '../guards.js';
 import { logAction, COLORS } from './log.js';
+import { card } from '../ui/embeds.js';
 import { logError } from '../logger.js';
 
 const INVITE_PATTERN = /(?:https?:\/\/)?(?:www\.)?(?:discord\.(?:gg|me)|discord(?:app)?\.com\/invite)\/[\w-]{2,}/i;
@@ -35,7 +36,7 @@ export function createAutomod({ store }) {
     if (!deleted) {
       logError('automod invite delete', new Error('cannot delete message (missing Manage Messages?)'));
     }
-    await notify(message, t(lang, 'automod.inviteDeleted', { user: member.toString() }));
+    await notify(message, t(lang, 'automod.inviteDeleted', { user: member.toString() }), lang);
     await logAction(
       message.guild,
       {
@@ -108,9 +109,13 @@ export function createAutomod({ store }) {
     );
   }
 
-  async function notify(message, text) {
+  async function notify(message, text, lang = 'en') {
     try {
-      const sent = await message.channel.send({ content: text, allowedMentions: { parse: [] } });
+      // v1.30.0: the notice is one card, never a plain line.
+      const sent = await message.channel.send({
+        embeds: [card({ lang, title: t(lang, 'automod.title'), fields: [{ name: t(lang, 'common.note'), value: text }] })],
+        allowedMentions: { parse: [] },
+      });
       setTimeout(() => sent.delete().catch(() => {}), 8000).unref?.();
     } catch (error) {
       logError('automod notice', error);

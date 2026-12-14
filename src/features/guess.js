@@ -5,6 +5,7 @@ import { ButtonStyle, MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { S, bar, mono } from '../ui/theme.js';
 import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+import { card } from '../ui/embeds.js';
 
 export const GUESS_ROUNDS = 3;
 export const GUESS_MODAL = 'guess:number';
@@ -183,10 +184,10 @@ export function guessModal(lang, channelId) {
   };
 }
 
+// v1.30.0: the notice is one card.
 export function guessNotice(lang, text) {
   return {
-    embeds: [],
-    content: text,
+    embeds: [card({ lang, title: t(lang, 'guess.title'), fields: [{ name: t(lang, 'common.note'), value: String(text) }] })],
     flags: E,
   };
 }

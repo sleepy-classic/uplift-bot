@@ -9,6 +9,7 @@ import { t } from '../i18n.js';
 import { S } from '../ui/theme.js';
 import { quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, section } from '../ui/panel.js';
+import { card } from '../ui/embeds.js';
 import { VOTE_NO, VOTE_YES, recordVote, VOTE_HUMAN } from './vote-store.js';
 
 export { META_KEY, recordAnswer, recordVote, voteStats, weekKey } from './vote-store.js';
@@ -121,5 +122,9 @@ export async function handleVote(interaction, { store = null, lang = 'en', openH
     rememberAnswer(answerId, next);
     return interaction.update(buildPanelPayload(next, 0, null));
   }
-  return interaction.reply({ content: thanksLine(lang, result), flags: MessageFlags.Ephemeral });
+  // v1.30.0: one card, never a plain line.
+  return interaction.reply({
+    embeds: [card({ lang, title: t(lang, 'rate.title'), fields: [{ name: t(lang, 'common.note'), value: thanksLine(lang, result) }] })],
+    flags: MessageFlags.Ephemeral,
+  });
 }
