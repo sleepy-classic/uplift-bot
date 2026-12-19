@@ -14,6 +14,7 @@ import { dangerButton, row } from '../ui/components.js';
 import { S, mono } from '../ui/theme.js';
 import { page, replyPanel } from '../ui/panel.js';
 import { pictureFile } from './ask-picture.js';
+import { deferFirst, replyAfter } from './network-reply.js';
 // v1.28.0: the four short close reasons.
 import { CLOSE_REASONS } from './ticket-log.js';
 // Piece 41: the rating card after a close.
@@ -53,6 +54,7 @@ export async function openTicket(interaction, { lang, store = null, transcript =
     });
   }
 
+  await deferFirst(interaction, { ephemeral: true });
   try {
     const staff = findInCache(guild.channels?.cache, 'Staff');
     const adminRole = findRole(guild, 'Admin');
@@ -138,13 +140,13 @@ export async function openTicket(interaction, { lang, store = null, transcript =
       lang,
     );
 
-    return interaction.reply({
+    return replyAfter(interaction, {
       embeds: [okCard(lang, t(lang, 'ticket.title'), t(lang, 'ticket.created', { channel: `<#${channel.id}>` }))],
       flags: E,
     });
   } catch (error) {
     logError('ticket open', error);
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'ticket.failed'))], flags: E });
+    return replyAfter(interaction, { embeds: [errorCard(lang, t(lang, 'ticket.failed'))], flags: E });
   }
 }
 
@@ -309,6 +311,7 @@ export async function finishClose(interaction, { lang, store, reason = '', key =
 
   const room = store?.ticketRoom?.(guild.id, channel.id) ?? null;
   const openerId = room?.userId ?? null;
+  await deferFirst(interaction, { ephemeral: true });
   const { text, count } = await buildTranscript(channel);
   const name = `${channel.name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
   saveTranscript(name, text);
