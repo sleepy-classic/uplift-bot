@@ -214,7 +214,7 @@ export async function handleReaction(reaction, user, added, { store }) {
   }
 }
 
-async function fetchRole*guild, name) {
+async function fetchRole(guild, name) {
   try {
     const roles = await guild.roles.fetch();
     return findInCache(roles, name);
