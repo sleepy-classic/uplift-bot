@@ -39,6 +39,7 @@ import {
 import { config } from '../config.js';
 import { accountUrl, linkWithCode, showMyBuilds, showMySites, unlinkFlow } from './link.js';
 import { uplink } from './upl-api.js';
+import { deferFirst, nextStep } from './network-reply.js';
 // v1.15.0: the two public site functions, and the strength the site offers.
 import { STRENGTHS, publicUrl, siteApi, urlInText } from './site-build.js';
 
@@ -251,6 +252,7 @@ export async function startUnlink(interaction, { lang, store }) {
 
 // /my-sites and /my-builds: a pick when there are more than five.
 export async function startList(interaction, { lang, store, api = uplink, name }) {
+  await deferFirst(interaction, { ephemeral: true });
   const view = await api.me(interaction.user.id, {});
   const word = name === 'my-sites' ? 'mySites' : 'myBuilds';
   if (!view.ok) {
@@ -356,7 +358,7 @@ function failedSpec(lang, title, line, retryId, retryLabel) {
     image: 'support',
     picture: 'small',
     ephemeral: true,
-    pages: [page({ title, intro: line, sections: [] })],
+    pages: [page({ title, intro: `${line} ${nextStep(lang)}`, sections: [] })],
     buttons: [buttonRow(actionButton(retryId, retryLabel, ButtonStyle.Primary), cancelButton(lang))],
   };
 }
@@ -459,6 +461,7 @@ export async function runBuild(interaction, { lang, site = siteApi } = {}) {
     return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
   }
   setState(interaction, { ...state, flow: 'build', step: 4, answers });
+  await deferFirst(interaction, { ephemeral: true });
 
   // The building panel goes first, so the button is never a dead end.
   const wait = workingSpec(lang, t(lang, 'build.buildingTitle'), t(lang, 'build.buildingIntro'));
@@ -617,6 +620,7 @@ export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
     return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
   }
   setState(interaction, { ...state, flow: 'upgrade', step: 5, answers });
+  await deferFirst(interaction, { ephemeral: true });
 
   const wait = workingSpec(lang, t(lang, 'build.buildingTitle'), t(lang, 'build.buildingIntro'));
   if (interaction.deferred || interaction.replied) await interaction.editReply(buildPanelPayload(wait, 0, null));
