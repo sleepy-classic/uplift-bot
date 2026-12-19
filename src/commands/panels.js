@@ -176,7 +176,7 @@ async function compare(interaction, { lang }) {
   });
 }
 
-// ---------------------------------------------------------------- uplift pages
+// ------------------------------------------------------------------ uplift pages
 
 export function themeSpec(lang, design) {
   const chosen = design ?? DESIGNS[0];
