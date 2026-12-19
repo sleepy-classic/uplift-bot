@@ -121,7 +121,10 @@ function gallery(items) {
 
 // The pictures one page uses, badge chips first in the order they are drawn.
 function galleryPictures(keys = []) {
-  return keys.map(picture).filter(Boolean);
+  // v1.32.0: an item is a local art key or a direct https link.
+  return keys
+    .map((key) => (/^https:\/\//i.test(String(key ?? '')) ? { ref: String(key) } : picture(key)))
+    .filter(Boolean);
 }
 
 // Builds the payload of one page. `pageId` makes the arrows work.
