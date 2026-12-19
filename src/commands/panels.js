@@ -15,6 +15,7 @@ import { fixText, verdict } from '../ui/embeds.js';
 import { DESIGNS, PALETTE, S, VERSION, bar, formatDuration, formatNumber, hex, meter, mono, title as titleMark } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { actionButton } from '../ui/panel.js';
+import { deferFirst } from '../features/network-reply.js';
 import { page, replyPanel, section, selectMenu, buttonRow } from '../ui/panel.js';
 
 const E = MessageFlags.Ephemeral;
@@ -175,7 +176,7 @@ async function compare(interaction, { lang }) {
   });
 }
 
-// ------------------------------------------------------------------ uplift pages
+// ---------------------------------------------------------------- uplift pages
 
 export function themeSpec(lang, design) {
   const chosen = design ?? DESIGNS[0];
@@ -391,6 +392,7 @@ async function invite(interaction, { lang }) {
 }
 
 async function serverinfo(interaction, { lang }) {
+  await deferFirst(interaction);
   const guild = interaction.guild;
   const owner = await guild.fetchOwner?.().catch(() => null);
   const bots = guild.members?.cache?.filter?.((member) => member.user?.bot).size ?? 0;
@@ -431,6 +433,7 @@ async function serverinfo(interaction, { lang }) {
 }
 
 async function userinfo(interaction, { lang, store }) {
+  await deferFirst(interaction);
   const staff = isStaff(interaction.member);
   const user = interaction.options.getUser('user') ?? interaction.user;
   const member =
@@ -539,6 +542,7 @@ async function status(interaction, { lang, client, stats: counter, store }) {
 }
 
 async function setupCheck(interaction, { lang, store }) {
+  await deferFirst(interaction, { ephemeral: true });
   const report = await checkSetup(interaction.guild, { store, lang });
   const rows = (entries) =>
     entries
