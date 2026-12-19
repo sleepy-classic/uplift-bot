@@ -9,13 +9,14 @@ import { logError } from '../logger.js';
 import { askConfirm } from '../ui/components.js';
 import { card, errorCard, okCard } from '../ui/embeds.js';
 import { S, bar, mono } from '../ui/theme.js';
+import { deferFirst, replyAfter } from '../features/network-reply.js';
 
 const E = MessageFlags.Ephemeral;
 const WARN_LIMIT = 3;
 const WARN_TIMEOUT_MS = 10 * 60 * 1000;
 
 async function deny(interaction, lang, message) {
-  await interaction.reply({ embeds: [errorCard(lang, message)], flags: E });
+  await replyAfter(interaction, { embeds: [errorCard(lang, message)], flags: E });
   return null;
 }
 
@@ -27,6 +28,7 @@ async function prepare(interaction, { lang, flag, botFlag }) {
   const botDenied = botPermissionError(interaction.guild, botFlag ?? flag, lang);
   if (botDenied) return deny(interaction, lang, botDenied);
 
+  await deferFirst(interaction, { ephemeral: true });
   const user = interaction.options.getUser('member', true);
   const member = await interaction.guild.members.fetch(user.id).catch(() => null);
   const problem = targetError(interaction.guild, interaction.member, member, lang);
@@ -207,7 +209,7 @@ async function warn(interaction, { lang, store }) {
       ...(extraLine ? [{ name: t(lang, 'common.note'), value: extraLine }] : []),
     ],
   });
-  return interaction.reply({ embeds: [embed], flags: E });
+  return respond(interaction, embed);
 }
 
 async function clear(interaction, { lang }) {
@@ -219,6 +221,7 @@ async function clear(interaction, { lang }) {
   const count = interaction.options.getInteger('count', true);
   if (count < 1 || count > 100) return deny(interaction, lang, t(lang, 'mod.countRange'));
 
+  await deferFirst(interaction, { ephemeral: true });
   const confirmed = await askConfirm(interaction, {
     lang,
     title: t(lang, 'mod.clearConfirmTitle', { count }),
@@ -272,6 +275,7 @@ async function slowmode(interaction, { lang }) {
   const seconds = interaction.options.getInteger('seconds', true);
   if (seconds < 0 || seconds > 21600) return deny(interaction, lang, t(lang, 'mod.secondsRange'));
 
+  await deferFirst(interaction, { ephemeral: true });
   try {
     await interaction.channel.setRateLimitPerUser(seconds, `Slowmode by ${interaction.user.tag}`);
   } catch (error) {
@@ -293,7 +297,7 @@ async function slowmode(interaction, { lang }) {
     lang,
   );
 
-  return interaction.reply({
+  return replyAfter(interaction, {
     embeds: [
       card({
         lang,
@@ -313,6 +317,7 @@ async function setChannelLocked(interaction, lang, locked) {
   const botDenied = botPermissionError(interaction.guild, 'ManageChannels', lang);
   if (botDenied) return deny(interaction, lang, botDenied);
 
+  await deferFirst(interaction, { ephemeral: true });
   if (locked) {
     const confirmed = await askConfirm(interaction, {
       lang,
