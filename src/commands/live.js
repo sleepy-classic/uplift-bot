@@ -38,6 +38,7 @@ import {
 import { linkButton, selectRow, siteRows } from '../ui/components.js';
 import { rankCard } from '../ui/embeds.js';
 import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+import { deferFirst, nextStep, replyAfter } from '../features/network-reply.js';
 
 const E = MessageFlags.Ephemeral;
 const SITE = config.siteUrl;
@@ -78,11 +79,13 @@ export async function wallSites(live, store, guildId) {
 // ------------------------------------------------------------------- live stats
 
 async function stats(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const view = await readStats(live, store, interaction.guildId);
   return replyPanel(interaction, statsPanelSpec(lang, view, { siteUrl: SITE, store, guildId: interaction.guildId }));
 }
 
 async function visits(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const view = await readStats(live, store, interaction.guildId);
   return replyPanel(interaction, visitsSpec(lang, view));
 }
@@ -107,6 +110,7 @@ function wallLines(lang, sites) {
 }
 
 async function wall(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const sites = await wallSites(live, store, interaction.guildId);
   const view = interaction.options.getSubcommand(false) ?? 'show';
 
@@ -203,15 +207,17 @@ async function subscribe(interaction, { lang, store }) {
 async function digest(interaction, { lang, store, live }) {
   const denied = staffOnly(interaction, lang);
   if (denied) return denied;
+  await deferFirst(interaction, { ephemeral: true });
   const view = await readStats(live, store, interaction.guildId);
   const data = view.data;
 
   // v1.21.0: the staff can post the weekly report at once, without waiting for Sunday.
   if (interaction.options?.getBoolean?.('weekly')) {
     const result = await weeklyNow(interaction.guild, { store, lang });
-    const intro = result.ok
+    const rawIntro = result.ok
       ? t(lang, 'weekly.posted', { day: result.day })
       : t(lang, result.reason === 'posted' ? 'weekly.already' : 'weekly.noChannel', { day: result.day ?? '' });
+    const intro = result.ok || result.reason === 'posted' ? rawIntro : `${rawIntro} ${nextStep(lang, 'channel')}`;
     return replyPanel(interaction, {
       lang,
       ephemeral: true,
@@ -225,9 +231,10 @@ async function digest(interaction, { lang, store, live }) {
       lang,
       data: view.status === 'ok' ? data : null,
     });
-    const intro = result.ok
+    const rawIntro = result.ok
       ? t(lang, 'daily.posted', { day: result.day })
       : t(lang, result.reason === 'posted' ? 'daily.already' : 'daily.noChannel', { day: result.day ?? '' });
+    const intro = result.ok || result.reason === 'posted' ? rawIntro : `${rawIntro} ${nextStep(lang, 'channel')}`;
     return replyPanel(interaction, {
       lang,
       ephemeral: true,
@@ -285,6 +292,7 @@ async function digest(interaction, { lang, store, live }) {
 }
 
 async function goal(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const view = await readStats(live, store, interaction.guildId);
   if (view.status !== 'ok') return replyPanel(interaction, notice(lang, t(lang, 'live.warmingIntro'), t(lang, 'goal.title')));
   const total = view.data.checks.total ?? 0;
@@ -312,6 +320,7 @@ async function goal(interaction, { lang, store, live }) {
 async function milestone(interaction, { lang, store, live }) {
   const denied = staffOnly(interaction, lang);
   if (denied) return denied;
+  await deferFirst(interaction, { ephemeral: true });
   const view = await readStats(live, store, interaction.guildId);
   if (view.status !== 'ok') return replyPanel(interaction, { ...notice(lang, t(lang, 'live.warmingIntro'), t(lang, 'milestone.title')), ephemeral: true });
 
@@ -344,6 +353,7 @@ async function milestone(interaction, { lang, store, live }) {
 async function siteOfTheWeek(interaction, { lang, store, live }) {
   const denied = staffOnly(interaction, lang);
   if (denied) return denied;
+  await deferFirst(interaction, { ephemeral: true });
   const sites = await wallSites(live, store, interaction.guildId);
   const asked = (interaction.options.getString('host') ?? '').trim().toLowerCase();
   const site = asked
@@ -389,6 +399,7 @@ function weekLine(lang, site) {
 }
 
 async function hallOfFameCommand(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const sites = await wallSites(live, store, interaction.guildId);
   const best = hallOfFame(sites);
   if (!best) return replyPanel(interaction, { ...notice(lang, t(lang, 'hall.empty'), t(lang, 'hall.title')), image: 'sites' });
@@ -404,13 +415,14 @@ async function hallOfFameCommand(interaction, { lang, store, live }) {
 }
 
 async function guess(interaction, { lang, store, live }) {
+  await deferFirst(interaction);
   const sites = await wallSites(live, store, interaction.guildId);
   if (sites.length < GUESS_ROUNDS) {
     return replyPanel(interaction, { ...notice(lang, t(lang, 'guess.noSites'), t(lang, 'guess.title', { round: 1, rounds: GUESS_ROUNDS })), ephemeral: true });
   }
   const state = startGuess(store, interaction.guildId, interaction.channelId, interaction.user.id, sites);
   if (!state) return replyPanel(interaction, { ...notice(lang, t(lang, 'guess.noSites'), t(lang, 'guess.title', { round: 1, rounds: GUESS_ROUNDS })), ephemeral: true });
-  return interaction.reply(guessPayload(lang, state));
+  return replyAfter(interaction, guessPayload(lang, state));
 }
 
 function startStreakLane(lang, checks) {
