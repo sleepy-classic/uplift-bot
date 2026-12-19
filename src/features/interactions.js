@@ -3,6 +3,7 @@
 
 import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import { t } from '../i18n.js';
+import { deferFirst, replyAfter } from './network-reply.js';
 import { findRole, findInCache } from '../setup.js';
 import { logError } from '../logger.js';
 import { card, errorCard, okCard } from '../ui/embeds.js';
@@ -45,6 +46,7 @@ export async function handleButton(interaction, { store }) {
 }
 
 async function openHelp(interaction, lang) {
+  await deferFirst(interaction, { ephemeral: true });
   const channel = interaction.channel;
   const member = interaction.member;
   const me = interaction.guild.members.me;
@@ -72,7 +74,7 @@ async function openHelp(interaction, lang) {
           allowedMentions: { users: [member.id] },
         })
         .catch(() => {});
-      await interaction.reply({
+      await replyAfter(interaction, {
         embeds: [okCard(lang, t(lang, 'helpButton.button'), t(lang, 'helpButton.threadCreated', { thread: `<#${thread.id}>` }))],
         flags: E,
       });
@@ -132,20 +134,21 @@ async function openHelp(interaction, lang) {
         allowedMentions: { users: [member.id] },
       })
       .catch(() => {});
-    await interaction.reply({
+    await replyAfter(interaction, {
       embeds: [okCard(lang, t(lang, 'helpButton.button'), t(lang, 'helpButton.threadCreated', { thread: `<#${helpChannel.id}>` }))],
       flags: E,
     });
   } catch (error) {
     logError('help channel fallback', error);
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'helpButton.threadFailed'))], flags: E });
+    await replyAfter(interaction, { embeds: [errorCard(lang, t(lang, 'helpButton.threadFailed'))], flags: E });
   }
 }
 
 async function togglePingRole(interaction, { store, lang }) {
+  await deferFirst(interaction, { ephemeral: true });
   const role = findRole(interaction.guild, 'Ping me') ?? (await fetchRole(interaction.guild, 'Ping me'));
   if (!role) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'pingRole.missingRole'))], flags: E });
+    await replyAfter(interaction, { embeds: [errorCard(lang, t(lang, 'pingRole.missingRole'))], flags: E });
     return;
   }
 
@@ -156,14 +159,14 @@ async function togglePingRole(interaction, { store, lang }) {
     else await member.roles.add(role, 'Ping me role on');
   } catch (error) {
     logError('ping role toggle', error);
-    await interaction.reply({
+    await replyAfter(interaction, {
       embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Manage Roles' }))],
       flags: E,
     });
     return;
   }
   store.save?.();
-  await interaction.reply({
+  await replyAfter(interaction, {
     embeds: [okCard(lang, t(lang, 'pingRole.title'), t(lang, hasRole ? 'pingRole.removed' : 'pingRole.added'))],
     flags: E,
   });
@@ -211,7 +214,7 @@ export async function handleReaction(reaction, user, added, { store }) {
   }
 }
 
-async function fetchRole(guild, name) {
+async function fetchRole*guild, name) {
   try {
     const roles = await guild.roles.fetch();
     return findInCache(roles, name);
