@@ -20,6 +20,18 @@ export default {
     tooBig: 'Die Seite ist zu groß für die Prüfung (über 3 MB). Nächster Schritt: Prüf die Seitengröße und versuch es mit einer kleineren Seite.',
     notHtml: 'Der Link liefert keine HTML-Seite. Nächster Schritt: Prüf den Link und versuch es noch einmal.',
   },
+  live: {
+    failLine: 'Die Live-Zahlen haben nicht geantwortet. Nächster Schritt: Versuch es in einer Minute noch einmal.',
+  },
+  roadmap: {
+    live: {
+      noCopy: 'Ich kann die Liste gerade nicht lesen. Nächster Schritt: Versuch es in einer Minute noch einmal.',
+      stale: 'Ich konnte die Liste gerade nicht lesen. Das ist die letzte gute Kopie, gelesen vor {when}. Nächster Schritt: Versuch es in einer Minute noch einmal.',
+    },
+  },
+  welcomeVariants: {
+    testFail: 'Ich konnte dir keine DM schicken.',
+  },
   suggest: {
     failed: 'Ich konnte den Vorschlag in diesem Kanal nicht posten.',
   },

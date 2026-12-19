@@ -20,6 +20,18 @@ export default {
     tooBig: 'The page is too big to check (over 3 MB). Next step: check the page size and try a smaller page.',
     notHtml: 'That link did not return an HTML page. Next step: check the link and try again.',
   },
+  live: {
+    failLine: 'The live numbers did not answer. Next step: try again in a minute.',
+  },
+  roadmap: {
+    live: {
+      noCopy: 'I cannot read the list right now. Next step: try again in a minute.',
+      stale: 'I could not read the list just now. This is the last good copy, read {when} ago. Next step: try again in a minute.',
+    },
+  },
+  welcomeVariants: {
+    testFail: 'I could not send a DM to you.',
+  },
   suggest: {
     failed: 'I could not post the suggestion in that channel.',
   },

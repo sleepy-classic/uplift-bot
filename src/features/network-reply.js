@@ -32,6 +32,27 @@ export async function replyAfter(interaction, payload) {
   return interaction.reply(payload);
 }
 
+// Defers a component update in place. It skips an interaction already answered.
+// A test double without deferUpdate keeps the old update path.
+export async function deferUpdateFirst(interaction) {
+  if (!interaction || interaction.deferred || interaction.replied) return false;
+  if (typeof interaction.deferUpdate !== 'function') return false;
+  try {
+    await interaction.deferUpdate();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Edits the message after a deferred update, or updates it when not deferred.
+export async function updateAfter(interaction, payload) {
+  if (interaction?.deferred && typeof interaction.editReply === 'function') return interaction.editReply(payload);
+  if (interaction?.replied) return replyAfter(interaction, payload);
+  if (typeof interaction?.update === 'function') return interaction.update(payload);
+  return replyAfter(interaction, payload);
+}
+
 // One short next step in plain words, after a failed deferred call.
 export function nextStep(lang, key = 'retry') {
   return t(lang, `network.next.${key}`);
