@@ -11,7 +11,7 @@ import { SELF_ROLES, ensureSelfRoles, toggleSelfRole } from '../features/member-
 import { S } from '../ui/theme.js';
 import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section, selectMenu, updatePanel } from '../ui/panel.js';
 import { ButtonStyle } from 'discord.js';
-import { deferFirst } from '../features/network-reply.js';
+import { deferFirst, deferUpdateFirst, updateAfter } from '../features/network-reply.js';
 
 // The four ping roles. The name is what Discord shows and what the bot finds.
 export const TOGGLE_ROLES = [
@@ -159,6 +159,7 @@ async function roles(interaction, { lang }) {
 
 // Used by the menu in the router: toggles one role and returns the new panel.
 export async function toggleForPanel(interaction, { lang, key }) {
+  await deferUpdateFirst(interaction);
   const result = await toggleSelfRole(interaction.guild, interaction.member, key);
   if (!result.ok) return { ok: false };
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => interaction.member);
@@ -168,7 +169,7 @@ export async function toggleForPanel(interaction, { lang, key }) {
     0,
     null,
   );
-  await interaction.update(payload);
+  await updateAfter(interaction, payload);
   return { ok: true, added: result.added, key };
 }
 
