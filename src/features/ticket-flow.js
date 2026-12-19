@@ -25,6 +25,7 @@ import { isStaff } from '../guards.js';
 import { findInCache, findRole } from '../setup.js';
 import { logError } from '../logger.js';
 import { logAction } from './log.js';
+import { deferFirst } from './network-reply.js';
 import { createTicketLog, REASONS } from './ticket-log.js';
 import { S, clamp, mono } from '../ui/theme.js';
 import { errorCard, okCard } from '../ui/embeds.js';
@@ -489,6 +490,7 @@ async function finishTicket(interaction, { lang, store, client, log = ticketLog(
   const draft = getDraft(key);
   if (!draft) return replyPanel(interaction, expiredSpec(lang));
   dropDraft(key);
+  await deferFirst(interaction, { ephemeral: true });
   const result = await createTicket(interaction, { lang, draft, store, log });
   if (!result.ok) {
     return replyPanel(interaction, {
