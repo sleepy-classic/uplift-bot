@@ -2,6 +2,7 @@
 
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
+import { deferFirst, failureLine, nextStep } from '../features/network-reply.js';
 import { isStaff } from '../guards.js';
 import { endGiveaway, giveawaySpec } from '../features/giveaways.js';
 import { logError } from '../logger.js';
@@ -65,6 +66,7 @@ async function start(interaction, { lang, store, client }) {
     winnerId: null,
   });
 
+  await deferFirst(interaction, { ephemeral: true });
   const payload = buildPanelPayload(giveawaySpec(lang, record), 0, null);
   const message = await interaction.channel.send(payload).catch(() => null);
   if (!message) {
@@ -72,7 +74,7 @@ async function start(interaction, { lang, store, client }) {
       lang,
       image: 'banner',
       ephemeral: true,
-      pages: [page({ title: t(lang, 'giveaway.title', { prize }), intro: t(lang, 'common.somethingWrong'), sections: [] })],
+      pages: [page({ title: t(lang, 'giveaway.title', { prize }), intro: failureLine(lang, t(lang, 'giveaway.postFailed'), 'channel'), sections: [] })],
     });
   }
   record.messageId = message.id;
@@ -104,6 +106,7 @@ async function end(interaction, { lang, store, client }) {
   }
   const raw = interaction.options.getString('id');
   const record = raw ? store.giveaway(interaction.guildId, raw) : store.giveaways(interaction.guildId).filter((entry) => !entry.ended).pop();
+  await deferFirst(interaction, { ephemeral: true });
   const result = await endGiveaway(client, store, lang, record).catch((error) => {
     logError('/giveaway end', error);
     return { ok: false, reason: 'failed' };
@@ -111,7 +114,7 @@ async function end(interaction, { lang, store, client }) {
 
   const intro = result.ok
     ? t(lang, 'giveaway.endedOk', { user: `<@${result.winnerId}>` })
-    : t(lang, `giveaway.fail.${result.reason ?? 'failed'}`, {});
+    : `${t(lang, `giveaway.fail.${result.reason ?? 'failed'}`, {})} ${nextStep(lang, 'command')}`;
   return replyPanel(interaction, {
     lang,
     image: 'banner',
@@ -131,13 +134,14 @@ async function reroll(interaction, { lang, store, client }) {
   }
   const raw = interaction.options.getString('id');
   const record = raw ? store.giveaway(interaction.guildId, raw) : store.giveaways(interaction.guildId).pop();
+  await deferFirst(interaction, { ephemeral: true });
   const result = await endGiveaway(client, store, lang, record, { reroll: true }).catch((error) => {
     logError('/giveaway reroll', error);
     return { ok: false, reason: 'failed' };
   });
   const intro = result.ok
     ? t(lang, 'giveaway.rerolled', { user: `<@${result.winnerId}>` })
-    : t(lang, `giveaway.fail.${result.reason ?? 'failed'}`, {});
+    : `${t(lang, `giveaway.fail.${result.reason ?? 'failed'}`, {})} ${nextStep(lang, 'command')}`;
   return replyPanel(interaction, {
     lang,
     image: 'banner',
