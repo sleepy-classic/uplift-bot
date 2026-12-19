@@ -71,6 +71,7 @@ import { statsPanelSpec } from './live-stats.js';
 import { feedbackStatsPage, readStats, styleVoteSpec } from '../commands/live.js';
 import { LINK_MODAL, LINK_OPEN_MODAL, linkModal, linkWithCode, showLinkHint, showMyBuilds, showMySites } from './link.js';
 import { logError } from '../logger.js';
+import { deferFirst, deferUpdateFirst, failureLine, replyAfter, updateAfter } from './network-reply.js';
 // Piece 41: the main panel, the rating after a close, and the staff week.
 import { commandsSpec, linksSpec, staffSpec, statusSpec } from './main-panel.js';
 import { leaderboardSpec as weekBoardSpec, ratingPayload, ratingSummary, staffOfWeek, takeRating } from './ticket-rating.js';
@@ -378,7 +379,9 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     if (id === 'roles:toggle') {
       const result = await toggleForPanel(interaction, { lang, key: interaction.values[0] });
       if (!result.ok) {
-        await interaction.reply({ embeds: [errorCard(lang, t(lang, 'roles.failed'))], flags: E });
+        await updateAfter(interaction, {
+          embeds: [errorCard(lang, failureLine(lang, t(lang, 'roles.failed'), 'retry'))],
+        });
       }
       return true;
     }
@@ -444,10 +447,18 @@ export async function handleUiInteraction(interaction, { store, client = null, m
 // --------------------------------------------------------------- v1.9.0 live
 
 async function refreshStats(interaction, { lang, store, live }) {
-  const view = await readStats(live, store, interaction.guildId, { force: true });
-  await interaction
-    .update(buildPanelPayload(statsPanelSpec(lang, view, { store, guildId: interaction.guildId }), 0, null))
-    .catch((error) => logError('stats refresh', error));
+  await deferUpdateFirst(interaction);
+  let view;
+  try {
+    view = await readStats(live, store, interaction.guildId, { force: true });
+  } catch (error) {
+    logError('stats refresh', error);
+    view = { status: 'error', data: null, at: null, reason: 'error' };
+  }
+  await updateAfter(
+    interaction,
+    buildPanelPayload(statsPanelSpec(lang, view, { store, guildId: interaction.guildId }), 0, null),
+  ).catch((error) => logError('stats refresh', error));
 }
 
 async function guessStep(interaction, { lang, store, id }) {
@@ -618,6 +629,7 @@ async function feedbackStars(interaction, { lang, store }) {
 // the whole thread pasted in as a text file.
 async function assistantHuman(interaction, { lang, store, id }) {
   const target = String(id).split(':')[2] ?? '';
+  await deferFirst(interaction, { ephemeral: true });
   let transcript = '';
   let picture = null;
 
@@ -657,9 +669,13 @@ async function unansweredTicket(interaction, { lang, store, id }) {
   if (!entry) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
   }
+  await deferFirst(interaction, { ephemeral: true });
   const owner = await interaction.guild?.members?.fetch?.(entry.userId).catch(() => null);
   if (!owner) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+    return replyAfter(interaction, {
+      embeds: [errorCard(lang, failureLine(lang, t(lang, 'common.memberNotFound'), 'command'))],
+      flags: E,
+    });
   }
   return openAnswerTicket(interaction, { lang, store, answerId, owner });
 }
@@ -682,13 +698,24 @@ async function applySubmit(interaction, { lang, store }) {
     why: interaction.fields.getTextInputValue('why'),
     link: interaction.fields.getTextInputValue('link') ?? '',
   };
-  const result = await submitApplication(interaction.guild, store, lang, { user: interaction.user, form });
+  await deferFirst(interaction, { ephemeral: true });
+  let result;
+  try {
+    result = await submitApplication(interaction.guild, store, lang, { user: interaction.user, form });
+  } catch (error) {
+    logError('apply submit', error);
+    result = { ok: false, reason: 'post' };
+  }
 
   const intro = result.ok
     ? t(lang, 'apply.sent')
-    : t(lang, result.reason === 'waiting' ? 'apply.waiting' : `apply.${result.reason ?? 'post'}`, {
-        hours: result.leftMs ? Math.ceil(result.leftMs / 3_600_000) : 24,
-      });
+    : failureLine(
+        lang,
+        t(lang, result.reason === 'waiting' ? 'apply.waiting' : `apply.${result.reason ?? 'post'}`, {
+          hours: result.leftMs ? Math.ceil(result.leftMs / 3_600_000) : 24,
+        }),
+        result.reason === 'noChannel' ? 'setup' : 'retry',
+      );
   return replyPanel(interaction, {
     lang,
     image: 'profile',
@@ -702,17 +729,27 @@ async function applicationAnswer(interaction, { lang, store, id }) {
   if (!isStaff(interaction.member)) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
   }
-  const result = await decideApplication(interaction.client, store, lang, {
-    guildId: interaction.guildId,
-    id: rawId,
-    choice,
-    moderator: interaction.user,
-    message: interaction.message,
-  });
-  if (!result.ok) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+  await deferFirst(interaction, { ephemeral: true });
+  let result;
+  try {
+    result = await decideApplication(interaction.client, store, lang, {
+      guildId: interaction.guildId,
+      id: rawId,
+      choice,
+      moderator: interaction.user,
+      message: interaction.message,
+    });
+  } catch (error) {
+    logError('application answer', error);
+    result = { ok: false, reason: 'failed' };
   }
-  return interaction.reply({
+  if (!result.ok) {
+    return replyAfter(interaction, {
+      embeds: [errorCard(lang, failureLine(lang, t(lang, 'common.expired'), 'retry'))],
+      flags: E,
+    });
+  }
+  return replyAfter(interaction, {
     embeds: [
       okCard(
         lang,
@@ -758,13 +795,20 @@ async function giveawayButton(interaction, { lang, store, id, action }) {
   if (!isStaff(interaction.member)) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
   }
+  await deferFirst(interaction, { ephemeral: true });
   const rawId = String(id).split(':')[2];
   const record = store.giveaway(interaction.guildId, rawId);
-  const result = await endGiveaway(interaction.client, store, lang, record, { reroll: action === 'reroll' });
+  let result;
+  try {
+    result = await endGiveaway(interaction.client, store, lang, record, { reroll: action === 'reroll' });
+  } catch (error) {
+    logError('giveaway button', error);
+    result = { ok: false, reason: 'failed' };
+  }
   const intro = result.ok
     ? t(lang, action === 'reroll' ? 'giveaway.rerolled' : 'giveaway.endedOk', { user: `<@${result.winnerId}>` })
-    : t(lang, `giveaway.fail.${result.reason ?? 'failed'}`);
-  return interaction.reply({
+    : failureLine(lang, t(lang, `giveaway.fail.${result.reason ?? 'failed'}`), 'retry');
+  return replyAfter(interaction, {
     embeds: [okCard(lang, t(lang, action === 'reroll' ? 'giveaway.rerollTitle' : 'giveaway.endedTitle'), intro)],
     flags: E,
   });
@@ -772,12 +816,19 @@ async function giveawayButton(interaction, { lang, store, id, action }) {
 
 async function welcomeTest(interaction, { lang }) {
   const payload = buildPanelPayload(welcomeVariantSpec(lang, 'new'), 0, null);
+  await deferFirst(interaction, { ephemeral: true });
   try {
     await interaction.user.send(payload);
   } catch {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'welcomeVariants.testFail'))], flags: E });
+    return replyAfter(interaction, {
+      embeds: [errorCard(lang, failureLine(lang, t(lang, 'welcomeVariants.testFail'), 'retry'))],
+      flags: E,
+    });
   }
-  return interaction.reply({ embeds: [okCard(lang, t(lang, 'welcomePreview.title'), t(lang, 'welcomeVariants.testSent'))], flags: E });
+  return replyAfter(interaction, {
+    embeds: [okCard(lang, t(lang, 'welcomePreview.title'), t(lang, 'welcomeVariants.testSent'))],
+    flags: E,
+  });
 }
 
 // Refresh, compare and the rank: all from the profile panel.
@@ -819,9 +870,14 @@ async function profileButton(interaction, { lang, store, id }) {
     return;
   }
 
+  const inPlace = action !== 'compare';
+  if (inPlace) await deferUpdateFirst(interaction);
+  else await deferFirst(interaction, { ephemeral: true });
   const member = await guild.members.fetch(targetId).catch(() => null);
   if (!member) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+    const payload = { embeds: [errorCard(lang, failureLine(lang, t(lang, 'common.memberNotFound'), 'command'))] };
+    if (inPlace) await updateAfter(interaction, payload);
+    else await replyAfter(interaction, { ...payload, flags: E });
     return;
   }
 
@@ -861,18 +917,25 @@ async function profileButton(interaction, { lang, store, id }) {
     targetId: member.id,
     linked: store.isLinked(guild.id, member.id),
   });
-  await interaction.update(buildPanelPayload(spec, 0, null));
+  await updateAfter(interaction, buildPanelPayload(spec, 0, null));
 }
 
 async function roadmapMore(interaction, { lang, page }) {
-  const live = await currentRoadmap({
-    dataDir: config.dataDir,
-    token: config.githubToken,
-    owner: config.roadmapOwner,
-    repo: config.roadmapRepo,
-  });
+  await deferUpdateFirst(interaction);
+  let live;
+  try {
+    live = await currentRoadmap({
+      dataDir: config.dataDir,
+      token: config.githubToken,
+      owner: config.roadmapOwner,
+      repo: config.roadmapRepo,
+    });
+  } catch (error) {
+    logError('roadmap more', error);
+    live = { cache: null, failed: true };
+  }
   const spec = roadmapSpec(lang, null, interaction.guildId, live.cache, { page, failed: live.failed });
-  await interaction.update(buildPanelPayload(spec, 0, null));
+  await updateAfter(interaction, buildPanelPayload(spec, 0, null));
 }
 
 async function voteRoadmap(interaction, { lang, store, id }) {
@@ -993,14 +1056,19 @@ async function mainRating(interaction, { lang, store, id }) {
 async function postStatusCard(interaction, { lang, store, live }) {
   const view = statusView({ client: interaction.client, store, guildId: interaction.guildId, live, items: createTicketLog().all() });
   const payload = buildPanelPayload(statusBoardSpec(lang, view), 0, null);
+  await deferFirst(interaction, { ephemeral: true });
   const sent = await interaction.channel?.send?.(payload).catch(() => null);
   if (!sent) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E }).catch(() => {});
+    await replyAfter(interaction, {
+      embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))],
+      flags: E,
+    }).catch(() => {});
     return;
   }
-  await interaction
-    .reply({ embeds: [okCard(lang, t(lang, 'publicStatus.title'), t(lang, 'publicStatus.posted'))], flags: E })
-    .catch(() => {});
+  await replyAfter(interaction, {
+    embeds: [okCard(lang, t(lang, 'publicStatus.title'), t(lang, 'publicStatus.posted'))],
+    flags: E,
+  }).catch(() => {});
 }
 
 // Piece 42: the menu of saved answers posts one in the room, as the bot.
@@ -1014,14 +1082,18 @@ async function cannedPost(interaction, { lang }) {
     await interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.notFound'))], flags: E }).catch(() => {});
     return;
   }
+  await deferFirst(interaction, { ephemeral: true });
   const sent = await interaction.channel
     ?.send?.({ embeds: [okCard(lang, t(lang, 'canned.title'), String(item.answer).slice(0, 1800))], allowedMentions: { parse: [] } })
     .catch(() => null);
   if (!sent) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'canned.onlyTicket'))], flags: E }).catch(() => {});
+    await replyAfter(interaction, {
+      embeds: [errorCard(lang, failureLine(lang, t(lang, 'canned.onlyTicket'), 'channel'))],
+      flags: E,
+    }).catch(() => {});
     return;
   }
-  await interaction.reply({ embeds: [okCard(lang, t(lang, 'canned.posted'))], flags: E }).catch(() => {});
+  await replyAfter(interaction, { embeds: [okCard(lang, t(lang, 'canned.posted'))], flags: E }).catch(() => {});
 }
 
 // Piece 42: the file itself, in private, for the team only.
@@ -1030,26 +1102,28 @@ async function transcriptSend(interaction, { lang }) {
     await interaction.reply({ embeds: [errorCard(lang, t(lang, 'history.staffOnly'))], flags: E }).catch(() => {});
     return;
   }
+  await deferFirst(interaction, { ephemeral: true });
   const memberId = String(interaction.customId ?? '').split(':')[2] ?? '';
   const name = String(interaction.values?.[0] ?? '');
   const entry = transcriptsOf(memberId).find((row) => row.name === name) ?? null;
   const file = findTranscript(name);
   if (!file) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'history.missing'))], flags: E }).catch(() => {});
+    await replyAfter(interaction, {
+      embeds: [errorCard(lang, failureLine(lang, t(lang, 'history.missing'), 'retry'))],
+      flags: E,
+    }).catch(() => {});
     return;
   }
-  await interaction
-    .reply({
-      embeds: [
-        okCard(lang, t(lang, 'history.sent', {
-          number: String(entry?.number ?? '-'),
-          messages: String(Number(entry?.messages ?? 0)),
-        })),
-      ],
-      files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
-      flags: E,
-    })
-    .catch(() => {});
+  await replyAfter(interaction, {
+    embeds: [
+      okCard(lang, t(lang, 'history.sent', {
+        number: String(entry?.number ?? '-'),
+        messages: String(Number(entry?.messages ?? 0)),
+      })),
+    ],
+    files: [{ attachment: Buffer.from(file.text, 'utf8'), name: file.name }],
+    flags: E,
+  }).catch(() => {});
 }
 
 async function mainLanguage(interaction, { store }) {
