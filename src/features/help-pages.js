@@ -1,8 +1,11 @@
-// Piece 49: /help for a stranger.
+// Piece 50: /help pages that fit a phone screen.
 //
-// One short line about Uplift, five buttons, and one short page per job.
-// Every registered command lives in the help map, so /help can never drift
-// from the real command list. Long descriptions are cut to one short line.
+// One short line about Uplift, five buttons, and one page per job with at
+// most seven commands. A group with more than seven commands gets a More
+// button for the next seven, and every page has Back. The first page of a
+// group also jumps to its later pages, so every command is at most two taps
+// from /help. Every registered command lives in the help map, so /help can
+// never drift from the real command list.
 
 import { ButtonStyle } from 'discord.js';
 import { ACCESS, payloads } from '../commands/definitions.js';
@@ -11,6 +14,7 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
 
 export const HELP_HOME_ID = 'help:home';
 export const HELP_PAGE_PREFIX = 'help:page:';
+export const HELP_PAGE_SIZE = 7;
 export const LINE_MAX = 64;
 
 const WORDS = {
@@ -18,24 +22,33 @@ const WORDS = {
     title: 'Help',
     intro: 'Uplift checks, builds and upgrades websites from Discord.',
     back: 'Back',
+    more: 'More',
+    page: (number) => `Page ${number}`,
   },
   de: {
     title: 'Hilfe',
     intro: 'Uplift prüft, baut und verbessert Websites aus Discord.',
     back: 'Zurück',
+    more: 'Mehr',
+    page: (number) => `Seite ${number}`,
   },
 };
 
-// The five choices, in the order of the buttons.
+// The five choices, in the order of the buttons. Commands are ordered by
+// what a new member does first, then the rest.
 export const HELP_GROUPS = [
   {
     key: 'upgrade',
     labels: { en: 'Upgrade a site', de: 'Website verbessern' },
+    intros: {
+      en: 'Check a site, upgrade it, see better results.',
+      de: 'Prüfe eine Seite, verbessere sie, sieh bessere Ergebnisse.',
+    },
     commands: [
+      'upgrade',
       'score',
       'audit',
       'compare',
-      'upgrade',
       'wall',
       'hall-of-fame',
       'demos',
@@ -52,6 +65,10 @@ export const HELP_GROUPS = [
   {
     key: 'build',
     labels: { en: 'Build a site', de: 'Website bauen' },
+    intros: {
+      en: 'Start a new site and pick its look.',
+      de: 'Starte eine neue Seite und wähle ihren Stil.',
+    },
     commands: [
       'build',
       'brief',
@@ -60,17 +77,21 @@ export const HELP_GROUPS = [
       'docs',
       'links',
       'site',
-      'invite',
       'about',
-      'changelog',
-      'roadmap',
       'faq',
+      'roadmap',
+      'changelog',
+      'invite',
       'help',
     ],
   },
   {
     key: 'sites',
     labels: { en: 'My sites', de: 'Meine Websites' },
+    intros: {
+      en: 'Your sites, your account and your progress.',
+      de: 'Deine Websites, dein Konto und dein Fortschritt.',
+    },
     commands: [
       'my-sites',
       'my-builds',
@@ -78,10 +99,10 @@ export const HELP_GROUPS = [
       'unlink',
       'subscribe',
       'profile',
-      'badges',
+      'my-stats',
       'rank',
       'leaderboard',
-      'my-stats',
+      'badges',
       'referral',
       'remind',
       'welcome-preview',
@@ -94,6 +115,10 @@ export const HELP_GROUPS = [
   {
     key: 'plan',
     labels: { en: 'Plan and pricing', de: 'Plan und Preis' },
+    intros: {
+      en: 'Prices, plans and help from a person.',
+      de: 'Preise, Pläne und Hilfe von einem Menschen.',
+    },
     commands: [
       'price',
       'plan',
@@ -118,12 +143,11 @@ export const HELP_GROUPS = [
   {
     key: 'staff',
     labels: { en: 'Staff', de: 'Team' },
+    intros: {
+      en: 'Moderation, tickets and server tools.',
+      de: 'Moderation, Tickets und Server-Werkzeuge.',
+    },
     commands: [
-      'language',
-      'announce',
-      'setup-check',
-      'poll',
-      'ideas',
       'kick',
       'ban',
       'timeout',
@@ -132,8 +156,13 @@ export const HELP_GROUPS = [
       'slowmode',
       'lock',
       'unlock',
-      'support-stats',
+      'poll',
       'giveaway',
+      'announce',
+      'setup-check',
+      'language',
+      'ideas',
+      'support-stats',
       'ticket-stats',
       'answers',
       'recap',
@@ -290,25 +319,26 @@ export function helpGaps(names = [...payloads.keys()]) {
   return gaps;
 }
 
+function groupOf(key) {
+  return HELP_GROUPS.find((entry) => entry.key === key) ?? HELP_GROUPS[0];
+}
+
 function labelOf(group, code) {
   return group.labels[code] ?? group.labels.en;
 }
 
-function chunks(lines, size = 620) {
-  const out = [];
-  let current = [];
-  let length = 0;
-  for (const line of lines) {
-    if (current.length && length + line.length + 1 > size) {
-      out.push(current);
-      current = [];
-      length = 0;
-    }
-    current.push(line);
-    length += line.length + 1;
+// The command pages of one group, at most seven commands each.
+export function helpPagesOf(key) {
+  const group = groupOf(key);
+  const pages = [];
+  for (let index = 0; index < group.commands.length; index += HELP_PAGE_SIZE) {
+    pages.push(group.commands.slice(index, index + HELP_PAGE_SIZE));
   }
-  if (current.length) out.push(current);
-  return out.length ? out : [[]];
+  return pages.length ? pages : [[]];
+}
+
+export function helpPageCount(key) {
+  return helpPagesOf(key).length;
 }
 
 export function helpHomeSpec(lang = 'en') {
@@ -329,12 +359,28 @@ export function helpHomeSpec(lang = 'en') {
   };
 }
 
-export function helpGroupSpec(lang = 'en', key = HELP_GROUPS[0].key) {
+export function helpGroupSpec(lang = 'en', key = HELP_GROUPS[0].key, pageIndex = 0) {
   const code = lang === 'de' ? 'de' : 'en';
-  const group = HELP_GROUPS.find((entry) => entry.key === key) ?? HELP_GROUPS[0];
+  const words = WORDS[code];
+  const group = groupOf(key);
   const label = labelOf(group, code);
-  const lines = group.commands.map((name) => `**/${name}** — ${helpLine(name, code)}`);
-  const blocks = chunks(lines);
+  const pages = helpPagesOf(group.key);
+  const index = Math.max(0, Math.min(pages.length - 1, Number(pageIndex) || 0));
+  const lines = pages[index].map((name) => `**/${name}** — ${helpLine(name, code)}`);
+  const buttons = [];
+  // Back goes to the page before, or to the five choices on the first page.
+  const backId = index === 0 ? HELP_HOME_ID : `${HELP_PAGE_PREFIX}${group.key}:${index - 1}`;
+  buttons.push(quietButton(backId, words.back));
+  if (index < pages.length - 1) {
+    buttons.push(actionButton(`${HELP_PAGE_PREFIX}${group.key}:${index + 1}`, words.more, ButtonStyle.Secondary));
+  }
+  // The first page also jumps straight to the later pages, so every command
+  // stays at most two taps from /help.
+  if (index === 0) {
+    for (let later = 2; later < pages.length; later += 1) {
+      buttons.push(actionButton(`${HELP_PAGE_PREFIX}${group.key}:${later}`, words.page(later + 1), ButtonStyle.Secondary));
+    }
+  }
   return {
     lang: code,
     image: 'icon',
@@ -342,26 +388,29 @@ export function helpGroupSpec(lang = 'en', key = HELP_GROUPS[0].key) {
     pages: [
       page({
         title: label,
-        sections: blocks.map((block, index) =>
-          section(index === 0 ? label : `${label} ${index + 1}`, block.join('\n')),
-        ),
+        intro: group.intros?.[code] ?? group.intros?.en ?? '',
+        sections: [section(index === 0 ? label : `${label} ${index + 1}`, lines.join('\n'))],
       }),
     ],
-    buttons: [buttonRow(quietButton(HELP_HOME_ID, WORDS[code].back))],
+    buttons: [buttonRow(...buttons)],
   };
 }
 
-// The payload of the first page or of one of the five pages.
-export function helpView(lang = 'en', key = 'home') {
-  const spec = key === 'home' ? helpHomeSpec(lang) : helpGroupSpec(lang, key);
+// The payload of the first page or of one group page.
+export function helpView(lang = 'en', key = 'home', pageIndex = 0) {
+  const spec = key === 'home' ? helpHomeSpec(lang) : helpGroupSpec(lang, key, pageIndex);
   return buildPanelPayload(spec, 0, null);
 }
 
-// Answers the five buttons and Back. Returns true when the button was ours.
+// Answers the five buttons, More, Back and the page jumps.
 export async function handleHelpButton(interaction, { lang = 'en' } = {}) {
   const id = String(interaction.customId ?? '');
   if (id !== HELP_HOME_ID && !id.startsWith(HELP_PAGE_PREFIX)) return false;
-  const key = id === HELP_HOME_ID ? 'home' : id.slice(HELP_PAGE_PREFIX.length);
-  await interaction.update(helpView(lang, key));
+  if (id === HELP_HOME_ID) {
+    await interaction.update(helpView(lang, 'home'));
+    return true;
+  }
+  const [key, rawPage] = id.slice(HELP_PAGE_PREFIX.length).split(':');
+  await interaction.update(helpView(lang, key, Number(rawPage) || 0));
   return true;
 }
