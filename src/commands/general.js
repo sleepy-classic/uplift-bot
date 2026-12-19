@@ -18,6 +18,7 @@ import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui
 import { levelInfo } from '../features/levels.js';
 // v1.22.0: the live roadmap, and its card for #roadmap.
 import { currentRoadmap } from '../features/roadmap-live.js';
+import { deferFirst, nextStep, replyAfter } from '../features/network-reply.js';
 import { helpLines } from '../features/command-docs.js';
 // Piece 49: the door of /help for someone new.
 import { helpView } from '../features/help-pages.js';
@@ -113,6 +114,7 @@ async function status(interaction, { lang, client, stats }) {
 }
 
 async function serverinfo(interaction, { lang }) {
+  await deferFirst(interaction);
   const guild = interaction.guild;
   const owner = await guild.fetchOwner?.().catch(() => null);
   const bots = guild.members?.cache?.filter?.((member) => member.user?.bot).size ?? 0;
@@ -135,17 +137,18 @@ async function serverinfo(interaction, { lang }) {
       },
     ],
   });
-  return interaction.reply({ embeds: [embed] });
+  return replyAfter(interaction, { embeds: [embed] });
 }
 
 async function userinfo(interaction, { lang, store }) {
+  await deferFirst(interaction);
   const user = interaction.options.getUser('user') ?? interaction.user;
   const member =
     user.id === interaction.user.id
       ? interaction.member
       : await interaction.guild.members.fetch(user.id).catch(() => null);
   if (!member) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
+    return replyAfter(interaction, { embeds: [errorCard(lang, t(lang, 'common.memberNotFound'))], flags: E });
   }
 
   const roles =
@@ -176,7 +179,7 @@ async function userinfo(interaction, { lang, store }) {
       { name: t(lang, 'userinfo.roles'), value: roles },
     ],
   });
-  return interaction.reply({ embeds: [embed] });
+  return replyAfter(interaction, { embeds: [embed] });
 }
 
 // v1.8.0: a poll with buttons and a live count. Staff only, two to five answers.
@@ -240,6 +243,7 @@ export async function announce(interaction, { lang, store }) {
   // v1.22.0: the "Being built now" list, one quiet card in #roadmap. It posts
   // nothing when the list has not changed since the last card.
   if (interaction.options?.getBoolean?.('roadmap')) {
+    await deferFirst(interaction, { ephemeral: true });
     const live = await currentRoadmap({
       dataDir: config.dataDir,
       token: config.githubToken,
@@ -248,8 +252,9 @@ export async function announce(interaction, { lang, store }) {
     });
     const result = await postBuildingCard(interaction.guild, { store, lang, cache: live.cache });
     const reason = { unchanged: 'unchanged', empty: 'emptyList', channel: 'noChannel' }[result.reason] ?? 'noCopyPost';
-    const line = result.posted ? t(lang, 'roadmap.live.posted') : t(lang, `roadmap.live.${reason}`);
-    return interaction.reply({
+    const base = result.posted ? t(lang, 'roadmap.live.posted') : t(lang, `roadmap.live.${reason}`);
+    const line = result.posted || reason === 'unchanged' || reason === 'emptyList' ? base : `${base} ${nextStep(lang, 'channel')}`;
+    return replyAfter(interaction, {
       embeds: [okCard(lang, t(lang, 'roadmap.live.building'), line)],
       flags: E,
     });
@@ -258,8 +263,9 @@ export async function announce(interaction, { lang, store }) {
   const text = (interaction.options.getString('text') ?? '').trim();
   if (!text) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.needText'))], flags: E });
 
+  await deferFirst(interaction, { ephemeral: true });
   const channel = await findChannel(interaction.guild, 'announcements');
-  if (!channel) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announce.channelMissing'))], flags: E });
+  if (!channel) return replyAfter(interaction, { embeds: [errorCard(lang, t(lang, 'announce.channelMissing'))], flags: E });
 
   const title = (interaction.options.getString('title') ?? '').trim() || t(lang, 'announce.title');
   const data = { text, title, channelId: channel.id, userId: interaction.user.id, lang };
@@ -270,7 +276,7 @@ export async function announce(interaction, { lang, store }) {
     render: () => announcePreviewPayload(lang, data),
   });
 
-  return interaction.reply(announcePreviewPayload(lang, data, id));
+  return replyAfter(interaction, announcePreviewPayload(lang, data, id));
 }
 
 // Exactly the embed that will go out, plus the two buttons.
