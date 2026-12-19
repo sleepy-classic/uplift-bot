@@ -1,4 +1,4 @@
-// Piece 49: /help for a stranger. Five buttons, one short page per job.
+// Piece 49/50: /help for a stranger. Five buttons, seven lines per page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageFlags } from 'discord.js';
@@ -9,9 +9,11 @@ import {
   HELP_HOME_ID,
   HELP_MAP,
   HELP_PAGE_PREFIX,
+  HELP_PAGE_SIZE,
   LINE_MAX,
   helpGaps,
   helpLine,
+  helpPagesOf,
   helpView,
 } from '../src/features/help-pages.js';
 import { handlers } from '../src/commands/general.js';
@@ -25,6 +27,11 @@ const json = (payload) => JSON.parse(JSON.stringify(payload));
 function buttonsOf(payload) {
   const container = json(payload.components[0]);
   return (container.components ?? []).filter((child) => child.type === 1).flatMap((row) => row.components ?? []);
+}
+
+function commandsOn(payload) {
+  const body = text(json(payload));
+  return [...body.matchAll(/\*\*\/([a-z-]+)\*\* — /g)].map((match) => match[1]);
 }
 
 test('/help opens with one short line and the five buttons with exact labels', async () => {
@@ -54,24 +61,24 @@ test('/help stays ephemeral and uses Components V2', async () => {
   assert.deepEqual(buttonsOf(sent).map((button) => button.label), LABELS);
 });
 
-test('each page lists its own commands and has a Back button to the five choices', () => {
+test('no page has more than seven commands, and the first page names the job', () => {
   for (const group of HELP_GROUPS) {
-    for (const lang of ['en', 'de']) {
-      const payload = helpView(lang, group.key);
-      const body = text(json(payload));
-      assert.equal((body.match(/\*\*\/[a-z-]+\*\* — /g) ?? []).length, group.commands.length, `${group.key}: command count`);
-      for (const name of group.commands) {
-        assert.ok(body.includes(`**/${name}** — `), `${group.key} ${lang}: /${name} is missing`);
+    const pages = helpPagesOf(group.key);
+    assert.ok(pages.length >= 1, `${group.key}: no pages`);
+    for (let index = 0; index < pages.length; index += 1) {
+      assert.ok(pages[index].length >= 1 && pages[index].length <= HELP_PAGE_SIZE, `${group.key} page ${index + 1}: lines`);
+      for (const lang of ['en', 'de']) {
+        const commands = commandsOn(helpView(lang, group.key, index));
+        assert.deepEqual(commands, pages[index], `${group.key} page ${index + 1} ${lang}: lines`);
+        assert.ok(commands.length <= HELP_PAGE_SIZE, `${group.key} page ${index + 1}: more than seven lines`);
       }
-      const buttons = buttonsOf(payload);
-      assert.equal(buttons.length, 1, `${group.key}: button count`);
-      assert.equal(buttons[0].custom_id, HELP_HOME_ID, `${group.key}: no Back id`);
-      assert.equal(buttons[0].label, lang === 'de' ? 'Zurück' : 'Back', `${group.key}: Back label`);
     }
+    const first = text(json(helpView('en', group.key, 0)));
+    assert.ok(first.includes(group.intros.en.replace(/'/g, "'")), `${group.key}: no intro line`);
   }
 });
 
-test('a choice opens its page and Back returns to the first page', async () => {
+test('More opens the next seven and Back returns to the page before it', async () => {
   const store = { language: () => 'en', languageFor: () => 'en' };
   const click = async (customId) => {
     let updated = null;
@@ -88,15 +95,64 @@ test('a choice opens its page and Back returns to the first page', async () => {
     assert.equal(handled, true, customId);
     return updated;
   };
-  const opened = await click(`${HELP_PAGE_PREFIX}build`);
-  assert.match(text(json(opened)), /\*\*\/build\*\* — /);
-  assert.equal(buttonsOf(opened)[0].custom_id, HELP_HOME_ID);
-  const back = await click(HELP_HOME_ID);
-  assert.deepEqual(buttonsOf(back).map((button) => button.label), LABELS);
-  assert.equal(text(json(back)), text(json(helpView('en', 'home'))));
+  const first = await click(`${HELP_PAGE_PREFIX}staff`);
+  assert.equal(text(json(first)), text(json(helpView('en', 'staff', 0))));
+  const staffPages = helpPagesOf('staff');
+  assert.ok(staffPages.length >= 3, 'the staff group needs more than two pages');
+  for (let index = 0; index < staffPages.length; index += 1) {
+    const buttons = buttonsOf(helpView('en', 'staff', index));
+    const back = buttons.find((button) => button.label === 'Back');
+    assert.ok(back, `staff page ${index + 1}: no Back`);
+    assert.equal(back.custom_id, index === 0 ? HELP_HOME_ID : `${HELP_PAGE_PREFIX}staff:${index - 1}`);
+    const more = buttons.find((button) => button.label === 'More');
+    if (index < staffPages.length - 1) {
+      assert.ok(more, `staff page ${index + 1}: no More`);
+      assert.equal(more.custom_id, `${HELP_PAGE_PREFIX}staff:${index + 1}`);
+    } else {
+      assert.equal(more, undefined, `staff page ${index + 1}: More on the last page`);
+    }
+  }
+  const more = buttonsOf(first).find((button) => button.label === 'More');
+  const second = await click(more.custom_id);
+  assert.equal(text(json(second)), text(json(helpView('en', 'staff', 1))));
+  const back = buttonsOf(second).find((button) => button.label === 'Back');
+  const again = await click(back.custom_id);
+  assert.equal(text(json(again)), text(json(helpView('en', 'staff', 0))));
+  const home = await click(HELP_HOME_ID);
+  assert.deepEqual(buttonsOf(home).map((button) => button.label), LABELS);
 });
 
-test('the help map covers every registered command, and every member command has a page', () => {
+test('every registered command is reachable in at most two taps from /help', () => {
+  const home = helpView('en', 'home');
+  const reached = new Map();
+  const visit = (payload, taps, via) => {
+    for (const name of commandsOn(payload)) {
+      if (!reached.has(name)) reached.set(name, { taps, via });
+    }
+  };
+  visit(home, 0, 'home');
+  for (const button of buttonsOf(home)) {
+    const groupKey = String(button.custom_id).slice(HELP_PAGE_PREFIX.length);
+    const page = helpView('en', groupKey, 0);
+    visit(page, 1, button.label);
+    assert.deepEqual(commandsOn(page), helpPagesOf(groupKey)[0], `${groupKey}: first page`);
+    for (const next of buttonsOf(page)) {
+      const id = String(next.custom_id);
+      if (!id.startsWith(HELP_PAGE_PREFIX)) continue;
+      const [key, rawPage] = id.slice(HELP_PAGE_PREFIX.length).split(':');
+      const target = helpView('en', key, Number(rawPage) || 0);
+      visit(target, 2, `${button.label} > ${next.label}`);
+    }
+  }
+  for (const name of payloads.keys()) {
+    const hit = reached.get(name);
+    assert.ok(hit, `/${name} is not reachable within two taps`);
+    assert.ok(hit.taps <= 2, `/${name} needs ${hit.taps} taps`);
+  }
+  assert.equal(reached.size, payloads.size, 'not every command was found');
+});
+
+test('the help map covers every registered command, and each group starts with the first job', () => {
   assert.deepEqual(helpGaps(), []);
   const names = [...payloads.keys()];
   const listed = HELP_GROUPS.flatMap((group) => group.commands);
@@ -111,6 +167,13 @@ test('the help map covers every registered command, and every member command has
     if (level === 'everyone') assert.notEqual(HELP_MAP[name].group, 'staff', `/${name} sits under Staff`);
   }
   assert.ok(helpGaps([...names, 'ghost']).some((gap) => gap.includes('/ghost')), 'a missing command is not found');
+  const firstOf = (key) => HELP_GROUPS.find((group) => group.key === key).commands[0];
+  assert.equal(firstOf('upgrade'), 'upgrade');
+  assert.equal(firstOf('build'), 'build');
+  assert.equal(firstOf('sites'), 'my-sites');
+  assert.ok(['price', 'plan'].includes(firstOf('plan')), 'the plan group starts with the plan or the price');
+  const moderation = ['kick', 'ban', 'timeout', 'warn', 'clean', 'slowmode', 'lock', 'unlock'];
+  assert.deepEqual(HELP_GROUPS.find((group) => group.key === 'staff').commands.slice(0, moderation.length), moderation);
 });
 
 test('every help line is one short line', () => {
@@ -127,7 +190,12 @@ test('every help line is one short line', () => {
 
 test('every help page keeps the gold accent and clean marks', () => {
   const views = [helpView('en', 'home'), helpView('de', 'home')];
-  for (const group of HELP_GROUPS) views.push(helpView('en', group.key), helpView('de', group.key));
+  for (const group of HELP_GROUPS) {
+    const count = helpPagesOf(group.key).length;
+    for (let index = 0; index < count; index += 1) {
+      views.push(helpView('en', group.key, index), helpView('de', group.key, index));
+    }
+  }
   for (const view of views) {
     const container = json(view.components[0]);
     assert.equal(container.type, 17);
