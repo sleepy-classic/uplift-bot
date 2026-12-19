@@ -419,6 +419,7 @@ function backBuildButton(lang) {
 // The card that comes back from the build function.
 export function buildCard(lang, answers = {}, result = {}) {
   const style = String(result.style || answers.style || '');
+  const gallery = cardGallery(result);
   const buttons = [];
   if (result.previewUrl) buttons.push(linkButton(t(lang, 'build.open'), result.previewUrl));
   buttons.push(actionButton(BUILD_AGAIN_ID, t(lang, 'build.again'), ButtonStyle.Primary));
@@ -431,6 +432,7 @@ export function buildCard(lang, answers = {}, result = {}) {
       page({
         title: t(lang, 'build.doneTitle'),
         intro: t(lang, 'build.doneIntro'),
+        ...(gallery.length ? { gallery } : {}),
         sections: [
           section(t(lang, 'build.doneName'), String(result.name || answers.about || t(lang, 'common.none')).slice(0, 120)),
           section(t(lang, 'build.doneStyle'), `${style || t(lang, 'common.none')} ${S.dot} ${answers.language ?? 'en'}`),
@@ -442,6 +444,11 @@ export function buildCard(lang, answers = {}, result = {}) {
     ],
     buttons: [buttonRow(...buttons)],
   };
+}
+
+// v1.32.0: the before and after pictures, before first, only real links.
+function cardGallery(result = {}) {
+  return [result.beforeImage, result.afterImage].filter((url) => /^https?:\/\//i.test(String(url ?? '')));
 }
 
 // Runs the build with the answers the flow already has.
@@ -571,6 +578,7 @@ export function upgradeConfirmSpec(lang, url, strength) {
 
 // The card that comes back from the upgrade function.
 export function upgradeCard(lang, result = {}) {
+  const gallery = cardGallery(result);
   const buttons = [];
   if (result.resultUrl) buttons.push(linkButton(t(lang, 'upgrade.result'), result.resultUrl));
   if (result.codeUrl) buttons.push(linkButton(t(lang, 'upgrade.code'), result.codeUrl));
@@ -584,6 +592,7 @@ export function upgradeCard(lang, result = {}) {
       page({
         title: t(lang, 'upgrade.doneTitle'),
         intro: t(lang, 'upgrade.doneIntro'),
+        ...(gallery.length ? { gallery } : {}),
         sections: [
           section(t(lang, 'upgrade.before'), String(Number(result.before ?? 0))),
           section(t(lang, 'upgrade.after'), String(Number(result.after ?? 0))),
