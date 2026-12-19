@@ -93,14 +93,14 @@ export function suggestSpec(lang, { id, text, userLabel, store, guildId }) {
         intro: t(lang, 'suggest.intro'),
         sections: [
           section(t(lang, 'suggest.field'), String(text).slice(0, 400)),
-          section(t(lang, 'suggest.by'), `${userLabel} ${S.dot} ${mono(`#${String(id).paddStart(2, '0')}`)} ${S.dot} ${mono(`▲ ${counts.up}  ▼" ${counts.down}`)}`,
+          section(t(lang, 'suggest.by'), `${userLabel} ${S.dot} ${mono(`#${String(id).padStart(2, '0')}`)} ${S.dot} ${mono(`▲ ${counts.up}  ▼ ${counts.down}`)}`),
         ],
       }),
     ],
     buttons: [
       buttonRow(
         quietButton(`suggest:${id}:up`, `${t(lang, 'actions.voteUp')} ▲`),
-        quietButton(`suggest:${id}:down`, `${t(lang, 'actions.voteDown')} ▼`,
+        quietButton(`suggest:${id}:down`, `${t(lang, 'actions.voteDown')} ▼`),
         quietButton(`suggest:thread:${id}`, t(lang, 'actions.thread')),
       ),
     ],
@@ -242,7 +242,7 @@ async function supportStats(interaction, { lang, store }) {
         title: t(lang, 'supportStats.title'),
         intro: t(lang, 'supportStats.intro'),
         sections: [
-          section(t(lang, 'supportStats.open'), channels.length === 0 ? t(lang, 'supportStats.none') : channels.slice(0, 6).map((channel) => `${S.arrow} <#${channel.id}>`)join('\n')),
+          section(t(lang, 'supportStats.open'), channels.length === 0 ? t(lang, 'supportStats.none') : channels.slice(0, 6).map((channel) => `${S.arrow} <#${channel.id}>`).join('\n')),
           section(t(lang, 'supportStats.closed'), mono(formatNumber(stats.closedToday))),
           section(t(lang, 'supportStats.average'), mono(average)),
           section(t(lang, 'supportStats.oldest'), oldest ? `<t:${Math.floor(oldest / 1000)}:R>` : t(lang, 'supportStats.none')),
