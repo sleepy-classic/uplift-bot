@@ -40,7 +40,7 @@ import { config } from '../config.js';
 import { accountUrl, linkWithCode, showMyBuilds, showMySites, unlinkFlow } from './link.js';
 import { uplink } from './upl-api.js';
 // v1.15.0: the two public site functions, and the strength the site offers.
-import { STRENGTHS, siteApi } from './site-build.js';
+import { STRENGTHS, publicUrl, siteApi, urlInText } from './site-build.js';
 
 export const CANCEL_ID = 'flow:cancel';
 export const BACK_ID = 'flow:back';
@@ -465,12 +465,15 @@ export async function runBuild(interaction, { lang, site = siteApi } = {}) {
   if (interaction.deferred || interaction.replied) await interaction.editReply(buildPanelPayload(wait, 0, null));
   else await replyPanel(interaction, wait);
 
+  // v1.32.0: the member's address goes with the build, only when it is a public link.
+  const address = publicUrl(answers.url) || urlInText(answers.about);
   const result = await site.build({
     style: answers.style,
     about: answers.about,
     language: answers.language ?? 'en',
     discordId: interaction.user?.id ?? '',
     discordName: interaction.user?.username ?? '',
+    ...(address ? { url: address } : {}),
   });
 
   const spec = result.ok
