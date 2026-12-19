@@ -15,8 +15,9 @@ import {
   Routes,
 } from 'discord.js';
 import { config, assertConfig } from './config.js';
+import { missingRequiredEnv, requiredEnvMessage } from './required-env.js';
 import { createStore } from './store.js';
-import { log, logWarn, logError } from './logger.js';
+import { log, logWarn, logError, redact } from './logger.js';
 import { commands, commandPayloads } from './commands/index.js';
 import { setupGuild } from './setup.js';
 import { createManifest } from './features/manifest.js';
@@ -506,6 +507,12 @@ async function runSetupOnly(store, manifest = null) {
 }
 
 export async function main() {
+  const missing = missingRequiredEnv(process.env);
+  if (missing.length > 0) {
+    console.error(redact(requiredEnvMessage(missing)));
+    process.exitCode = 1;
+    return null;
+  }
   assertConfig(config);
   const store = createStore({ dir: config.dataDir });
   const manifest = createManifest({ dir: config.dataDir });
