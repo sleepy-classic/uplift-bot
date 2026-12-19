@@ -11,6 +11,7 @@ import { SELF_ROLES, ensureSelfRoles, toggleSelfRole } from '../features/member-
 import { S } from '../ui/theme.js';
 import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section, selectMenu, updatePanel } from '../ui/panel.js';
 import { ButtonStyle } from 'discord.js';
+import { deferFirst } from '../features/network-reply.js';
 
 // The four ping roles. The name is what Discord shows and what the bot finds.
 export const TOGGLE_ROLES = [
@@ -149,6 +150,7 @@ export function currentSelfRoles(member) {
 }
 
 async function roles(interaction, { lang }) {
+  await deferFirst(interaction);
   await ensureSelfRoles(interaction.guild);
   const current = currentSelfRoles(interaction.member);
   const toggles = currentToggleKeys(interaction.member);
@@ -195,6 +197,13 @@ export async function toggleRoleButton(interaction, { lang = 'en' } = {}) {
     return true;
   }
 
+  if (typeof interaction.deferUpdate === 'function') {
+    try {
+      await interaction.deferUpdate();
+    } catch {
+      // A test double without deferUpdate keeps the old update path.
+    }
+  }
   const role = await ensureToggleRole(guild, key);
   if (!role) {
     await replyPanel(interaction, noPermissionSpec(lang));
@@ -216,15 +225,17 @@ export async function toggleRoleButton(interaction, { lang = 'en' } = {}) {
   else held.add(key);
   const toggles = TOGGLE_ROLES.filter((entry) => held.has(entry.key)).map((entry) => entry.key);
   const note = t(lang, had ? 'roleToggle.removed' : 'roleToggle.added', { role: roleName(lang, key) });
-  await updatePanel(
-    interaction,
-    rolesSpec(lang, {
-      current: currentSelfRoles(member),
-      toggles,
-      guildName: guild.name,
-      note,
-    }),
-  );
+  const nextSpec = rolesSpec(lang, {
+    current: currentSelfRoles(member),
+    toggles,
+    guildName: guild.name,
+    note,
+  });
+  if (interaction.deferred && typeof interaction.editReply === 'function') {
+    await interaction.editReply(buildPanelPayload(nextSpec, 0, null));
+  } else {
+    await updatePanel(interaction, nextSpec);
+  }
   return true;
 }
 
