@@ -46,8 +46,8 @@ const goodScore = (url) => ({
   data: { h1Count: 0, imagesWithoutAlt: 2 },
 });
 
-test('v1.31.0 and 93 commands', () => {
-  assert.equal(VERSION, '1.31.0');
+test('v1.32.0 and 93 commands', () => {
+  assert.equal(VERSION, '1.32.0');
   assert.equal(payloads.size, 93);
 });
 

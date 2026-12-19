@@ -134,7 +134,7 @@ One branch, one pull request, one push. There are no patch files and no patch wo
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), plain text marks instead of emoji (◆ ▸ — ╱ ✓ ○), a bar of filled and hollow diamonds for every number, and the footer `Uplift · v1.30.0`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#C08A2E`, warm grey `#82622A`, soft red, green), plain text marks instead of emoji (◆ ▸ — ╱ ✓ ○), a bar of filled and hollow diamonds for every number, and the footer `Uplift · v1.32.0`. Content cards are gold, a pass is green, an error is red.
 
 The look is gold on ink glass, and `src/ui/theme.js` holds it: the ink ground, the gold accent, the soft gold rule and the footer. A list or a choice panel is one container block with a gold accent, a header, its rows, a select menu and buttons. When a client cannot send a container, `src/ui/panel.js` sends the same page as a clean embed with the same colours, so a panel never fails to send.
 

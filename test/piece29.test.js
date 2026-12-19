@@ -56,7 +56,7 @@ test('/support, /status and the help panel carry the header picture', () => {
     const payload = sent[0];
     assert.equal(payload.embeds[0].toJSON().image.url, `attachment://${HEADER_NAME}`, 'status has no header');
     assert.equal(payload.files?.[0]?.name, HEADER_NAME);
-    assert.match(text(payload), /v1\.31\.0/, '/status must say the version');
+    assert.match(text(payload), /v1\.32\.0/, '/status must say the version');
   });
 });
 

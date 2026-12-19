@@ -11,8 +11,8 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const shot = (name = 'shot.png', contentType = 'image/png', size = 2000) => ({ name, contentType, size, url: 'https://cdn.example/p' });
 const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(0) });
 
-test('v1.31.0, 93 commands and the picture option on /ask', () => {
-  assert.equal(VERSION, '1.31.0');
+test('v1.32.0, 93 commands and the picture option on /ask', () => {
+  assert.equal(VERSION, '1.32.0');
   assert.equal(payloads.size, 93);
   const options = payloads.get('ask').options ?? [];
   assert.deepEqual(options.map((option) => option.name), ['question', 'picture']);

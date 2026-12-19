@@ -4,6 +4,13 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.32.0 — 2026-12-19
+
+- `/help` now uses five gold buttons with short pages of at most seven commands each.
+- Upgrade and build cards show the before and after picture of the site.
+- Every command that waits on the network now answers in time and says what failed in plain words.
+- A missing setup value now stops the bot with one clear line that names it.
+
 ## 1.31.0 — 2026-12-14
 
 - One ticket path: `/ticket` answers with one gold card, one category menu (site upgrade, account and billing, bug, other) and one short form. No long text, no second menu.
