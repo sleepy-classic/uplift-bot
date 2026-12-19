@@ -130,7 +130,7 @@ async function wall(interaction, { lang, store, live }) {
         value: site.scoreAfter ?? site.scoreBefore ?? 0,
       })),
     });
-    return interaction.reply({ embeds: [embed], components: siteRows(lang, ['demo', 'check']) });
+    return replyAfter(interaction, { embeds: [embed], components: siteRows(lang, ['demo', 'check']) });
   }
 
   if (view === 'visits') {
