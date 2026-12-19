@@ -19,6 +19,8 @@ import { levelInfo } from '../features/levels.js';
 // v1.22.0: the live roadmap, and its card for #roadmap.
 import { currentRoadmap } from '../features/roadmap-live.js';
 import { helpLines } from '../features/command-docs.js';
+// Piece 49: the door of /help for someone new.
+import { helpView } from '../features/help-pages.js';
 import { postBuildingCard } from '../features/roadmap-post.js';
 // Piece 42: the public status card, in a channel.
 import { statusBoardSpec, statusView } from '../features/public-status.js';
@@ -63,7 +65,7 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
 
 // v1.30.0: /help, private, one group at a time, from the same cards as before.
 async function help(interaction, { lang }) {
-  return interaction.reply({ ...helpPayload(lang, 'start', { staff: isStaff(interaction.member) }), flags: E });
+  return interaction.reply({ ...helpView(lang, 'home'), flags: MessageFlags.IsComponentsV2 | E });
 }
 
 async function ping(interaction, { lang }) {
