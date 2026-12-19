@@ -6,6 +6,7 @@
 // so /plan reads it after a restart too.
 
 import { ChannelType, MessageFlags } from 'discord.js';
+import { deferFirst, replyAfter } from './network-reply.js';
 import { t } from '../i18n.js';
 import { card, errorCard } from '../ui/embeds.js';
 import { linkButton, row, selectRow } from '../ui/components.js';
@@ -226,6 +227,7 @@ async function submitBrief(interaction, { store, lang }) {
     });
   }
 
+  await deferFirst(interaction, { ephemeral: true });
   const thread = await openThread(interaction.channel, interaction.user);
   const brief = addBrief(store, interaction.guildId, interaction.user.id, {
     ...input,
@@ -235,7 +237,7 @@ async function submitBrief(interaction, { store, lang }) {
 
   if (!thread) {
     const payload = briefThreadPayload(lang, brief);
-    return interaction.reply({
+    return replyAfter(interaction, {
       embeds: [
         card({
           lang,
@@ -251,7 +253,7 @@ async function submitBrief(interaction, { store, lang }) {
   }
 
   await thread.send(briefThreadPayload(lang, brief)).catch((error) => logError('brief: thread card', error));
-  return interaction.reply({
+  return replyAfter(interaction, {
     embeds: [
       card({
         lang,
