@@ -43,6 +43,9 @@ export function normalizeBuild(raw) {
     previewUrl: str(pick(body, ['previewUrl', 'preview_url', 'preview', 'url', 'siteUrl']), 300),
     zipUrl: str(pick(body, ['zipUrl', 'zip_url', 'zip', 'download', 'downloadUrl']), 300),
     pages: Array.isArray(pages) ? pages.length : num(pages),
+    // v1.32.0: the before and after pictures of the build, when the site sends them.
+    beforeImage: imageUrl(pick(body, ['beforeImage', 'before_image'])),
+    afterImage: imageUrl(pick(body, ['afterImage', 'after_image'])),
   };
 }
 
@@ -51,6 +54,56 @@ export function normalizeBuild(raw) {
 function imageUrl(value) {
   const text = str(value, 300);
   return /^https?:\/\/[^\s]+$/i.test(text) ? text : '';
+}
+
+// v1.32.0: a public http(s) address, or an empty string. A local or private
+// host can reach the server's own network, so it is never sent.
+export function publicUrl(value) {
+  const text = str(value, 300).trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(text)) return '';
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    return '';
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return '';
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return '';
+  if (host === '0.0.0.0' || host === '::1' || host === '::') return '';
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const parts = v4.slice(1).map(Number);
+    if (parts.some((part) => part > 255)) return '';
+    const [a, b] = parts;
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    ) {
+      return '';
+    }
+  }
+  if (host.includes(':')) {
+    if (/^f[cd][0-9a-f]{0,2}:/i.test(host) || /^fe[89ab][0-9a-f]?:/i.test(host) || host.startsWith('::ffff:')) return '';
+  }
+  if (!host.includes('.') && !host.includes(':')) return '';
+  return text;
+}
+
+// The first public http(s) link in the member's words, or an empty string.
+export function urlInText(value) {
+  const raw = String(value ?? '');
+  for (const found of raw.match(/https?:\/\/[^\s<>"')]+/gi) ?? []) {
+    const url = publicUrl(found.replace(/[.,;:!?]+$/, ''));
+    if (url) return url;
+  }
+  return '';
 }
 
 export function normalizeUpgrade(raw) {
@@ -139,8 +192,12 @@ export function createSiteApi({
     }
   }
 
-  async function build({ style, about, language = 'en', discordId = '', discordName = '' } = {}) {
-    const raw = await post(BUILD_PATH, { style, about, language, discordId, discordName, source: 'discord' });
+  async function build({ style, about, language = 'en', discordId = '', discordName = '', url = '' } = {}) {
+    const body = { style, about, language, discordId, discordName, source: 'discord' };
+    // v1.32.0: the address for the before and after pictures, only when it is valid.
+    const address = publicUrl(url);
+    if (address) body.url = address;
+    const raw = await post(BUILD_PATH, body);
     if (!raw.ok) return raw;
     return normalizeBuild(raw);
   }
