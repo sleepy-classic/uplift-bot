@@ -9,6 +9,8 @@ import { card, errorCard, okCard } from '../ui/embeds.js';
 // v1.16.0: the four ping buttons of /roles.
 import { TOGGLE_PREFIX, toggleRoleButton } from '../commands/roles.js';
 import { MessageFlags } from 'discord.js';
+// Piece 49: the five buttons of /help and Back.
+import { handleHelpButton } from './help-pages.js';
 
 const HELP_BUTTON = 'help:open';
 const PING_ROLE_BUTTON = 'pingrole:toggle';
@@ -19,6 +21,8 @@ export async function handleButton(interaction, { store }) {
   const lang = store.language(interaction.guildId);
   const id = String(interaction.customId ?? '');
   try {
+    const helpLang = store.languageFor?.(interaction.guildId, interaction.user?.id) ?? lang;
+    if (await handleHelpButton(interaction, { lang: helpLang })) return true;
     if (id.startsWith(HELP_BUTTON)) {
       await openHelp(interaction, lang);
       return true;
