@@ -3,6 +3,7 @@
 
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
+import { deferFirst, replyAfter } from '../features/network-reply.js';
 import { isStaff } from '../guards.js';
 import { levelInfo, rankOf, topLevels } from '../features/levels.js';
 import { checkSetup } from '../features/setupcheck.js';
@@ -248,8 +249,9 @@ function setupCard(lang, guildName, report) {
 }
 
 async function setupCheck(interaction, { lang, store }) {
+  await deferFirst(interaction, { ephemeral: true });
   const report = await checkSetup(interaction.guild, { store, lang });
-  return interaction.reply({
+  return replyAfter(interaction, {
     embeds: [setupCard(lang, interaction.guild.name, report)],
     components: report.missing === 0 ? [] : [row(primaryButton('setup:fix', t(lang, 'setupCheck.fixButton')))],
     flags: E,
