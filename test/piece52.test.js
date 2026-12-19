@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MessageFlags } from 'discord.js';
@@ -14,6 +15,8 @@ import { openTicket } from '../src/features/tickets.js';
 import { createStore } from '../src/store.js';
 import { handlers as liveHandlers } from '../src/commands/live.js';
 import { handlers as eventsHandlers } from '../src/commands/events.js';
+import { handleUiInteraction } from '../src/features/ui-router.js';
+import { config } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const E = MessageFlags.Ephemeral;
@@ -52,6 +55,47 @@ function plainFailure(payload, what) {
   assert.ok(body.includes(what), `missing failure text ${what}`);
   assert.ok(body.includes(nextStep('en', 'retry')) || body.includes(nextStep('en', 'setup')), 'no next step');
   assert.ok(!/something went wrong/i.test(body));
+}
+
+function routerFake(extra = {}) {
+  const i = orderFake({
+    isButton: () => false,
+    isStringSelectMenu: () => false,
+    isModalSubmit: () => false,
+    deferUpdates: 0,
+    updates: [],
+    async deferUpdate() { i.deferred = true; i.deferUpdates += 1; i.order.push('deferUpdate'); },
+    async update(p) { i.order.push('update'); i.updates.push(p); return p; },
+    ...extra,
+  });
+  return i;
+}
+
+function deferredUpdateBeforeNetwork(i) {
+  const d = i.order.indexOf('deferUpdate');
+  const n = i.order.indexOf('network');
+  assert.ok(d >= 0, 'never deferred update');
+  assert.ok(n > d, 'network came before deferUpdate');
+  assert.equal(i.replies.length, 0, 'final answer must not be a new reply');
+  assert.ok(i.edits.length + i.updates.length > 0, 'deferred update not edited');
+}
+
+async function withTempDataDir(fn) {
+  const old = config.dataDir;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uplift-piece52-'));
+  config.dataDir = dir;
+  try {
+    return await fn(dir);
+  } finally {
+    config.dataDir = old;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function routerButton(customId, extra = {}) {
+  const i = routerFake({ customId, ...extra });
+  i.isButton = () => true;
+  return i;
 }
 
 test('15 minute defer window covers the longest network wait', () => {
@@ -244,7 +288,7 @@ test('scanner: every network call in commands and core flows has a defer before 
 
   const files = [
     ...fs.readdirSync(path.join(ROOT, 'src/commands')).filter((n) => n.endsWith('.js')).map((n) => `src/commands/${n}`),
-    'src/features/flow.js', 'src/features/link.js', 'src/features/briefs.js', 'src/features/tickets.js', 'src/features/interactions.js',
+    'src/features/flow.js', 'src/features/link.js', 'src/features/briefs.js', 'src/features/tickets.js', 'src/features/interactions.js', 'src/features/ui-router.js',
   ];
   const failures = [];
   for (const file of files) {
@@ -266,8 +310,228 @@ test('i18n failure copy names a next step in English and German', () => {
       assert.ok(nextStep(lang, key).length > 5, `${lang}: network.next.${key}`);
     }
     const stepMark = lang === 'de' ? /Nächster Schritt:/ : /Next step:/;
-    for (const key of ['score.failFetch', 'score.timeout', 'score.tooBig', 'score.notHtml']) {
+    for (const key of [
+      'score.failFetch', 'score.timeout', 'score.tooBig', 'score.notHtml',
+      'live.failLine', 'roadmap.live.noCopy', 'roadmap.live.stale',
+    ]) {
       assert.match(t(lang, key), stepMark, `${lang}: ${key} has no next step`);
     }
+  }
+});
+
+
+test('ui-router refreshStats defers the update before readStats and edits the panel', async () => {
+  const store = createStore({ memory: true });
+  const i = routerButton('stats:refresh', { guildId: freshGuild() });
+  const live = { async get() { i.order.push('network'); return { status: 'ok', data: null, at: Date.now(), reason: null }; } };
+  await handleUiInteraction(i, { store, live });
+  deferredUpdateBeforeNetwork(i);
+  assert.ok(text(i.edits.at(-1)).includes(t('en', 'live.failLine')), 'failed stats card not shown');
+});
+
+test('ui-router roadmapMore defers the update before the roadmap fetch', async () => {
+  await withTempDataDir(async (dir) => {
+    fs.writeFileSync(path.join(dir, 'roadmap.json'), JSON.stringify({ at: 0, issues: [], pulls: [] }));
+    const oldFetch = globalThis.fetch;
+    const i = routerButton('roadmap:more:1', { guildId: freshGuild() });
+    globalThis.fetch = async () => {
+      i.order.push('network');
+      return { ok: true, status: 200, async json() { return []; } };
+    };
+    try {
+      const store = createStore({ memory: true });
+      await handleUiInteraction(i, { store });
+      deferredUpdateBeforeNetwork(i);
+    } finally {
+      globalThis.fetch = oldFetch;
+    }
+  });
+});
+
+test('ui-router applySubmit defers ephemeral before submitApplication and edits the reply', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  const i = routerFake({
+    guildId: g,
+    customId: 'apply:modal',
+    fields: { getTextInputValue: (name) => ({ name: 'Ada', experience: 'Five years', why: 'I build for the web', link: 'https://ada.example' })[name] ?? '' },
+    guild: {
+      id: g,
+      name: 'Uplift',
+      channels: {
+        cache: new Map([['c-app', { id: 'c-app', name: 'applications', type: 0, async send() { i.order.push('network'); return { id: 'm-app' }; } }]]),
+      },
+    },
+  });
+  i.isModalSubmit = () => true;
+  await handleUiInteraction(i, { store });
+  deferredBeforeNetwork(i);
+  assert.equal(i.order.indexOf('edit') > i.order.indexOf('defer'), true);
+});
+
+test('ui-router applicationAnswer defers ephemeral before decideApplication and edits the reply', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  store.addApplication(g, { userId: 'u2', name: 'Bob', experience: 'Web', why: 'Help out', link: '' });
+  const member = { id: 'u2', async send() { return {}; } };
+  const guild = {
+    id: g,
+    name: 'Uplift',
+    members: { cache: new Map(), async fetch() { i.order.push('network'); return member; } },
+  };
+  const i = routerButton('apply:accept:1', {
+    guildId: g,
+    guild,
+    client: { guilds: { cache: new Map([[g, guild]]), async fetch() { return guild; } } },
+  });
+  await handleUiInteraction(i, { store });
+  deferredBeforeNetwork(i);
+});
+
+test('ui-router giveawayButton defers ephemeral before endGiveaway and edits the reply', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  store.addGiveaway(g, {
+    guildId: g,
+    channelId: 'c-give',
+    messageId: 'm-give',
+    hostId: 'u1',
+    prize: 'Coffee',
+    endsAt: Date.now() + 60_000,
+    entries: ['u2'],
+  });
+  const guild = {
+    id: g,
+    name: 'Uplift',
+    channels: { cache: new Map(), async fetch() { return null; } },
+    members: { cache: new Map(), async fetch() { return { id: 'u2', async send() { return {}; } }; } },
+  };
+  const i = routerButton('giveaway:end:1', {
+    guildId: g,
+    client: { guilds: { cache: new Map(), async fetch() { i.order.push('network'); return guild; } } },
+  });
+  await handleUiInteraction(i, { store });
+  deferredBeforeNetwork(i);
+});
+
+test('ui-router welcomeTest defers ephemeral before the test DM and edits the reply', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  const i = routerButton('welcome:test', {
+    guildId: g,
+    user: { id: 'u1', username: 'ada', tag: 'ada#1', async send() { i.order.push('network'); return {}; } },
+  });
+  await handleUiInteraction(i, { store });
+  deferredBeforeNetwork(i);
+});
+
+test('ui-router profileButton defers the update before fetch and compare on a new ephemeral reply', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  const member = {
+    id: 'u2',
+    user: { id: 'u2', username: 'bob', tag: 'bob#1' },
+    joinedTimestamp: Date.now() - 86_400_000,
+    roles: { cache: new Map(), highest: { id: 'r1' } },
+  };
+  const make = (customId) => {
+    const i = routerButton(customId, {
+      guildId: g,
+      guild: { id: g, name: 'Uplift', members: { cache: new Map(), async fetch() { i.order.push('network'); return member; } } },
+    });
+    return i;
+  };
+  const refresh = make('profile:refresh:u2');
+  await handleUiInteraction(refresh, { store });
+  deferredUpdateBeforeNetwork(refresh);
+
+  const compare = make('profile:compare:u2');
+  await handleUiInteraction(compare, { store });
+  deferredBeforeNetwork(compare);
+});
+
+test('ui-router transcriptSend defers ephemeral before the transcript file reply', async () => {
+  await withTempDataDir(async (dir) => {
+    const tdir = path.join(dir, 'transcripts');
+    fs.mkdirSync(tdir, { recursive: true });
+    fs.writeFileSync(path.join(tdir, 'index.json'), JSON.stringify({ items: [{ memberId: 'u2', name: 'ticket-1.txt', number: 7, messages: 3, at: Date.now() }] }));
+    fs.writeFileSync(path.join(tdir, 'ticket-1.txt'), 'hello transcript');
+    const store = createStore({ memory: true });
+    const i = routerFake({ guildId: freshGuild(), customId: 'th:get:u2', values: ['ticket-1.txt'] });
+    i.isStringSelectMenu = () => true;
+    await handleUiInteraction(i, { store });
+    const d = i.order.indexOf('defer');
+    const e = i.order.indexOf('edit');
+    assert.ok(d >= 0, 'never deferred');
+    assert.ok(e > d, 'reply edited before defer');
+    assert.equal(i.deferCalls[0]?.flags, E, 'ephemeral flag changed');
+    assert.equal(i.replies.length, 0, 'transcript sent as a new reply');
+    assert.equal(i.edits.at(-1)?.files?.length, 1, 'transcript file missing');
+  });
+});
+
+test('ui-router roles toggle menu defers the update before the role work', async () => {
+  const store = createStore({ memory: true });
+  const g = freshGuild();
+  const i = routerFake({ guildId: g, customId: 'roles:toggle', values: ['ping'] });
+  i.isStringSelectMenu = () => true;
+  const rolesCache = new Map();
+  const member = {
+    id: 'u1',
+    user: i.user,
+    roles: {
+      cache: new Map(),
+      async add(role) { i.order.push('network'); this.cache.set(role.id, role); },
+      async remove(role) { i.order.push('network'); this.cache.delete(role.id); },
+    },
+  };
+  i.member = member;
+  i.guild = {
+    id: g,
+    name: 'Uplift',
+    roles: {
+      cache: rolesCache,
+      async create(options) {
+        i.order.push('network');
+        const role = { id: 'r-ping', name: options.name };
+        rolesCache.set(role.id, role);
+        return role;
+      },
+    },
+    members: { async fetch() { i.order.push('network'); return member; } },
+  };
+  await handleUiInteraction(i, { store });
+  deferredUpdateBeforeNetwork(i);
+});
+
+test('ui-router skips a button that is already deferred and never double replies', async () => {
+  const store = createStore({ memory: true });
+  const i = routerButton('welcome:test', {
+    guildId: freshGuild(),
+    deferred: true,
+    user: { id: 'u1', username: 'ada', tag: 'ada#1', async send() { i.order.push('network'); return {}; } },
+  });
+  await handleUiInteraction(i, { store });
+  assert.equal(i.deferCalls.length, 0, 'already deferred button was deferred again');
+  assert.ok(i.order.includes('network'), 'handler did not run');
+  assert.equal(i.replies.length, 0, 'already deferred button got a new reply');
+  assert.ok(i.edits.length > 0, 'already deferred button was not edited');
+});
+
+test('ui-router failure text names a next step in English and German', async () => {
+  for (const lang of ['en', 'de']) {
+    const store = createStore({ memory: true });
+    const g = freshGuild();
+    store.setLanguage(g, lang);
+    const i = routerButton('welcome:test', {
+      guildId: g,
+      user: { id: 'u1', username: 'ada', tag: 'ada#1', async send() { i.order.push('network'); throw new Error('closed'); } },
+    });
+    await handleUiInteraction(i, { store });
+    deferredBeforeNetwork(i);
+    const body = text(i.edits.at(-1));
+    const mark = lang === 'de' ? /Nächster Schritt:/ : /Next step:/;
+    assert.match(body, mark, `${lang}: failure has no next step`);
+    assert.ok(body.includes(t(lang, 'welcomeVariants.testFail')), `${lang}: failure text missing`);
   }
 });
