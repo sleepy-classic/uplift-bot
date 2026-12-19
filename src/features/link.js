@@ -16,6 +16,7 @@ import { linkButton, primaryButton, row } from '../ui/components.js';
 import { card } from '../ui/embeds.js';
 import { buildPanelPayload, page, replyPanel, section } from '../ui/panel.js';
 import { uplink } from './upl-api.js';
+import { deferFirst, failureLine, nextStep } from './network-reply.js';
 
 export const LINK_MODAL = 'link:code';
 export const LINK_START = 'link:start';
@@ -61,7 +62,8 @@ export function plainReply(interaction, text, ...rest) {
     flags: MessageFlags.Ephemeral,
   };
   if (buttons.length > 0) payload.components = [row(...buttons)];
-  if (interaction.deferred || interaction.replied) {
+  if (interaction.deferred && typeof interaction.editReply === 'function') return interaction.editReply(payload);
+  if (interaction.replied) {
     const { flags, ...rest } = payload;
     return interaction.followUp(rest);
   }
@@ -245,10 +247,11 @@ export async function refreshLink(store, guildId, userId, api = uplink) {
 
 // The one place a code is used. It is not logged and not stored.
 export async function linkWithCode(interaction, { lang, store, code, api = uplink }) {
+  await deferFirst(interaction, { ephemeral: true });
   const result = await api.exchange(code, interaction.user.id, interaction.user.username);
   if (!result.ok) {
     if (result.reason === 'code') return plainReply(interaction, t(lang, 'link.badCode'), lang);
-    if (result.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
+    if (result.reason === 'noKey') return plainReply(interaction, failureLine(lang, t(lang, 'link.notReady'), 'setup'), lang);
     return plainReply(interaction, t(lang, 'link.busy'), lang);
   }
   store?.setLink?.(interaction.guildId, interaction.user.id, {
@@ -260,6 +263,7 @@ export async function linkWithCode(interaction, { lang, store, code, api = uplin
 }
 
 export async function showMySites(interaction, { lang, store, api = uplink, force = false } = {}) {
+  await deferFirst(interaction, { ephemeral: true });
   const view = await api.me(interaction.user.id, { force });
   if (!view.ok) {
     if (view.reason === 'none') {
@@ -270,7 +274,7 @@ export async function showMySites(interaction, { lang, store, api = uplink, forc
         lang,
       );
     }
-    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
+    if (view.reason === 'noKey') return plainReply(interaction, failureLine(lang, t(lang, 'link.notReady'), 'setup'), lang);
     return plainReply(interaction, t(lang, 'mySites.failed'), lang);
   }
 
@@ -283,6 +287,7 @@ export async function showMySites(interaction, { lang, store, api = uplink, forc
 }
 
 export async function showMyBuilds(interaction, { lang, store, api = uplink, force = false } = {}) {
+  await deferFirst(interaction, { ephemeral: true });
   const view = await api.me(interaction.user.id, { force });
   if (!view.ok) {
     if (view.reason === 'none') {
@@ -292,8 +297,8 @@ export async function showMyBuilds(interaction, { lang, store, api = uplink, for
         primaryButton(LINK_START, t(lang, 'linkDot.connect')),
       );
     }
-    if (view.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'), lang);
-    return plainReply(interaction, t(lang, 'myBuilds.failed'));
+    if (view.reason === 'noKey') return plainReply(interaction, failureLine(lang, t(lang, 'link.notReady'), 'setup'), lang);
+    return plainReply(interaction, t(lang, 'myBuilds.failed'), lang);
   }
 
   store?.setLink?.(interaction.guildId, interaction.user.id, {
@@ -305,14 +310,15 @@ export async function showMyBuilds(interaction, { lang, store, api = uplink, for
 }
 
 export async function unlinkFlow(interaction, { lang, store, api = uplink } = {}) {
+  await deferFirst(interaction, { ephemeral: true });
   const result = await api.unlink(interaction.user.id);
   if (!result.ok) {
     if (result.reason === 'none') {
       store?.clearLink?.(interaction.guildId, interaction.user.id);
       return sendPanel(interaction, unlinkSpec(lang, { done: false }));
     }
-    if (result.reason === 'noKey') return plainReply(interaction, t(lang, 'link.notReady'));
-    return plainReply(interaction, t(lang, 'unlink.failed'));
+    if (result.reason === 'noKey') return plainReply(interaction, failureLine(lang, t(lang, 'link.notReady'), 'setup'), lang);
+    return plainReply(interaction, t(lang, 'unlink.failed'), lang);
   }
   store?.clearLink?.(interaction.guildId, interaction.user.id);
   return sendPanel(interaction, unlinkSpec(lang, { done: true }));
