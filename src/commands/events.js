@@ -3,6 +3,7 @@
 
 import { GuildScheduledEventEntityType, GuildScheduledEventPrivacyLevel, MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
+import { deferFirst } from '../features/network-reply.js';
 import { findChannel } from '../setup.js';
 import { logError } from '../logger.js';
 import { S, mono } from '../ui/theme.js';
@@ -110,6 +111,7 @@ async function event(interaction, { lang }) {
     });
   }
 
+  await deferFirst(interaction, { ephemeral: true });
   let created = null;
   try {
     created = await interaction.guild.scheduledEvents.create({
@@ -173,6 +175,7 @@ async function event(interaction, { lang }) {
 }
 
 async function events(interaction, { lang }) {
+  await deferFirst(interaction);
   const all = await interaction.guild.scheduledEvents.fetch().catch(() => null);
   const now = Date.now();
   const list = [...(all?.values?.() ?? [])]
