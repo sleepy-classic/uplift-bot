@@ -47,6 +47,12 @@ export function normalizeBuild(raw) {
 }
 
 // The upgrade answer in one shape.
+// v1.32.0: a picture link is kept only when it is a real http(s) link.
+function imageUrl(value) {
+  const text = str(value, 300);
+  return /^https?:\/\/[^\s]+$/i.test(text) ? text : '';
+}
+
 export function normalizeUpgrade(raw) {
   const body = raw?.result ?? raw?.data ?? raw ?? null;
   if (!body || typeof body !== 'object') return { ok: false, reason: 'body' };
@@ -61,6 +67,9 @@ export function normalizeUpgrade(raw) {
     strength: str(pick(body, ['strength', 'level']), 40),
     resultUrl: str(pick(body, ['resultUrl', 'result_url', 'result', 'url']), 300),
     codeUrl: str(pick(body, ['codeUrl', 'code_url', 'code', 'download', 'zipUrl']), 300),
+    // v1.32.0: the before and after pictures of the upgrade, when the site sends them.
+    beforeImage: imageUrl(pick(body, ['beforeImage', 'before_image'])),
+    afterImage: imageUrl(pick(body, ['afterImage', 'after_image'])),
   };
 }
 
