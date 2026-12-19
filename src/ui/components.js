@@ -11,6 +11,7 @@ import {
 import { C, S } from './theme.js';
 import { confirmCard } from './embeds.js';
 import { t } from '../i18n.js';
+import { replyAfter } from '../features/network-reply.js';
 import { config } from '../config.js';
 
 export function row(...components) {
@@ -112,7 +113,7 @@ export async function askConfirm(interaction, options = {}) {
 
   const buttons = () => row(dangerButton(yesId, yes, true), quietButton(noId, no, true));
 
-  await interaction.reply({
+  await replyAfter(interaction, {
     embeds: [confirmCard({ lang, title: heading, body })],
     components: [row(dangerButton(yesId, yes), quietButton(noId, no))],
     flags: MessageFlags.Ephemeral,
