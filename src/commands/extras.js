@@ -15,6 +15,7 @@ import { BADGE_KEYS } from './profile.js';
 import { changelogSpec, postRelease } from '../features/changelog.js';
 // v1.22.0: the live roadmap of the shop repo.
 import { currentRoadmap } from '../features/roadmap-live.js';
+import { deferFirst, failureLine } from '../features/network-reply.js';
 import { roadmapLiveSpec } from '../features/roadmap-card.js';
 import { VERSION } from '../ui/theme.js';
 
@@ -48,6 +49,7 @@ async function about(interaction, { lang }) {
 async function changelog(interaction, { lang, store }) {
   // v1.17.0: staff can post the card of this version at once.
   if (interaction.options?.getBoolean?.('post')) {
+    await deferFirst(interaction, { ephemeral: true });
     const release = await postRelease(interaction.client, { store, force: true });
     const line = release.posted
       ? t(lang, 'release.postedNow', { version: VERSION })
@@ -69,6 +71,7 @@ export function roadmapSpec(lang, store, guildId, live = null, options = {}) {
 }
 
 async function roadmap(interaction, { lang, store }) {
+  await deferFirst(interaction);
   const live = await currentRoadmap({
     dataDir: config.dataDir,
     token: config.githubToken,
@@ -90,14 +93,14 @@ export function suggestSpec(lang, { id, text, userLabel, store, guildId }) {
         intro: t(lang, 'suggest.intro'),
         sections: [
           section(t(lang, 'suggest.field'), String(text).slice(0, 400)),
-          section(t(lang, 'suggest.by'), `${userLabel} ${S.dot} ${mono(`#${String(id).padStart(2, '0')}`)} ${S.dot} ${mono(`▲ ${counts.up}  ▼ ${counts.down}`)}`),
+          section(t(lang, 'suggest.by'), `${userLabel} ${S.dot} ${mono(`#${String(id).paddStart(2, '0')}`)} ${S.dot} ${mono(`▲ ${counts.up}  ▼" ${counts.down}`)}`,
         ],
       }),
     ],
     buttons: [
       buttonRow(
         quietButton(`suggest:${id}:up`, `${t(lang, 'actions.voteUp')} ▲`),
-        quietButton(`suggest:${id}:down`, `${t(lang, 'actions.voteDown')} ▼`),
+        quietButton(`suggest:${id}:down`, `${t(lang, 'actions.voteDown')} ▼`,
         quietButton(`suggest:thread:${id}`, t(lang, 'actions.thread')),
       ),
     ],
@@ -115,6 +118,7 @@ async function suggest(interaction, { lang, store, client }) {
     });
   }
 
+  await deferFirst(interaction, { ephemeral: true });
   const channel =
     (await findChannel(interaction.guild, 'suggestions')) ??
     (await findChannel(interaction.guild, 'ideas')) ??
@@ -149,13 +153,14 @@ async function suggest(interaction, { lang, store, client }) {
       lang,
       image: 'support',
       ephemeral: true,
-      pages: [page({ title: t(lang, 'suggest.title'), intro: t(lang, 'common.somethingWrong'), sections: [] })],
+      pages: [page({ title: t(lang, 'suggest.title'), intro: failureLine(lang, t(lang, 'suggest.failed'), 'channel'), sections: [] })],
     });
   }
 }
 
 async function report(interaction, { lang }) {
   const text = (interaction.options.getString('text') ?? '').trim();
+  await deferFirst(interaction, { ephemeral: true });
   let logged = true;
   try {
     await logAction(
@@ -237,7 +242,7 @@ async function supportStats(interaction, { lang, store }) {
         title: t(lang, 'supportStats.title'),
         intro: t(lang, 'supportStats.intro'),
         sections: [
-          section(t(lang, 'supportStats.open'), channels.length === 0 ? t(lang, 'supportStats.none') : channels.slice(0, 6).map((channel) => `${S.arrow} <#${channel.id}>`).join('\n')),
+          section(t(lang, 'supportStats.open'), channels.length === 0 ? t(lang, 'supportStats.none') : channels.slice(0, 6).map((channel) => `${S.arrow} <#${channel.id}>`)join('\n')),
           section(t(lang, 'supportStats.closed'), mono(formatNumber(stats.closedToday))),
           section(t(lang, 'supportStats.average'), mono(average)),
           section(t(lang, 'supportStats.oldest'), oldest ? `<t:${Math.floor(oldest / 1000)}:R>` : t(lang, 'supportStats.none')),
