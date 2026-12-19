@@ -36,6 +36,8 @@ import { CHECK_COOLDOWN_MS, cooldownWait } from '../src/guards.js';
 import { COMMAND_COUNT, docsGaps } from '../src/features/command-docs.js';
 import { payloads } from '../src/commands/definitions.js';
 import { strings } from '../src/i18n.js';
+import { helpView } from '../src/features/help-pages.js';
+import { VERSION } from '../src/ui/theme.js';
 
 const GUILD = '1580588452624212041';
 const USER = '111111111111111111';
@@ -403,7 +405,7 @@ test('a wrong code, an own code and a quick second try each get a clear card', a
 
 // ---------------------------------------------------------------- the help
 
-test('/help answers with one card of groups, in both languages, and it is registered', async () => {
+test('/help answers with the five doors, in both languages, and it is registered', async () => {
   assert.ok(payloads.has('help'));
   assert.equal(COMMAND_COUNT, 93);
   assert.equal(payloads.size, 93);
@@ -418,11 +420,14 @@ test('/help answers with one card of groups, in both languages, and it is regist
     };
     await general.help(interaction, { lang });
     const payload = sent[0];
-    assert.equal(payload.flags, E, `${lang}: private`);
-    assert.ok(payload.embeds.length >= 1, `${lang}: no card`);
-    assert.equal(payload.embeds[0].toJSON().footer.text, `Uplift · v1.31.0`);
-    assert.ok(payload.components.length >= 1, `${lang}: no group menu`);
-    assert.match(text(payload), new RegExp(strings[lang].help.groups.start));
+    assert.equal(payload.flags, E | MessageFlags.IsComponentsV2, `${lang}: private container`);
+    assert.equal(payload.embeds, undefined, `${lang}: a container has no embed`);
+    assert.ok(payload.components.length >= 1, `${lang}: no card`);
+    assert.match(text(payload), /Upgrade a site|Website verbessern/);
+    assert.ok(text(payload).includes(`Uplift · v${VERSION}`), `${lang}: no footer`);
+    const view = helpView(lang, 'home');
+    assert.equal(text(payload.components), JSON.stringify(view.components), `${lang}: the reply differs from the help view`);
+    assert.equal(text(payload.files), JSON.stringify(view.files), `${lang}: the pictures differ`);
     assert.doesNotMatch(text(payload), EMOJI);
   }
 });
