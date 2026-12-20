@@ -13,7 +13,8 @@
     "dev": "node --watch src/index.js",
     "test": "node --test test/*.test.js",
     "dry": "DRY_RUN=1 DISCORD_TOKEN=test-token node src/index.js",
-    "preview": "node scripts/render-preview.mjs"
+    "preview": "node scripts/render-preview.mjs",
+    "ready": "node scripts/ready.mjs"
   },
   "dependencies": {
     "discord.js": "^14.28.1"

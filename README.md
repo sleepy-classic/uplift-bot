@@ -25,8 +25,19 @@ Other local checks:
 ```bash
 npm test        # offline tests: commands, setup, score, design, panels, assistant, tickets, EN/DE
 npm run dry     # no login: builds every command and prints the count
+npm run ready   # checks node, dependencies, variables, data folder, language files and the invite link
 npm run preview # writes the card preview to docs/preview/
 ```
+
+## Host checklist
+
+Tick each line as you go. [HOSTING.md](HOSTING.md) explains the move and the free hosts.
+
+- [ ] `npm ci`
+- [ ] Fill the environment variables (names only; see the table below)
+- [ ] `npm run ready`
+- [ ] `npm start`
+- [ ] `npm run ready` again after the first start
 
 The bot needs **Server Members** and **Message Content** intents in the Discord Developer Portal. Presence stays off.
 
