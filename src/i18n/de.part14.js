@@ -1,5 +1,12 @@
 // German texts, part 14 (v1.15.0): /build und /upgrade.
 export default {
+  got: {
+    title: 'Was deine Seite bekommen hat',
+    rhythm: 'Ein Akzent, zwei Flächen',
+    legal: 'Impressum und Datenschutzseiten',
+    search: 'Suchdateien: Sitemap und robots',
+    thirdParty: 'Nichts wird von einem anderen Unternehmen geladen',
+  },
   build: {
     styleTitle: 'Welcher Stil?',
     styleIntro: 'Wähle einen der 11 Stile. Er bestimmt das Aussehen deiner Seite.',

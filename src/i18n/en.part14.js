@@ -1,5 +1,12 @@
 // English texts, part 14 (v1.15.0): /build and /upgrade.
 export default {
+  got: {
+    title: 'What your site got',
+    rhythm: 'One accent, two surfaces',
+    legal: 'Legal and privacy pages',
+    search: 'Search files: sitemap and robots',
+    thirdParty: 'Nothing loads from another company',
+  },
   build: {
     styleTitle: 'Which style?',
     styleIntro: 'Pick one of the 11 styles. It sets the look of your site.',

@@ -50,7 +50,7 @@ import { uplink } from './upl-api.js';
 import { deferFirst } from './network-reply.js';
 import { failureCopy, failureLang, failureSpec, siteFailureKind } from './failure.js';
 // v1.15.0: the two public site functions, and the strength the site offers.
-import { STRENGTHS, publicUrl, siteApi, urlInText } from './site-build.js';
+import { STRENGTHS, gotFlags, publicUrl, siteApi, urlInText } from './site-build.js';
 
 export const CANCEL_ID = 'flow:cancel';
 export const BACK_ID = 'flow:back';
@@ -438,10 +438,28 @@ function backBuildButton(lang) {
   return actionButton(BUILD_AGAIN_ID, `${S.arrow} ${t(lang, 'flow.back')}`, ButtonStyle.Secondary);
 }
 
+// The short "what your site got" block. Only true items appear, and an answer
+// with no details adds no block at all.
+export function gotItems(lang, result = {}) {
+  const flags = gotFlags(result);
+  const lines = [];
+  if (flags.rhythm) lines.push(t(lang, 'got.rhythm'));
+  if (flags.legalPages) lines.push(t(lang, 'got.legal'));
+  if (flags.searchPack) lines.push(t(lang, 'got.search'));
+  if (flags.thirdPartyReplaced) lines.push(t(lang, 'got.thirdParty'));
+  return lines;
+}
+
+function gotSection(lang, result = {}) {
+  const lines = gotItems(lang, result);
+  return lines.length ? section(t(lang, 'got.title'), lines.join('\n')) : null;
+}
+
 // The card that comes back from the build function.
 export function buildCard(lang, answers = {}, result = {}) {
   const style = String(result.style || answers.style || '');
   const gallery = cardGallery(result);
+  const got = gotSection(lang, result);
   const buttons = [];
   if (result.previewUrl) buttons.push(linkButton(t(lang, 'build.open'), result.previewUrl));
   buttons.push(actionButton(BUILD_AGAIN_ID, t(lang, 'build.again'), ButtonStyle.Primary));
@@ -461,6 +479,7 @@ export function buildCard(lang, answers = {}, result = {}) {
           section(t(lang, 'build.donePages'), String(Number(result.pages ?? 0))),
           section(t(lang, 'build.donePreview'), result.previewUrl || t(lang, 'common.none')),
           section(t(lang, 'build.doneZip'), result.zipUrl || t(lang, 'common.none')),
+          ...(got ? [got] : []),
         ],
       }),
     ],
@@ -615,6 +634,7 @@ export function upgradeConfirmSpec(lang, url, strength) {
 // The card that comes back from the upgrade function.
 export function upgradeCard(lang, result = {}) {
   const gallery = cardGallery(result);
+  const got = gotSection(lang, result);
   const buttons = [];
   if (result.resultUrl) buttons.push(linkButton(t(lang, 'upgrade.result'), result.resultUrl));
   if (result.codeUrl) buttons.push(linkButton(t(lang, 'upgrade.code'), result.codeUrl));
@@ -635,6 +655,7 @@ export function upgradeCard(lang, result = {}) {
           section(t(lang, 'upgrade.facts'), String(Number(result.facts ?? 0))),
           section(t(lang, 'upgrade.pictures'), String(Number(result.pictures ?? 0))),
           section(t(lang, 'upgrade.result'), result.resultUrl || t(lang, 'common.none')),
+          ...(got ? [got] : []),
         ],
       }),
     ],

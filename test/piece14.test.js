@@ -212,7 +212,7 @@ test('the call sends the anon key in both headers, and the body the function nee
   });
   const result = await api.build({ style: 'quiet', about: 'A shop', language: 'en' });
   assert.equal(result.ok, true);
-  assert.equal(seen[0].url, 'https://site/functions/v1/upl-build');
+  assert.equal(seen[0].url, 'https://site/functions/v1/upl-build?details=1');
   assert.equal(seen[0].options.headers.apikey, 'anon-key');
   assert.equal(seen[0].options.headers.authorization, 'Bearer anon-key');
   assert.equal(JSON.parse(seen[0].options.body).about, 'A shop');

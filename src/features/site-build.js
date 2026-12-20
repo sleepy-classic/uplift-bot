@@ -11,6 +11,9 @@ import { config } from '../config.js';
 export const SITE_TIMEOUT_MS = 20_000;
 export const BUILD_PATH = '/upl-build';
 export const UPGRADE_PATH = '/upl-upgrade';
+// Optional query for the site answer: ask for the short "what your site got"
+// details. An older function ignores it and its answer still works.
+export const DETAILS_QUERY = 'details=1';
 // The strength the site offers. The first is the gentlest.
 export const STRENGTHS = ['gentle', 'standard', 'strong'];
 
@@ -31,11 +34,191 @@ function pick(raw, keys, fallback = '') {
   return fallback;
 }
 
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+// A true or false answer in a few plain shapes, or null when it is not a flag.
+function flag(value) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value > 0;
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase();
+    if (['true', '1', 'yes', 'on', 'written', 'done'].includes(text)) return true;
+    if (['false', '0', 'no', 'off', 'none', ''].includes(text)) return false;
+  }
+  return null;
+}
+
+// The first explicit boolean flag in a list of objects, or null when none is there.
+function explicitFlag(sources, keys, objectMeansTrue = false) {
+  for (const source of sources) {
+    if (!isObject(source)) continue;
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+      const value = source[key];
+      if (value === undefined || value === null) continue;
+      if (Array.isArray(value)) return value.length > 0;
+      if (isObject(value)) {
+        for (const inner of ['written', 'done', 'pages', 'ok', 'clean', 'safe', 'replaced', 'ready', 'present']) {
+          if (!Object.prototype.hasOwnProperty.call(value, inner)) continue;
+          const nested = value[inner];
+          if (Array.isArray(nested)) return nested.length > 0;
+          if (isObject(nested)) return Object.keys(nested).length > 0;
+          const nestedFlag = flag(nested);
+          if (nestedFlag !== null) return nestedFlag;
+          if (typeof nested === 'string') return nested.trim().length > 0;
+        }
+        if (objectMeansTrue) return Object.keys(value).length > 0;
+        continue;
+      }
+      const parsed = flag(value);
+      if (parsed !== null) return parsed;
+      if (typeof value === 'string' && value.trim()) return true;
+    }
+  }
+  return null;
+}
+
+function rhythmPhraseFrom(value) {
+  if (typeof value === 'string') return str(value, 200).trim();
+  if (!isObject(value)) return '';
+  const direct = pick(value, ['rhythmPhrase', 'rhythm_phrase', 'phrase', 'plain', 'text', 'summary'], '');
+  if (direct) return str(direct, 200).trim();
+  const report = isObject(value.report) ? value.report : null;
+  if (report) {
+    const text = pick(report, ['en', 'plain', 'de'], '');
+    if (text) return str(text, 200).trim();
+  }
+  return '';
+}
+
+function rhythmOf(details, roots) {
+  const phraseKeys = ['rhythmPhrase', 'rhythm_phrase', 'rhythmText', 'rhythm_text'];
+  for (const source of [...details, ...roots]) {
+    if (!isObject(source)) continue;
+    for (const key of phraseKeys) {
+      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+      const value = source[key];
+      if (typeof value !== 'string') continue;
+      const phrase = str(value, 200).trim();
+      if (phrase) return { on: true, phrase };
+    }
+    if (!Object.prototype.hasOwnProperty.call(source, 'rhythm')) continue;
+    const value = source.rhythm;
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'boolean') return { on: value, phrase: '' };
+    if (typeof value === 'number') return { on: value > 0, phrase: '' };
+    if (typeof value === 'string') {
+      const phrase = str(value, 200).trim();
+      if (!phrase) continue;
+      if (['false', '0', 'no', 'off', 'none'].includes(phrase.toLowerCase())) return { on: false, phrase: '' };
+      return { on: true, phrase };
+    }
+    if (isObject(value)) {
+      return { on: Object.keys(value).length > 0, phrase: rhythmPhraseFrom(value) };
+    }
+  }
+  return { on: false, phrase: '' };
+}
+
+function fileNamesOf(raw, body) {
+  const names = new Set();
+  for (const source of [body, raw, raw?.result, raw?.data, raw?.build]) {
+    if (!isObject(source)) continue;
+    for (const key of ['files', 'previews']) {
+      if (!isObject(source[key])) continue;
+      for (const name of Object.keys(source[key])) names.add(String(name).toLowerCase());
+    }
+  }
+  return names;
+}
+
+function detailSources(raw, body) {
+  const nested = [raw?.result, raw?.data, raw?.build].filter(isObject);
+  const details = [];
+  for (const source of [raw, body, ...nested]) {
+    if (!isObject(source)) continue;
+    for (const key of ['details', 'got', 'extras']) {
+      if (isObject(source[key])) details.push(source[key]);
+    }
+  }
+  const roots = [body, raw, ...nested].filter(isObject);
+  return { details, roots };
+}
+
+// The four short details on the result card. Every field is optional: a missing
+// field or an older answer gives false and the card says nothing about it.
+export function gotFlags(input = {}) {
+  const outer = input?.result ?? input?.data ?? input ?? null;
+  const nested = isObject(outer?.build) ? outer.build : null;
+  const body = nested ? { ...outer, ...nested } : outer;
+  const off = { rhythm: false, rhythmPhrase: '', legalPages: false, searchPack: false, thirdPartyReplaced: false };
+  if (!isObject(body)) return off;
+  const { details, roots } = detailSources(input, body);
+  const rhythm = rhythmOf(details, roots);
+  const names = fileNamesOf(input, body);
+
+  const legalExplicit = explicitFlag(
+    [...details, ...roots],
+    ['legalPages', 'legal_pages', 'legalPagesWritten', 'legal_pages_written', 'legalWritten', 'legal_written', 'privacyPages', 'privacy_pages'],
+    true,
+  );
+  const legalScoped = explicitFlag(details, ['legal', 'privacy'], true);
+  const legalObject = isObject(body.legal) || (Array.isArray(body.legal) && body.legal.length > 0);
+  const legalPages = legalExplicit ?? legalScoped ?? (legalObject || (names.has('impressum.html') && names.has('datenschutz.html')));
+
+  const searchExplicit = explicitFlag(
+    [...details, ...roots],
+    ['searchPack', 'search_pack', 'searchPackWritten', 'search_pack_written', 'searchFiles', 'search_files', 'sitemap', 'sitemapWritten', 'sitemap_written'],
+    true,
+  );
+  const searchScoped = explicitFlag(details, ['search'], true);
+  const searchPack = searchExplicit ?? searchScoped ?? (names.has('sitemap.xml') && names.has('robots.txt'));
+
+  const thirdExplicit = explicitFlag(
+    [...details, ...roots],
+    [
+      'thirdPartyReplaced', 'third_party_replaced', 'thirdPartySafe', 'third_party_safe',
+      'thirdPartyClean', 'third_party_clean', 'thirdPartyGuard', 'third_party_guard',
+      'externalReplaced', 'external_replaced', 'outsideReplaced', 'outside_replaced',
+      'nothingExternal', 'nothing_external', 'noThirdParty', 'no_third_party',
+    ],
+    true,
+  );
+  const thirdScoped = explicitFlag(details, ['thirdParty', 'third_party', 'external', 'outside'], true);
+  let thirdPartyReplaced = thirdExplicit ?? thirdScoped;
+  if (thirdPartyReplaced === null || thirdPartyReplaced === undefined) {
+    thirdPartyReplaced = false;
+    for (const source of roots) {
+      const report = source.thirdParty ?? source.third_party;
+      if (typeof report === 'boolean') { thirdPartyReplaced = report; break; }
+      if (typeof report === 'string') { const text = str(report, 200).trim(); if (text) { thirdPartyReplaced = !['false', '0', 'no', 'off', 'none'].includes(text.toLowerCase()); break; } }
+      if (!isObject(report)) continue;
+      if (report.blocked === true || report.clean === false || report.ok === false || report.safe === false) { thirdPartyReplaced = false; break; }
+      if (report.clean === true || report.ok === true || report.safe === true) { thirdPartyReplaced = true; break; }
+      if (Array.isArray(report.actions) || Array.isArray(report.findings) || Array.isArray(report.hosts)) { thirdPartyReplaced = true; break; }
+    }
+  }
+
+  return {
+    rhythm: rhythm.on,
+    rhythmPhrase: rhythm.phrase,
+    legalPages: Boolean(legalPages),
+    searchPack: Boolean(searchPack),
+    thirdPartyReplaced: Boolean(thirdPartyReplaced),
+  };
+}
+
 // The build answer in one shape, whatever the function wraps it in.
 export function normalizeBuild(raw) {
-  const body = raw?.result ?? raw?.data ?? raw ?? null;
+  const outer = raw?.result ?? raw?.data ?? raw ?? null;
+  const nested = isObject(outer?.build) ? outer.build : null;
+  const body = nested ? { ...outer, ...nested } : outer;
   if (!body || typeof body !== 'object') return { ok: false, reason: 'body' };
-  const pages = body.pages ?? body.pageCount ?? body.pages_count ?? [];
+  const names = fileNamesOf(raw, body);
+  const htmlFiles = [...names].filter((name) => /\.html?$/i.test(name)).length;
+  const pages = body.pages ?? body.pageCount ?? body.pages_count ?? htmlFiles;
   return {
     ok: true,
     name: str(pick(body, ['name', 'siteName', 'site_name', 'title', 'slug']), 120),
@@ -46,6 +229,7 @@ export function normalizeBuild(raw) {
     // v1.32.0: the before and after pictures of the build, when the site sends them.
     beforeImage: imageUrl(pick(body, ['beforeImage', 'before_image'])),
     afterImage: imageUrl(pick(body, ['afterImage', 'after_image'])),
+    ...gotFlags(raw),
   };
 }
 
@@ -123,6 +307,7 @@ export function normalizeUpgrade(raw) {
     // v1.32.0: the before and after pictures of the upgrade, when the site sends them.
     beforeImage: imageUrl(pick(body, ['beforeImage', 'before_image'])),
     afterImage: imageUrl(pick(body, ['afterImage', 'after_image'])),
+    ...gotFlags(raw),
   };
 }
 
@@ -150,13 +335,14 @@ export function createSiteApi({
     }
   }
 
-  async function post(path, body) {
+  async function post(path, body, { details = false } = {}) {
     if (!key) {
       lastReason = 'noKey';
       return { ok: false, reason: 'noKey' };
     }
+    const address = details ? `${path}${path.includes('?') ? '&' : '?'}${DETAILS_QUERY}` : path;
     try {
-      const response = await fetchImpl(`${base}${path}`, {
+      const response = await fetchImpl(`${base}${address}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -199,13 +385,13 @@ export function createSiteApi({
     // v1.32.0: the address for the before and after pictures, only when it is valid.
     const address = publicUrl(url);
     if (address) body.url = address;
-    const raw = await post(BUILD_PATH, body);
+    const raw = await post(BUILD_PATH, body, { details: true });
     if (!raw.ok) return raw;
     return normalizeBuild(raw);
   }
 
   async function upgrade({ url, strength = 'standard', discordId = '', discordName = '' } = {}) {
-    const raw = await post(UPGRADE_PATH, { url, strength, discordId, discordName, source: 'discord' });
+    const raw = await post(UPGRADE_PATH, { url, strength, discordId, discordName, source: 'discord' }, { details: true });
     if (!raw.ok) return raw;
     return normalizeUpgrade(raw);
   }
