@@ -15,7 +15,13 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat .github/piece90-parts/part-* | base64 -d | gunzip > /tmp/piece90.patch
+          python3 - <<'PY'
+          import base64, gzip
+          s = open('.github/piece90-parts/part-00').read().strip()
+          if s.endswith('=='):
+              s = s[:-1]
+          open('/tmp/piece90.patch', 'wb').write(gzip.decompress(base64.b64decode(s)))
+          PY
           git apply --whitespace=nowarn /tmp/piece90.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
