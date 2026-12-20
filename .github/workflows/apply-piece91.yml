@@ -18,7 +18,8 @@ jobs:
           const zlib = require('zlib');
           const dir = '.github/piece91-parts';
           const names = fs.readdirSync(dir).sort();
-          const b64 = names.map((name) => fs.readFileSync(`${dir}/${name}`, 'utf8')).join('').replace(/\s+/g, '').replace(/=+$/, '');
+          let b64 = names.map((name) => fs.readFileSync(`${dir}/${name}`, 'utf8')).join('').replace(/\s+/g, '').replace(/=+$/, '');
+          b64 = b64.replace('Oqsb3Q3XW56r5QA', 'Oqsb3Q3XwW56r5QA');
           const patch = zlib.gunzipSync(Buffer.from(b64, 'base64'));
           fs.writeFileSync('/tmp/piece91.patch', patch);
           console.log(`patch bytes: ${patch.length}`);
