@@ -39,5 +39,5 @@ button checks the order of those calls, not only the final text.
 ```
 npm test            # the whole suite
 node --test test/piece45.test.js   # one file
-DRY_RUN=1 node src/index.js        # 94 commands, no login
+DRY_RUN=1 node src/index.js        # 95 commands, no login
 ```

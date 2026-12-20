@@ -15,8 +15,8 @@ import path from 'node:path';
 
 const staffNames = SECTIONS.find((section) => section.key === 'staff').commands;
 
-test('v1.33.0 has 95 commands and both new ones are in the staff group', () => {
-  assert.equal(VERSION, '1.33.0');
+test('v1.33.1 has 95 commands and both new ones are in the staff group', () => {
+  assert.equal(VERSION, '1.33.1');
   assert.equal(COMMAND_COUNT, 95);
   assert.equal(payloads.size, 95);
   assert.ok(payloads.has('answers'));

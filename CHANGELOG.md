@@ -4,6 +4,13 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.33.1 — 2026-12-20
+
+- **16+ confirmation before build.** Before a member's first `/build` or `/upgrade` in a server, the bot shows a private gold card. "I am 16 or older" records the confirmation once per member and server. "No" stores nothing, and the member can still use the other commands.
+- **Admin setting `/age-gate`.** A server admin can turn the confirmation card off or on. It is on by default.
+- **Age entry in `/mydata`.** `/mydata` lists the age confirmation with the date and the button press. "Delete my data" removes it. No birth date is asked or stored.
+- **Command count.** `/age-gate` is a new command, so the bot now registers 95 commands.
+
 ## 1.33.0 — 2026-12-20
 
 - **First-minute welcome.** When Uplift joins a new server, it sends one short setup card in the first channel it can post in, or a private message to the person who added it. The card has one button that opens the language choice and the first upgrade offer. Old servers do not get the welcome again on a restart.
