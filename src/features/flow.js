@@ -45,6 +45,7 @@ import {
   updatePanel,
 } from '../ui/panel.js';
 import { config } from '../config.js';
+import { log } from '../logger.js';
 import { accountUrl, linkWithCode, showMyBuilds, showMySites, unlinkFlow } from './link.js';
 import { uplink } from './upl-api.js';
 import { deferFirst } from './network-reply.js';
@@ -438,21 +439,29 @@ function backBuildButton(lang) {
   return actionButton(BUILD_AGAIN_ID, `${S.arrow} ${t(lang, 'flow.back')}`, ButtonStyle.Secondary);
 }
 
-// The short "what your site got" block. Only true items appear, and an answer
-// with no details adds no block at all.
+// The short "what your site got" block. A missing answer adds no block and one
+// log line; a false flag gives its plain line, except the third-party line.
 export function gotItems(lang, result = {}) {
   const flags = gotFlags(result);
+  if (!flags.hasDetails) return [];
   const lines = [];
-  if (flags.rhythm) lines.push(t(lang, 'got.rhythm'));
-  if (flags.legalPages) lines.push(t(lang, 'got.legal'));
-  if (flags.searchPack) lines.push(t(lang, 'got.search'));
+  if (flags.rhythmPhrase) lines.push(t(lang, 'got.rhythm', { phrase: flags.rhythmPhrase }));
+  lines.push(t(lang, flags.legalPages ? 'got.legal' : 'got.legalMissing'));
+  lines.push(t(lang, flags.searchPack ? 'got.search' : 'got.searchLater'));
   if (flags.thirdPartyReplaced) lines.push(t(lang, 'got.thirdParty'));
-  return lines;
+  return lines.filter((line) => Boolean(String(line ?? '').trim()));
 }
 
 function gotSection(lang, result = {}) {
   const lines = gotItems(lang, result);
   return lines.length ? section(t(lang, 'got.title'), lines.join('\n')) : null;
+}
+
+// One line when the site sends no details. The card still shows the normal answer.
+function noteMissingDetails(kind, result) {
+  if (result?.ok && !result?.hasDetails) {
+    log(`${kind}: the site sent no details; the card shows the normal answer`);
+  }
 }
 
 // The card that comes back from the build function.
@@ -522,6 +531,7 @@ export async function runBuild(interaction, { lang, site = siteApi, store = null
     store?.addBuildRun?.(interaction.guildId, interaction.user?.id, {
       url: address || result.previewUrl || result.resultUrl || result.url || '',
     });
+    noteMissingDetails('build', result);
   }
 
   const spec = result.ok
@@ -688,6 +698,7 @@ export async function runUpgrade(interaction, { lang, site = siteApi, store = nu
     store?.addUpgradeRun?.(interaction.guildId, interaction.user?.id, {
       url: answers.url || result.resultUrl || '',
     });
+    noteMissingDetails('upgrade', result);
   }
 
   const spec = result.ok

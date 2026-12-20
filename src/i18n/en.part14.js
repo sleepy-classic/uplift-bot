@@ -2,10 +2,12 @@
 export default {
   got: {
     title: 'What your site got',
-    rhythm: 'One accent, two surfaces',
-    legal: 'Legal and privacy pages',
-    search: 'Search files: sitemap and robots',
-    thirdParty: 'Nothing loads from another company',
+    rhythm: 'Look: {phrase}',
+    legal: 'Legal pages are in the site.',
+    legalMissing: 'Legal pages are missing. The owner must add them.',
+    search: 'The search pack is in place.',
+    searchLater: 'The search pack is written after the site goes live.',
+    thirdParty: 'A third-party script was replaced or removed.',
   },
   build: {
     styleTitle: 'Which style?',

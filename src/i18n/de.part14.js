@@ -2,10 +2,12 @@
 export default {
   got: {
     title: 'Was deine Seite bekommen hat',
-    rhythm: 'Ein Akzent, zwei Flächen',
-    legal: 'Impressum und Datenschutzseiten',
-    search: 'Suchdateien: Sitemap und robots',
-    thirdParty: 'Nichts wird von einem anderen Unternehmen geladen',
+    rhythm: 'Aussehen: {phrase}',
+    legal: 'Impressum und Datenschutz sind in der Seite.',
+    legalMissing: 'Impressum und Datenschutz fehlen. Der Owner muss sie ergänzen.',
+    search: 'Das Suchpaket ist vorhanden.',
+    searchLater: 'Das Suchpaket wird geschrieben, sobald die Seite online ist.',
+    thirdParty: 'Ein Skript eines Dritten wurde ersetzt oder entfernt.',
   },
   build: {
     styleTitle: 'Welcher Stil?',

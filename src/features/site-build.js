@@ -147,15 +147,58 @@ function detailSources(raw, body) {
   return { details, roots };
 }
 
-// The four short details on the result card. Every field is optional: a missing
-// field or an older answer gives false and the card says nothing about it.
+const DETAIL_KEYS = [
+  'rhythmPhrase', 'rhythm_phrase', 'rhythmText', 'rhythm_text',
+  'legalPages', 'legal_pages', 'searchPack', 'search_pack',
+  'thirdPartyReplaced', 'third_party_replaced',
+];
+
+// True when the answer or its details object carries at least one real detail.
+function hasDetailData(sources) {
+  for (const source of sources) {
+    if (!isObject(source)) continue;
+    for (const key of DETAIL_KEYS) {
+      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+      const value = source[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && !value.trim()) continue;
+      return true;
+    }
+    // Older answers carry rhythm or thirdParty objects and still give a block.
+    for (const key of ['rhythm', 'thirdParty', 'third_party']) {
+      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+      const value = source[key];
+      if (value === undefined || value === null || value === false) continue;
+      if (typeof value === 'string' && !value.trim()) continue;
+      if (isObject(value) && Object.keys(value).length === 0) continue;
+      if (Array.isArray(value) && value.length === 0) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+// The four short details on the result card. `hasDetails` says whether the
+// answer carried details at all, so an older answer adds no block.
 export function gotFlags(input = {}) {
+  // Already normalized: trust its flag and keep the values.
+  if (isObject(input) && typeof input.hasDetails === 'boolean') {
+    return {
+      hasDetails: input.hasDetails,
+      rhythm: Boolean(input.rhythm),
+      rhythmPhrase: str(input.rhythmPhrase, 200).trim(),
+      legalPages: Boolean(input.legalPages),
+      searchPack: Boolean(input.searchPack),
+      thirdPartyReplaced: Boolean(input.thirdPartyReplaced),
+    };
+  }
   const outer = input?.result ?? input?.data ?? input ?? null;
   const nested = isObject(outer?.build) ? outer.build : null;
   const body = nested ? { ...outer, ...nested } : outer;
-  const off = { rhythm: false, rhythmPhrase: '', legalPages: false, searchPack: false, thirdPartyReplaced: false };
+  const off = { hasDetails: false, rhythm: false, rhythmPhrase: '', legalPages: false, searchPack: false, thirdPartyReplaced: false };
   if (!isObject(body)) return off;
   const { details, roots } = detailSources(input, body);
+  if (!hasDetailData([...details, ...roots])) return off;
   const rhythm = rhythmOf(details, roots);
   const names = fileNamesOf(input, body);
 
@@ -202,6 +245,7 @@ export function gotFlags(input = {}) {
   }
 
   return {
+    hasDetails: true,
     rhythm: rhythm.on,
     rhythmPhrase: rhythm.phrase,
     legalPages: Boolean(legalPages),
