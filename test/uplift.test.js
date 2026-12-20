@@ -408,8 +408,8 @@ test('a wrong code, an own code and a quick second try each get a clear card', a
 
 test('/help answers with the five start commands, in both languages, and it is registered', async () => {
   assert.ok(payloads.has('help'));
-  assert.equal(COMMAND_COUNT, 93);
-  assert.equal(payloads.size, 93);
+  assert.equal(COMMAND_COUNT, 94);
+  assert.equal(payloads.size, 94);
   assert.deepEqual(docsGaps(['help', 'brief', 'plan', 'referral']), []);
 
   for (const lang of ['en', 'de']) {

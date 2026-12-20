@@ -84,7 +84,7 @@ export const builders = [
 
   // --------------------------------------------------------- uplift studio
   urlOption(
-    base('score', 'Scores a website out of 100 with a fix list.', 'Bewertet eine Website mit 100 Punkten und einer Fix-Liste.'),
+    base('score', 'Scores a site out of 100 with a fix list.', 'Bewertet eine Seite mit 100 Punkten und Fix-Liste.'),
     'The full link, like https://example.com',
     'Der vollständige Link, z. B. https://example.com',
   ),
@@ -127,14 +127,14 @@ export const builders = [
   base('demos', 'The three demo shops.', 'Die drei Demo-Läden.'),
   base(
     'price',
-    'Free to look. Premium 24.99, Max 49.99, code 19 EUR.',
-    'Kostenlos ansehen. Premium 24,99, Max 49,99, Code 19 EUR.',
+    'Free. Premium 24.99, Max 49.99, code 19 EUR.',
+    'Kostenlos. Premium 24,99, Max 49,99, Code 19 EUR.',
   ),
   // v1.10.0: the three share tools live here, so the command count stays 74.
   base(
     'links',
-    'All Uplift links, a badge, a share card and your code.',
-    'Alle Uplift-Links, Abzeichen, Share-Karte und dein Code.',
+    'All Uplift links, a badge, share card and code.',
+    'Alle Uplift-Links, Abzeichen, Share-Karte, Code.',
   )
     .addStringOption((option) =>
       option
@@ -561,7 +561,7 @@ export const builders = [
         .setRequired(false),
     ),
   // v1.26.0: the same knowledge file, quoted, with no model and no network.
-  base('answer', 'Finds the closest pages in the knowledge file. No AI.', 'Findet die nächsten Seiten in der Wissensdatei. Ohne KI.').addStringOption((option) =>
+  base('answer', 'Finds the closest knowledge pages. No AI.', 'Findet die nächsten Wissensseiten. Ohne KI.').addStringOption((option) =>
     option
       .setName('words')
       .setDescription('A few words: price, wall, demo, AI chat, ticket.')
@@ -761,6 +761,11 @@ export const builders = [
   base('my-builds', 'Your recent builds, with the score and the style.', 'Deine neuesten Builds, mit Punktzahl und Stil.'),
   base('unlink', 'Removes the link to your account.', 'Entfernt die Verbindung zu deinem Konto.'),
   base(
+    'mydata',
+    'Shows and deletes your stored data.',
+    'Zeigt und löscht deine gespeicherten Daten.',
+  ),
+  base(
     'health',
     'Version, uptime and every key.',
     'Version, Laufzeit und jeder Schlüssel.',
@@ -832,6 +837,7 @@ export const SECTIONS = [
       'my-sites',
       'my-builds',
       'unlink',
+      'mydata',
       'rules',
       'language',
       'site',

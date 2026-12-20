@@ -455,7 +455,7 @@ function cardGallery(result = {}) {
 }
 
 // Runs the build with the answers the flow already has.
-export async function runBuild(interaction, { lang, site = siteApi } = {}) {
+export async function runBuild(interaction, { lang, site = siteApi, store = null } = {}) {
   const state = getState(interaction);
   const answers = state?.answers ?? {};
   if (!answers.style || !answers.about) {
@@ -479,6 +479,12 @@ export async function runBuild(interaction, { lang, site = siteApi } = {}) {
     discordName: interaction.user?.username ?? '',
     ...(address ? { url: address } : {}),
   });
+
+  if (result.ok) {
+    store?.addBuildRun?.(interaction.guildId, interaction.user?.id, {
+      url: address || result.previewUrl || result.resultUrl || result.url || '',
+    });
+  }
 
   const spec = result.ok
     ? buildCard(lang, answers, result)
@@ -618,7 +624,7 @@ export function upgradeCard(lang, result = {}) {
 }
 
 // Runs the upgrade with the answers the flow already has.
-export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
+export async function runUpgrade(interaction, { lang, site = siteApi, store = null } = {}) {
   const state = getState(interaction);
   const answers = state?.answers ?? {};
   if (!answers.url || !answers.strength) {
@@ -637,6 +643,12 @@ export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
     discordId: interaction.user?.id ?? '',
     discordName: interaction.user?.username ?? '',
   });
+
+  if (result.ok) {
+    store?.addUpgradeRun?.(interaction.guildId, interaction.user?.id, {
+      url: answers.url || result.resultUrl || '',
+    });
+  }
 
   const spec = result.ok
     ? upgradeCard(lang, result)
@@ -762,7 +774,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
     if (id === UPGRADE_START_ID) {
-      await runUpgrade(interaction, { lang, site });
+      await runUpgrade(interaction, { lang, site, store });
       return true;
     }
     if (id === UPGRADE_AGAIN_ID) {
@@ -770,7 +782,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
     if (id === UPGRADE_RETRY_ID) {
-      await runUpgrade(interaction, { lang, site });
+      await runUpgrade(interaction, { lang, site, store });
       return true;
     }
     if (id === BUILD_AGAIN_ID) {
@@ -778,7 +790,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
     if (id === BUILD_RETRY_ID) {
-      await runBuild(interaction, { lang, site });
+      await runBuild(interaction, { lang, site, store });
       return true;
     }
     return false;
@@ -821,7 +833,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       state.answers = { ...(state.answers ?? {}), language: value };
       state.step = 4;
       setState(interaction, state);
-      return runBuild(interaction, { lang, site });
+      return runBuild(interaction, { lang, site, store });
     }
 
     // /upgrade: the strength, then the confirm.

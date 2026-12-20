@@ -68,6 +68,10 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.live ??= { history: [], upgrades: null, health: null };
     entry.siteOfWeek ??= null;
     entry.guess ??= {};
+    // v1.33.0: the member profile and the build/upgrade runs kept for /mydata.
+    entry.members ??= {};
+    entry.buildRuns ??= {};
+    entry.upgradeRuns ??= {};
     return entry;
   }
 
@@ -99,6 +103,59 @@ export function createStore({ dir = './data', memory = false } = {}) {
       entry.meta['lang.member'][String(userId)] = normalizeLang(lang);
       save();
       return entry.meta['lang.member'][String(userId)];
+    },
+    // The small member profile shown by /mydata: the name and the first time
+    // the bot saw this member in the guild. The first seen date never changes.
+    member(guildId, userId) {
+      return guild(guildId).members[String(userId)] ?? null;
+    },
+    touchMember(guildId, userId, { displayName = '', at = Date.now() } = {}) {
+      const entry = guild(guildId);
+      const key = String(userId);
+      const when = Number(at) || Date.now();
+      const name = String(displayName ?? '').slice(0, 100);
+      const current = entry.members[key];
+      if (!current) {
+        entry.members[key] = { displayName: name, firstSeen: when };
+        save();
+        return entry.members[key];
+      }
+      let changed = false;
+      if (name && current.displayName !== name) {
+        current.displayName = name;
+        changed = true;
+      }
+      if (!current.firstSeen) {
+        current.firstSeen = when;
+        changed = true;
+      }
+      if (changed) save();
+      return current;
+    },
+    // Completed /build and /upgrade runs. Each line is the date and the site.
+    buildRuns(guildId, userId) {
+      return guild(guildId).buildRuns[String(userId)] ?? [];
+    },
+    addBuildRun(guildId, userId, { at = Date.now(), url = '' } = {}) {
+      const entry = guild(guildId);
+      const key = String(userId);
+      const list = (entry.buildRuns[key] ??= []);
+      const record = { at: Number(at) || Date.now(), url: String(url ?? '').slice(0, 500) };
+      list.push(record);
+      save();
+      return record;
+    },
+    upgradeRuns(guildId, userId) {
+      return guild(guildId).upgradeRuns[String(userId)] ?? [];
+    },
+    addUpgradeRun(guildId, userId, { at = Date.now(), url = '' } = {}) {
+      const entry = guild(guildId);
+      const key = String(userId);
+      const list = (entry.upgradeRuns[key] ??= []);
+      const record = { at: Number(at) || Date.now(), url: String(url ?? '').slice(0, 500) };
+      list.push(record);
+      save();
+      return record;
     },
     languageFor(guildId, userId) {
       return this.memberLanguage(guildId, userId) ?? this.language(guildId);
@@ -844,6 +901,247 @@ export function createStore({ dir = './data', memory = false } = {}) {
       entry.meta.talks[String(userId)] = list.slice(-3);
       save();
       return entry.meta.talks[String(userId)];
+    },
+
+    // ------------------------------------------------------- v1.33.0 member data
+    // Removes every member-level record in this guild store. Guild settings and
+    // language stay untouched. Returns the counts so a report can say what went.
+    purgeMember(guildId, userId) {
+      const entry = guild(guildId);
+      const id = String(userId ?? '');
+      const removed = {
+        profile: 0, warns: 0, ideas: 0, levels: 0, votes: 0, pollVotes: 0, ticketRooms: 0,
+        applications: 0, applicationRefs: 0, giveaways: 0, giveawayEntries: 0, rate: 0,
+        language: 0, ratings: 0, ratingRefs: 0, referrals: 0, referralUses: 0, links: 0,
+        badges: 0, briefs: 0, answers: 0, answerVotes: 0, talks: 0, notes: 0, noteRefs: 0,
+        feedback: 0, polls: 0, reminders: 0, subscribers: 0, checks: 0, guess: 0,
+        assistantMembers: 0, assistantThreads: 0, buildRuns: 0, upgradeRuns: 0, resetPending: 0,
+      };
+      if (!id) return removed;
+      const has = (value) => String(value ?? '') === id;
+
+      if (entry.members?.[id]) {
+        delete entry.members[id];
+        removed.profile = 1;
+      }
+      if (entry.warns?.[id]) {
+        removed.warns = entry.warns[id].length;
+        delete entry.warns[id];
+      }
+      const ideasBefore = entry.ideas.length;
+      entry.ideas = entry.ideas.filter((idea) => !has(idea?.by));
+      removed.ideas = ideasBefore - entry.ideas.length;
+      if (entry.levels?.[id]) {
+        delete entry.levels[id];
+        removed.levels = 1;
+      }
+      for (const [key, row] of Object.entries(entry.votes ?? {})) {
+        if (!row || typeof row !== 'object') continue;
+        const before = (row.up?.length ?? 0) + (row.down?.length ?? 0);
+        row.up = (row.up ?? []).filter((value) => !has(value));
+        row.down = (row.down ?? []).filter((value) => !has(value));
+        removed.votes += before - ((row.up?.length ?? 0) + (row.down?.length ?? 0));
+        if ((row.up?.length ?? 0) === 0 && (row.down?.length ?? 0) === 0) delete entry.votes[key];
+      }
+      for (const [channelId, room] of Object.entries(entry.ticketRooms ?? {})) {
+        if (has(room?.userId)) {
+          delete entry.ticketRooms[channelId];
+          removed.ticketRooms += 1;
+        }
+      }
+      const appsBefore = entry.applications.length;
+      entry.applications = entry.applications.filter((app) => !has(app?.userId));
+      removed.applications = appsBefore - entry.applications.length;
+      for (const app of entry.applications) {
+        if (has(app?.decidedBy)) {
+          app.decidedBy = '';
+          removed.applicationRefs += 1;
+        }
+      }
+      if (entry.applied?.[id] !== undefined) delete entry.applied[id];
+      const giveaways = [];
+      for (const giveaway of entry.giveaways ?? []) {
+        if (has(giveaway?.hostId)) {
+          removed.giveaways += 1;
+          continue;
+        }
+        if (Array.isArray(giveaway.entries)) {
+          const before = giveaway.entries.length;
+          giveaway.entries = giveaway.entries.filter((value) => !has(value));
+          removed.giveawayEntries += before - giveaway.entries.length;
+        }
+        if (has(giveaway?.winnerId)) giveaway.winnerId = null;
+        giveaways.push(giveaway);
+      }
+      entry.giveaways = giveaways;
+      for (const key of Object.keys(entry.rate ?? {})) {
+        if (String(key) === id || String(key).split(':').includes(id)) {
+          delete entry.rate[key];
+          removed.rate += 1;
+        }
+      }
+      if (entry.meta?.['lang.member']?.[id] !== undefined) {
+        delete entry.meta['lang.member'][id];
+        removed.language = 1;
+      }
+      const ratings = [];
+      for (const rating of entry.meta?.ratings ?? []) {
+        if (has(rating?.by)) {
+          removed.ratings += 1;
+          continue;
+        }
+        if (has(rating?.staffId)) {
+          rating.staffId = '';
+          removed.ratingRefs += 1;
+        }
+        ratings.push(rating);
+      }
+      if (entry.meta?.ratings) entry.meta.ratings = ratings;
+      if (entry.meta?.['referral.by']?.[id] !== undefined) {
+        delete entry.meta['referral.by'][id];
+        removed.referrals += 1;
+      }
+      for (const [code, list] of Object.entries(entry.meta?.referrals ?? {})) {
+        if (!Array.isArray(list)) continue;
+        const before = list.length;
+        const next = list.filter((value) => !has(value));
+        removed.referralUses += before - next.length;
+        if (next.length === 0) delete entry.meta.referrals[code];
+        else entry.meta.referrals[code] = next;
+      }
+      for (const key of ['links', 'badges', 'briefs', 'talks']) {
+        if (entry.meta?.[key]?.[id] === undefined) continue;
+        const value = entry.meta[key][id];
+        if (key === 'links') removed.links = 1;
+        if (key === 'badges') removed.badges = Object.keys(value ?? {}).length;
+        if (key === 'briefs') removed.briefs = Array.isArray(value) ? value.length : 1;
+        if (key === 'talks') removed.talks = Array.isArray(value) ? value.length : 1;
+        delete entry.meta[key][id];
+      }
+      const removedAnswerIds = new Set();
+      if (Array.isArray(entry.meta?.answers)) {
+        const next = [];
+        for (const row of entry.meta.answers) {
+          if (has(row?.userId)) {
+            removed.answers += 1;
+            if (row?.id) removedAnswerIds.add(String(row.id));
+          } else next.push(row);
+        }
+        entry.meta.answers = next;
+      }
+      if (entry.meta?.votes?.seen) {
+        for (const [answerId, voters] of Object.entries(entry.meta.votes.seen)) {
+          if (!voters || typeof voters !== 'object' || voters[id] === undefined) continue;
+          delete voters[id];
+          removed.answerVotes += 1;
+          if (Object.keys(voters).length === 0) delete entry.meta.votes.seen[answerId];
+        }
+      }
+      if (entry.meta?.votes?.answers) {
+        for (const answerId of removedAnswerIds) delete entry.meta.votes.answers[answerId];
+      }
+      if (entry.notes?.[id]) {
+        removed.notes = entry.notes[id].length;
+        delete entry.notes[id];
+      }
+      for (const list of Object.values(entry.notes ?? {})) {
+        if (!Array.isArray(list)) continue;
+        for (const note of list) {
+          if (has(note?.by)) {
+            note.by = '';
+            removed.noteRefs += 1;
+          }
+        }
+      }
+      const feedbackBefore = entry.feedback.length;
+      entry.feedback = entry.feedback.filter((row) => !has(row?.by));
+      removed.feedback = feedbackBefore - entry.feedback.length;
+      const polls = [];
+      for (const poll of entry.polls ?? []) {
+        if (has(poll?.by)) {
+          removed.polls += 1;
+          continue;
+        }
+        for (const option of poll.options ?? []) {
+          if (!Array.isArray(option?.votes)) continue;
+          const before = option.votes.length;
+          option.votes = option.votes.filter((value) => !has(value));
+          removed.pollVotes += before - option.votes.length;
+        }
+        polls.push(poll);
+      }
+      entry.polls = polls;
+      const remindersBefore = entry.reminders.length;
+      entry.reminders = entry.reminders.filter((row) => !has(row?.userId));
+      removed.reminders = remindersBefore - entry.reminders.length;
+      const subsBefore = entry.subscribers.length;
+      entry.subscribers = entry.subscribers.filter((value) => !has(value));
+      removed.subscribers = subsBefore - entry.subscribers.length;
+      if (entry.checks?.[id]) {
+        delete entry.checks[id];
+        removed.checks = 1;
+      }
+      for (const state of Object.values(entry.guess ?? {})) {
+        if (!state || typeof state !== 'object') continue;
+        let changed = false;
+        if (has(state.starter)) {
+          state.starter = '';
+          changed = true;
+        }
+        if (state.guesses && state.guesses[id] !== undefined) {
+          delete state.guesses[id];
+          changed = true;
+        }
+        if (state.wins && state.wins[id] !== undefined) {
+          delete state.wins[id];
+          changed = true;
+        }
+        if (Array.isArray(state.last?.winners)) {
+          const before = state.last.winners.length;
+          state.last.winners = state.last.winners.filter((value) => !has(value));
+          if (state.last.winners.length !== before) changed = true;
+        }
+        if (changed) removed.guess += 1;
+      }
+      if (entry.assistant?.members?.[id]) {
+        removed.assistantMembers = entry.assistant.members[id].length;
+        delete entry.assistant.members[id];
+      }
+      for (const [channelId, thread] of Object.entries(entry.assistant?.threads ?? {})) {
+        if (has(thread?.userId)) {
+          delete entry.assistant.threads[channelId];
+          removed.assistantThreads += 1;
+        }
+      }
+      if (entry.buildRuns?.[id]) {
+        removed.buildRuns = entry.buildRuns[id].length;
+        delete entry.buildRuns[id];
+      }
+      if (entry.upgradeRuns?.[id]) {
+        removed.upgradeRuns = entry.upgradeRuns[id].length;
+        delete entry.upgradeRuns[id];
+      }
+      if (has(entry.reset?.pending?.by)) {
+        entry.reset.pending = null;
+        removed.resetPending = 1;
+      }
+      save();
+      return removed;
+    },
+    // Guild-level settings are separate from member data. Only the admin path
+    // reaches this: the language goes back to default and setup/ids are cleared.
+    resetGuildSettings(guildId) {
+      const entry = guild(guildId);
+      entry.language = DEFAULT_LANG;
+      entry.languageSet = false;
+      entry.setup = {};
+      entry.ids = {};
+      if (entry.reset) entry.reset.pending = null;
+      for (const key of ['wall.sites', 'room.checks', 'room.weeks', 'manifest.adopted', 'join.welcomeAt']) {
+        delete entry.meta[key];
+      }
+      save();
+      return { language: entry.language, languageSet: false, setupCleared: true, idsCleared: true };
     },
   };
 }

@@ -16,7 +16,7 @@ const EXPECTED = [
   'about', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'brief', 'build', 'changelog',
   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
   'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'help', 'idea', 'ideas', 'invite',
-  'kb', 'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'plan', 'poll', 'price',
+  'kb', 'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'mydata', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'plan', 'poll', 'price',
   'profile', 'random', 'rank', 'recap', 'referral', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
   'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
   'slowmode', 'start', 'stats', 'status', 'status-public', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',

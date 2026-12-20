@@ -42,6 +42,8 @@ import { handleJoinInteraction, onGuildCreate } from './features/join-welcome.js
 import { handleBriefInteraction } from './features/briefs.js';
 // v1.31.0: the one-tap site check, and the reply time in /health.
 import { handleQuickCheck } from './features/quick-check.js';
+// v1.33.0: /mydata, the member's own data list and delete confirm.
+import { handleMyDataInteraction } from './features/my-data.js';
 // v1.31.0: the one ticket card, and the member menu.
 import { handleTicketCard, maybeNotify, openTicketCard } from './features/ticket-card.js';
 import { handleProfileCard, isProfileCard, profileCardPayload } from './features/profile-card.js';
@@ -212,6 +214,15 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     const lang = interactionLang(interaction, store, config.defaultLanguage);
     const failLang = failureLang(interaction, store, lang);
     const failurePayload = (kind) => buildPanelPayload(failureSpec(failLang, kind), 0, null);
+    // v1.33.0: keep the display name and first seen date for /mydata.
+    // /mydata itself does not create a profile, so an empty member stays empty.
+    const myDataPress =
+      interaction.commandName === 'mydata' || String(interaction.customId ?? '').startsWith('mydata:');
+    if (interaction.guildId && interaction.user && !interaction.user.bot && !myDataPress) {
+      store.touchMember(interaction.guildId, interaction.user.id, {
+        displayName: interaction.member?.displayName || interaction.user.username || '',
+      });
+    }
     // v1.31.0: every press gets its reply time in the speed numbers.
     const startedAt = Date.now();
     const timedName = interaction.isChatInputCommand?.()
@@ -266,6 +277,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       // v1.31.0: the ticket card, the category form, Claim and Close.
       if (await handleTicketCard(interaction, { store, lang })) return undefined;
 
+      // v1.33.0: /mydata answers its own buttons and confirm forms.
+      if (await handleMyDataInteraction(interaction, { store, lang })) return undefined;
+
       // v1.30.0: the brief form and the plan picker answer their own presses.
       if (await handleBriefInteraction(interaction, { store, lang })) return undefined;
 
@@ -311,6 +325,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       }
       stats.message();
       if (message.member) awardXp(store, message.guild.id, message.author.id);
+      if (message.member && message.author?.id) {
+        store.touchMember(message.guild.id, message.author.id, {
+          displayName: message.member.displayName || message.author.username || '',
+        });
+      }
       // v1.28.0: a message in a ticket room resets its quiet clock. A staff
       // reply gets the three buttons that save it as an answer.
       if (message.member && isTicketChannel(message.channel)) {
@@ -356,6 +375,11 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
   client.on(Events.GuildMemberAdd, async (member) => {
     try {
       await onMemberAdd(member, { store });
+      if (member?.guild?.id && member?.id) {
+        store.touchMember(member.guild.id, member.id, {
+          displayName: member.displayName || member.user?.username || '',
+        });
+      }
     } catch (error) {
       logError('welcome member', error);
     }

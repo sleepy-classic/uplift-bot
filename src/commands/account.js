@@ -19,6 +19,7 @@ import {
   showMySites,
   unlinkFlow,
 } from '../features/link.js';
+import { showMyData } from '../features/my-data.js';
 
 function isOwner(interaction) {
   const id = String(interaction.user?.id ?? '');
@@ -37,6 +38,10 @@ async function mySites(interaction, { lang, store }) {
 
 async function myBuilds(interaction, { lang, store }) {
   return showMyBuilds(interaction, { lang, store });
+}
+
+async function mydata(interaction, { lang, store }) {
+  return showMyData(interaction, { lang, store });
 }
 
 async function unlink(interaction, { lang, store }) {
@@ -95,6 +100,7 @@ export const handlers = {
   link,
   'my-sites': mySites,
   'my-builds': myBuilds,
+  mydata,
   unlink,
   health,
 };

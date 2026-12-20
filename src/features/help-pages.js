@@ -61,6 +61,7 @@ const CATEGORY_RULES = {
   account: new Set([
     'link',
     'unlink',
+    'mydata',
     'profile',
     'rank',
     'leaderboard',
