@@ -6,7 +6,7 @@ bot follows.
 
 ## 1.33.2 — 2026-12-20
 
-- **Command groups.** The long command list now uses three groups: `/admin` for server settings and owner tools, `/room` for the wall and upgrade tools, and `/account` for your account, profile and reminders. The bot now has 74 top-level slash commands, with 26 free places under Discord's limit of 100.
+- **Command groups.** The long command list now uses three groups: `/admin` for server settings and owner tools, `/room` for the wall and upgrade tools, and `/account` for your account, profile and reminders. The bot now has 74 top-level slash commands plus one profile menu command, 75 in total, with 25 free places under Discord's limit of 100.
 - **No feature changed.** Each folded command is a subcommand with the same options and the same reply, for example `/admin age-gate` or `/room show`. The five start commands `/setup-check`, `/language`, `/upgrade`, `/build` and `/help` stay at the top level.
 
 ## 1.33.1 — 2026-12-20

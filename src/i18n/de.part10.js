@@ -59,6 +59,7 @@ export default {
     intro: 'Dieser Prozess, eine Seite. Kein Wert wird gezeigt.',
     version: 'Version',
     uptime: 'Laufzeit',
+    commands: 'Befehle',
     memory: 'Speicher',
     memoryTotal: 'gesamt',
     env: 'Umgebung',

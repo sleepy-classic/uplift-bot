@@ -110,6 +110,17 @@ All calls are HTTPS requests from the bot process. No secret is written to the d
    - old servers do not get the first-minute welcome again: the bot welcomes only a fresh join, and the `join.welcomeAt` marker in `store.json` stops a second send;
    - `#changelog` gets one 1.33.2 card, not a duplicate.
 
+## Free hosts
+
+Two free hosts fit the bot. Use the measured memory line at startup to choose.
+
+| Host | Memory | Limits |
+| --- | --- | --- |
+| SillyDev | 256 MB | No card, no sleeping and no renewals. |
+| Wispbyte | 512 MB | One login every 14 days. |
+
+A free host may remove a server that is never used. The site's daily health check counts as use. Keep the bot in use and open it now and then.
+
 ## Changes
 
 1. Edit the files in `src/` and their tests in `test/`.

@@ -66,6 +66,7 @@ import { errorCard } from './ui/embeds.js';
 import { buildPanelPayload } from './ui/panel.js';
 import { failureLang, failureSpec, interactionLang } from './features/failure.js';
 import { VERSION } from './ui/theme.js';
+import { startMemoryLog } from './features/memory-log.js';
 import { t } from './i18n.js';
 
 const E = MessageFlags.Ephemeral;
@@ -560,6 +561,8 @@ export async function main() {
   log(`Data file: ${store.file}`);
   log(`Manifest file: ${manifest.file}`);
   logPermissionAudit();
+  // v1.33.2: one memory line at startup, then the same line every 6 hours.
+  startMemoryLog({ version: VERSION, commands: commands.size });
 
   if (config.dryRun) {
     dryRunReport();

@@ -35,6 +35,7 @@ export function healthSpec(lang, view = {}) {
   const {
     version = VERSION,
     uptimeMs = 0,
+    commands = 0,
     memory = {},
     env = [],
     errors = [],
@@ -106,7 +107,10 @@ export function healthSpec(lang, view = {}) {
         title: t(lang, 'health.title'),
         intro: t(lang, 'health.intro'),
         sections: [
-          section(t(lang, 'health.version'), `${mono(version)}\n-# ${t(lang, 'health.uptime')} ${formatDuration(uptimeMs)}`),
+          section(
+            t(lang, 'health.version'),
+            `${mono(version)}\n-# ${t(lang, 'health.uptime')} ${formatDuration(uptimeMs)} ${S.dot} ${t(lang, 'health.commands')} ${mono(String(Number(commands) || 0))} ${S.dot} ${t(lang, 'health.memory')} ${mono(formatMb(memory.rss))}`,
+          ),
           section(
             t(lang, 'health.memory'),
             `${mono(formatMb(memory.heapUsed))} ${S.dot} ${t(lang, 'health.memoryTotal')} ${mono(formatMb(memory.rss))}`,

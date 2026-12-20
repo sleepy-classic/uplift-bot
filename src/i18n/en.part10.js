@@ -59,6 +59,7 @@ export default {
     intro: 'This process, one page. No value is shown.',
     version: 'Version',
     uptime: 'Uptime',
+    commands: 'Commands',
     memory: 'Memory',
     memoryTotal: 'total',
     env: 'Environment',

@@ -56,7 +56,7 @@ async function unlink(interaction, { lang, store }) {
   return unlinkFlow(interaction, { lang, store });
 }
 
-async function health(interaction, { lang, store, stats, live }) {
+async function health(interaction, { lang, store, stats, live, client }) {
   // v1.18.0: `check` is for staff. It shows what the bot cannot do, in private,
   // at any time. With nothing missing it says that all is ready.
   if (interaction.options?.getBoolean?.('check')) {
@@ -83,6 +83,7 @@ async function health(interaction, { lang, store, stats, live }) {
     ...healthSpec(lang, {
       version: VERSION,
       uptimeMs: startedAt > 0 ? Date.now() - startedAt : 0,
+      commands: Number(client?.commands?.size ?? interaction.client?.commands?.size ?? 0),
       memory: process.memoryUsage(),
       env: envReport(process.env),
       errors: stats?.errors?.(10) ?? [],
