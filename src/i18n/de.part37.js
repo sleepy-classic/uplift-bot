@@ -38,6 +38,7 @@ const M = {
   yes: 'Ja',
   no: 'Nein',
   none: 'Keine',
+  ageButton: 'Button gedrückt',
   keep: {
     untilDelete: 'Bis du deine Daten löschst.',
     linked: 'Bis du die Verknüpfung löst oder deine Daten löschst.',
@@ -55,6 +56,11 @@ const M = {
       title: 'Profil',
       why: 'Gespeichert, damit ich zeigen kann, wer du bist und wann ich dich zuerst gesehen habe.',
       value: 'Discord-Nutzer-ID: {id}\nAnzeigename: {name}\nZuerst gesehen: {when}',
+    },
+    ageConfirmation: {
+      title: 'Altersbestätigung',
+      why: 'Gespeichert, damit ich weiß, dass du vor dem Bauen bestätigt hast, mindestens 16 Jahre alt zu sein.',
+      value: '{method}: {when}',
     },
     language: {
       title: 'Sprache',
@@ -223,13 +229,39 @@ const M = {
   },
 };
 
+const GATE = {
+  title: 'Vor dem Bauen',
+  intro: 'Du musst mindestens 16 Jahre alt sein, um hier mit Uplift Websites zu bauen.',
+  storesLabel: 'Was ich speichere',
+  storesLine:
+    'Ich speichere deine Nutzer-ID, dein Briefing und die Website-Adresse sowie das Datum, an dem du auf den Button drückst. Ich frage nicht nach deinem Geburtsdatum und prüfe es nicht.',
+  moreLabel: 'Mehr lesen',
+  moreLine: 'Mit /mydata kannst du das ansehen oder löschen. Lies die Datenschutzseite: {url}',
+  confirm: 'Ich bin 16 oder älter',
+  decline: 'Nein',
+  declined: 'Du kannst weiter alle anderen Befehle nutzen; beim nächsten Mal, wenn du bauen oder upgraden willst, frage ich wieder.',
+  settingTitle: '16+-Bestätigung vor dem Bauen',
+  settingLabel: 'Vor dem Bauen oder Upgraden eine 16+-Bestätigung abfragen',
+  settingOn: 'Ein',
+  settingOff: 'Aus',
+  settingChanged: 'Die 16+-Bestätigung vor dem Bauen ist jetzt {state}.',
+  settingOnLine: 'Mitglieder bestätigen einmal pro Server vor ihrem ersten Bauen oder Upgrade.',
+  settingOffLine: 'Mitglieder können bauen und upgraden, ohne die Bestätigungskarte zu sehen.',
+  cannotChange: 'Nur ein Server-Admin kann die 16+-Bestätigung ändern.',
+};
+
 export default {
   mydata: M,
+  ageGate: GATE,
   help: {
     commands: {
       mydata: {
         example: '/mydata',
         note: 'Zeigt, was ich über dich speichere, und löscht es nach dem Bestätigungswort.',
+      },
+      'age-gate': {
+        example: '/age-gate state:off',
+        note: 'Schaltet die 16+-Bestätigung vor dem Bauen ein oder aus.',
       },
     },
   },

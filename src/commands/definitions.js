@@ -81,6 +81,23 @@ export const builders = [
       .setRequired(false)
       .addChoices({ name: 'English (en)', value: 'en' }, { name: 'Deutsch (de)', value: 'de' }),
   ),
+  base(
+    'age-gate',
+    'Turns the 16+ build confirmation on or off. Admins only.',
+    'Schaltet die 16+-Bestätigung vor dem Bauen ein oder aus. Nur Admin.',
+    PermissionFlagsBits.ManageGuild,
+    'admin',
+  ).addStringOption((option) =>
+    option
+      .setName('state')
+      .setDescription('On or off. Leave empty to check.')
+      .setDescriptionLocalizations({ de: 'Ein oder aus. Leer lassen zum Prüfen.' })
+      .setRequired(false)
+      .addChoices(
+        { name: 'On', name_localizations: { de: 'Ein' }, value: 'on' },
+        { name: 'Off', name_localizations: { de: 'Aus' }, value: 'off' },
+      ),
+  ),
   base('site', 'Shows the Uplift site.', 'Zeigt die Uplift-Website.'),
   base('invite', 'Gives you my invite link.', 'Gibt dir meinen Invite-Link.'),
 
@@ -266,8 +283,8 @@ export const builders = [
   // ----------------------------------------------------------- moderation
   base(
     'announce',
-    'Posts an announcement in #announcements. Admins only.',
-    'Postet eine Ankündigung in #announcements. Nur Admins.',
+    'Posts an announcement. Admins only.',
+    'Postet eine Ankündigung. Nur Admins.',
     PermissionFlagsBits.ManageGuild,
     'admin',
   )
@@ -616,7 +633,7 @@ export const builders = [
     PermissionFlagsBits.ManageMessages,
   ),
   // --------------------------------------------------------- v1.8.0 the server
-  base('feedback', 'Sends private feedback to the team, with stars.', 'Schickt dem Team privates Feedback, mit Sternen.'),
+  base('feedback', 'Sends private feedback with stars.', 'Schickt privates Feedback mit Sternen.'),
   base('docs', 'Docs, the site and the demo links in one card.', 'Doku, Website und Demo-Links in einer Karte.'),
   base(
     'note',
@@ -647,15 +664,15 @@ export const builders = [
   ),
   base(
     'server-reset',
-    'Removes and rebuilds the Uplift setup. Owner only.',
-    'Entfernt und baut das Uplift-Setup neu. Nur Owner.',
+    'Rebuilds the Uplift setup. Owner only.',
+    'Baut das Uplift-Setup neu. Nur Owner.',
     PermissionFlagsBits.Administrator,
     'owner',
   ),
   base(
     'server-reset-cancel',
-    'Cancels a waiting server reset. Owner only.',
-    'Bricht einen wartenden Server-Reset ab. Nur Owner.',
+    'Cancels a server reset. Owner only.',
+    'Bricht einen Server-Reset ab. Nur Owner.',
     PermissionFlagsBits.Administrator,
     'owner',
   ),
@@ -688,8 +705,8 @@ export const builders = [
     ),
   base(
     'subscribe',
-    'Sends you a DM when a new site is upgraded.',
-    'Schickt dir eine DM, wenn eine neue Seite upgegradet wird.',
+    'DMs you when a new site is upgraded.',
+    'Schickt dir eine DM bei neuem Upgrade.',
   ),
   base(
     'digest',
@@ -716,8 +733,8 @@ export const builders = [
   base('goal', 'Progress to the next hundred site checks.', 'Fortschritt bis zu den nächsten hundert Checks.'),
   base(
     'milestone',
-    'Announces the numbers in #announcements. Staff only.',
-    'Kündigt die Zahlen in #announcements an. Nur Team.',
+    'Announces the numbers. Staff only.',
+    'Kündigt die Zahlen an. Nur Team.',
     PermissionFlagsBits.ManageMessages,
   ),
   base(
@@ -931,6 +948,7 @@ export const SECTIONS = [
       'note',
       'permissions',
       'health',
+      'age-gate',
       'server-reset',
       'server-reset-cancel',
     ],

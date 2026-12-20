@@ -21,6 +21,14 @@ import {
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
+import {
+  AGE_CONFIRM_ID,
+  AGE_DECLINE_ID,
+  ageDeclinePayload,
+  ageGateSpec,
+  needsAgeGate,
+  recordAgeConfirmation,
+} from './age-gate.js';
 import { t } from '../i18n.js';
 import { S, SITE_STYLES } from '../ui/theme.js';
 import { linkButton } from '../ui/components.js';
@@ -309,6 +317,14 @@ export async function startList(interaction, { lang, store, api = uplink, name }
   );
 }
 
+// One plain confirmation before the first build or upgrade in a guild.
+async function gateOrStart(interaction, { lang, store, command }) {
+  if (!needsAgeGate(store, interaction.guildId, interaction.user?.id)) return false;
+  setState(interaction, { flow: 'age-gate', command, answers: {} });
+  await replyPanel(interaction, ageGateSpec(lang));
+  return true;
+}
+
 export async function startFlow(interaction, options = {}) {
   const name = String(interaction.commandName ?? '');
   if (!FLOW_COMMANDS.includes(name)) return false;
@@ -323,10 +339,12 @@ export async function startFlow(interaction, options = {}) {
   }
   // v1.15.0: the two site commands, in the same shape.
   if (name === 'build') {
+    if (await gateOrStart(interaction, { lang, store, command: 'build' })) return true;
     await startBuild(interaction, { lang });
     return true;
   }
   if (name === 'upgrade') {
+    if (await gateOrStart(interaction, { lang, store, command: 'upgrade' })) return true;
     await startUpgrade(interaction, { lang });
     return true;
   }
@@ -701,11 +719,30 @@ export function pickedSpec(lang, { name, value, view }) {
 
 export async function handleFlow(interaction, { store = null, client = null, site = siteApi } = {}) {
   const id = String(interaction.customId ?? '');
-  if (!id.startsWith('flow:')) return false;
+  if (!id.startsWith('flow:') && !id.startsWith('age:')) return false;
   const lang = failureLang(interaction, store, config.defaultLanguage || 'en');
   const state = getState(interaction);
 
   if (typeof interaction.isButton === 'function' && interaction.isButton()) {
+    // The 16+ gate: one press records the confirmation; No stores nothing.
+    if (id === AGE_DECLINE_ID) {
+      dropState(interaction);
+      await interaction.reply(ageDeclinePayload(lang));
+      return true;
+    }
+    if (id === AGE_CONFIRM_ID) {
+      const command = state?.flow === 'age-gate' ? state.command : null;
+      if (!command) {
+        dropState(interaction);
+        await replyPanel(interaction, expiredSpec(lang, { cancel: false }));
+        return true;
+      }
+      recordAgeConfirmation(store, interaction.guildId, interaction.user?.id);
+      dropState(interaction);
+      if (command === 'upgrade') await startUpgrade(interaction, { lang });
+      else await startBuild(interaction, { lang });
+      return true;
+    }
     if (id === CANCEL_ID) {
       dropState(interaction);
       await replyPanel(interaction, {
@@ -778,6 +815,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
     if (id === UPGRADE_AGAIN_ID) {
+      if (await gateOrStart(interaction, { lang, store, command: 'upgrade' })) return true;
       await startUpgrade(interaction, { lang });
       return true;
     }
@@ -786,6 +824,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
     if (id === BUILD_AGAIN_ID) {
+      if (await gateOrStart(interaction, { lang, store, command: 'build' })) return true;
       await startBuild(interaction, { lang });
       return true;
     }

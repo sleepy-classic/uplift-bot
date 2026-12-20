@@ -31,6 +31,7 @@ export const MYDATA_IDS = {
 
 export const ITEM_KEYS = [
   'profile',
+  'ageConfirmation',
   'language',
   'builds',
   'upgrades',
@@ -122,6 +123,9 @@ export function collectMemberData({ store, guildId, userId, dir = config.dataDir
       firstSeen: Number(profile.firstSeen ?? 0),
     });
   }
+
+  const age = entry.ageConfirmations?.[user] ?? null;
+  if (age) push('ageConfirmation', { at: Number(age.at ?? 0), method: String(age.method ?? 'button') });
 
   const guildLang = typeof store.language === 'function' ? store.language(guildId) : 'en';
   const guildSet = typeof store.languageSet === 'function' ? Boolean(store.languageSet(guildId)) : false;
@@ -315,6 +319,11 @@ function valueOf(lang, item) {
         id: data.id,
         name: data.displayName || unknown,
         when: whenText(data.firstSeen, lang),
+      });
+    case 'ageConfirmation':
+      return t(lang, 'mydata.items.ageConfirmation.value', {
+        when: whenText(data.at, lang),
+        method: data.method === 'button' ? t(lang, 'mydata.ageButton') : String(data.method ?? ''),
       });
     case 'language':
       return t(lang, 'mydata.items.language.value', {

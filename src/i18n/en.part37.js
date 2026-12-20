@@ -38,6 +38,7 @@ const M = {
   yes: 'Yes',
   no: 'No',
   none: 'None',
+  ageButton: 'Button pressed',
   keep: {
     untilDelete: 'Until you delete your data.',
     linked: 'Until you unlink the account or delete your data.',
@@ -55,6 +56,11 @@ const M = {
       title: 'Profile',
       why: 'Kept so I can show who you are and when I first saw you.',
       value: 'Discord user ID: {id}\nDisplay name: {name}\nFirst seen: {when}',
+    },
+    ageConfirmation: {
+      title: 'Age confirmation',
+      why: 'Kept so I know you confirmed that you are 16 or older before you build.',
+      value: '{method}: {when}',
     },
     language: {
       title: 'Language',
@@ -223,13 +229,39 @@ const M = {
   },
 };
 
+const GATE = {
+  title: 'Before you build',
+  intro: 'You need to be 16 or older to build sites with Uplift here.',
+  storesLabel: 'What I store',
+  storesLine:
+    'I store your user id, your brief and the site address, plus the date you press the button. I do not ask for or check your birth date.',
+  moreLabel: 'Read more',
+  moreLine: 'Use /mydata to see or delete this. Read the privacy page: {url}',
+  confirm: 'I am 16 or older',
+  decline: 'No',
+  declined: 'You can still use the other commands; I will ask again the next time you want to build or upgrade.',
+  settingTitle: '16+ confirmation before build',
+  settingLabel: 'Ask for 16+ confirmation before a member builds or upgrades',
+  settingOn: 'On',
+  settingOff: 'Off',
+  settingChanged: 'The 16+ confirmation before build is now {state}.',
+  settingOnLine: 'Members confirm once per server before their first build or upgrade.',
+  settingOffLine: 'Members can build and upgrade without the confirmation card.',
+  cannotChange: 'Only a server admin can change the 16+ confirmation setting.',
+};
+
 export default {
   mydata: M,
+  ageGate: GATE,
   help: {
     commands: {
       mydata: {
         example: '/mydata',
         note: 'Shows what I store about you and deletes it after you type the confirm word.',
+      },
+      'age-gate': {
+        example: '/age-gate state:off',
+        note: 'Turns the 16+ confirmation before a member builds on or off.',
       },
     },
   },

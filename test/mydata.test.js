@@ -107,6 +107,7 @@ function buttonStyles(payload) {
 
 function seedAll(store, dir) {
   store.touchMember(GUILD, USER, { displayName: 'Ada', at: T });
+  store.confirmAge(GUILD, USER, { at: T + 500 });
   store.setLanguage(GUILD, 'de');
   store.setMemberLanguage(GUILD, USER, 'de');
   store.addBuildRun(GUILD, USER, { at: T + 1000, url: 'https://ada.example' });
@@ -324,6 +325,7 @@ test('deletion removes every member record, clears references and reports what w
 
   const entry = store.guild(GUILD);
   assert.equal(entry.members[USER], undefined);
+  assert.equal(entry.ageConfirmations[USER], undefined, 'the age confirmation must be deleted');
   assert.equal(entry.warns[USER], undefined);
   assert.equal(entry.ideas.some((idea) => String(idea.by) === USER), false);
   assert.equal(entry.levels[USER], undefined);

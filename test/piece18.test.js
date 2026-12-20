@@ -34,7 +34,7 @@ const GUILD = 'g1';
 
 test('v1.19.0 and 89 commands', () => {
   assert.equal(VERSION, '1.33.0');
-  assert.equal(payloads.size, 94);
+  assert.equal(payloads.size, 95);
 });
 
 test('the row has two quiet buttons under an answer', () => {

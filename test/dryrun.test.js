@@ -13,7 +13,7 @@ import { analyzeSite, normalizeUrl, CHECKS } from '../src/score.js';
 import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
-  'about', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'brief', 'build', 'changelog',
+  'about', 'age-gate', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'brief', 'build', 'changelog',
   'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
   'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'help', 'idea', 'ideas', 'invite',
   'kb', 'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'mydata', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'plan', 'poll', 'price',

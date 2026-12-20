@@ -15,10 +15,10 @@ import path from 'node:path';
 
 const staffNames = SECTIONS.find((section) => section.key === 'staff').commands;
 
-test('v1.33.0 has 94 commands and both new ones are in the staff group', () => {
+test('v1.33.0 has 95 commands and both new ones are in the staff group', () => {
   assert.equal(VERSION, '1.33.0');
-  assert.equal(COMMAND_COUNT, 94);
-  assert.equal(payloads.size, 94);
+  assert.equal(COMMAND_COUNT, 95);
+  assert.equal(payloads.size, 95);
   assert.ok(payloads.has('answers'));
   assert.ok(payloads.has('recap'));
   assert.ok(staffNames.includes('answers'));

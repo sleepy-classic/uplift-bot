@@ -72,6 +72,9 @@ export function createStore({ dir = './data', memory = false } = {}) {
     entry.members ??= {};
     entry.buildRuns ??= {};
     entry.upgradeRuns ??= {};
+    // The 16+ confirmation gate is on by default. Confirmations are member data.
+    entry.ageGate ??= { enabled: true };
+    entry.ageConfirmations ??= {};
     return entry;
   }
 
@@ -159,6 +162,31 @@ export function createStore({ dir = './data', memory = false } = {}) {
     },
     languageFor(guildId, userId) {
       return this.memberLanguage(guildId, userId) ?? this.language(guildId);
+    },
+    // One plain 16+ confirmation per member per guild. No birth date is asked
+    // or stored: only the date and that the button was pressed.
+    ageGateEnabled(guildId) {
+      return guild(guildId).ageGate?.enabled !== false;
+    },
+    setAgeGate(guildId, enabled) {
+      const entry = guild(guildId);
+      entry.ageGate ??= { enabled: true };
+      entry.ageGate.enabled = Boolean(enabled);
+      save();
+      return entry.ageGate.enabled;
+    },
+    ageConfirmation(guildId, userId) {
+      return guild(guildId).ageConfirmations[String(userId)] ?? null;
+    },
+    confirmAge(guildId, userId, { at = Date.now() } = {}) {
+      const entry = guild(guildId);
+      const key = String(userId ?? '');
+      if (!key) return null;
+      if (!entry.ageConfirmations[key]) {
+        entry.ageConfirmations[key] = { at: Number(at) || Date.now(), method: 'button' };
+        save();
+      }
+      return entry.ageConfirmations[key];
     },
     // Piece 41: the rating after a closed ticket. One per ticket and member.
     ticketRatings(guildId) {
@@ -916,6 +944,7 @@ export function createStore({ dir = './data', memory = false } = {}) {
         badges: 0, briefs: 0, answers: 0, answerVotes: 0, talks: 0, notes: 0, noteRefs: 0,
         feedback: 0, polls: 0, reminders: 0, subscribers: 0, checks: 0, guess: 0,
         assistantMembers: 0, assistantThreads: 0, buildRuns: 0, upgradeRuns: 0, resetPending: 0,
+        ageConfirmation: 0,
       };
       if (!id) return removed;
       const has = (value) => String(value ?? '') === id;
@@ -1125,6 +1154,10 @@ export function createStore({ dir = './data', memory = false } = {}) {
         entry.reset.pending = null;
         removed.resetPending = 1;
       }
+      if (entry.ageConfirmations?.[id]) {
+        delete entry.ageConfirmations[id];
+        removed.ageConfirmation = 1;
+      }
       save();
       return removed;
     },
@@ -1136,6 +1169,7 @@ export function createStore({ dir = './data', memory = false } = {}) {
       entry.languageSet = false;
       entry.setup = {};
       entry.ids = {};
+      entry.ageGate = { enabled: true };
       if (entry.reset) entry.reset.pending = null;
       for (const key of ['wall.sites', 'room.checks', 'room.weeks', 'manifest.adopted', 'join.welcomeAt']) {
         delete entry.meta[key];
