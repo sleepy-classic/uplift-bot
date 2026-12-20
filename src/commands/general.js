@@ -64,9 +64,10 @@ function helpPayload(lang, groupKey = 'start', options = {}) {
   return payload;
 }
 
-// v1.30.0: /help, private, one group at a time, from the same cards as before.
-async function help(interaction, { lang }) {
-  return interaction.reply({ ...helpView(lang, 'home'), flags: MessageFlags.IsComponentsV2 | E });
+// v1.32.0: /help, private, one card. Five start commands and six categories.
+async function help(interaction, { lang, store = null }) {
+  const guildLang = store?.language?.(interaction.guildId) ?? lang;
+  return interaction.reply({ ...helpView(lang, 'home', { guildLang }), flags: MessageFlags.IsComponentsV2 | E });
 }
 
 async function ping(interaction, { lang }) {

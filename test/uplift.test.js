@@ -405,27 +405,30 @@ test('a wrong code, an own code and a quick second try each get a clear card', a
 
 // ---------------------------------------------------------------- the help
 
-test('/help answers with the five doors, in both languages, and it is registered', async () => {
+test('/help answers with the five start commands, in both languages, and it is registered', async () => {
   assert.ok(payloads.has('help'));
   assert.equal(COMMAND_COUNT, 93);
   assert.equal(payloads.size, 93);
   assert.deepEqual(docsGaps(['help', 'brief', 'plan', 'referral']), []);
 
   for (const lang of ['en', 'de']) {
+    const store = createStore({ memory: true });
+    store.setLanguage(GUILD, lang);
     const sent = [];
     const interaction = {
+      guildId: GUILD,
       user: { id: USER },
       member: member(false),
       reply: async (payload) => (sent.push(payload), payload),
     };
-    await general.help(interaction, { lang });
+    await general.help(interaction, { lang, store });
     const payload = sent[0];
     assert.equal(payload.flags, E | MessageFlags.IsComponentsV2, `${lang}: private container`);
     assert.equal(payload.embeds, undefined, `${lang}: a container has no embed`);
     assert.ok(payload.components.length >= 1, `${lang}: no card`);
-    assert.match(text(payload), /Upgrade a site|Website verbessern/);
+    assert.match(text(payload), /\/setup-check/);
     assert.ok(text(payload).includes(`Uplift · v${VERSION}`), `${lang}: no footer`);
-    const view = helpView(lang, 'home');
+    const view = helpView(lang, 'home', { guildLang: lang });
     assert.equal(text(payload.components), JSON.stringify(view.components), `${lang}: the reply differs from the help view`);
     assert.equal(text(payload.files), JSON.stringify(view.files), `${lang}: the pictures differ`);
     assert.doesNotMatch(text(payload), EMOJI);

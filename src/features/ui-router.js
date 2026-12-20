@@ -63,6 +63,7 @@ import { AUDIT_ID, REMOVE_ID } from './room-cards.js';
 import { handleAudit, handleRemove } from './room-buttons.js';
 import { helpAnswer, welcomeAnswer } from '../ui/posts.js';
 import { helpPayload } from '../commands/general.js';
+import { HELP_SELECT_ID, handleHelpSelect } from './help-pages.js';
 import { setupCard } from '../commands/community.js';
 import { levelInfo, rankOf, topLevels } from './levels.js';
 import { handleWallButton } from './wall.js';
@@ -349,6 +350,11 @@ export async function handleUiInteraction(interaction, { store, client = null, m
     }
     if (id === 'faq:pick') {
       await interaction.update(buildPanelPayload(faqSpec(lang, interaction.values[0] ?? '1'), 0, null));
+      return true;
+    }
+    if (id === HELP_SELECT_ID) {
+      const guildLang = store.language?.(interaction.guildId) ?? lang;
+      await handleHelpSelect(interaction, { lang, guildLang });
       return true;
     }
     if (id === 'help:group') {

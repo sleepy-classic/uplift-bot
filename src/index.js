@@ -37,6 +37,7 @@ import { handleUiInteraction } from './features/ui-router.js';
 import { isTicketChannel } from './features/tickets.js';
 import { handleTicketFlow } from './features/ticket-flow.js';
 import { handleFlow, startFlow } from './features/flow.js';
+import { handleJoinInteraction, onGuildCreate } from './features/join-welcome.js';
 // v1.30.0: the site brief form and its plan picker.
 import { handleBriefInteraction } from './features/briefs.js';
 // v1.31.0: the one-tap site check, and the reply time in /health.
@@ -257,6 +258,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         return undefined;
       }
 
+      // First minute: the join welcome flow and its help button.
+      if (await handleJoinInteraction(interaction, { store, client })) return undefined;
+
       // v1.31.0: the site check answers its own button, form and pages.
       if (await handleQuickCheck(interaction, { store, lang })) return undefined;
 
@@ -338,6 +342,15 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       await automod.handleMessage(message);
     } catch (error) {
       logError('message', error);
+    }
+  });
+
+  client.on(Events.GuildCreate, async (guild) => {
+    try {
+      const result = await onGuildCreate(guild, { store, client });
+      if (result?.sent) log(`Join welcome sent in guild ${guild.id} (${result.via}).`);
+    } catch (error) {
+      logError('join welcome', error);
     }
   });
 

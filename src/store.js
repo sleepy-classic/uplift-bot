@@ -40,6 +40,7 @@ export function createStore({ dir = './data', memory = false } = {}) {
     const id = String(guildId);
     data.guilds[id] ??= { language: DEFAULT_LANG, warns: {}, setup: {}, ids: {}, ideas: [], levels: {} };
     const entry = data.guilds[id];
+    if (entry.languageSet === undefined) entry.languageSet = entry.language !== undefined && entry.language !== DEFAULT_LANG;
     entry.language ??= DEFAULT_LANG;
     entry.warns ??= {};
     entry.setup ??= {};
@@ -78,8 +79,12 @@ export function createStore({ dir = './data', memory = false } = {}) {
     language(guildId) {
       return normalizeLang(guild(guildId).language);
     },
+    languageSet(guildId) {
+      return Boolean(guild(guildId).languageSet);
+    },
     setLanguage(guildId, lang) {
       guild(guildId).language = normalizeLang(lang);
+      guild(guildId).languageSet = true;
       save();
       return guild(guildId).language;
     },

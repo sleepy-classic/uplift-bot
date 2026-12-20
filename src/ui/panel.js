@@ -163,10 +163,11 @@ export function buildPanelPayload(spec, index, pageId = null) {
     container.addMediaGalleryComponents(gallery(chips.map((chip) => ({ ref: chip.ref }))));
   }
 
+  const sectionMax = Number(spec.sectionMax) > 0 ? Math.min(4000, Number(spec.sectionMax)) : 700;
   for (const entry of current.sections ?? []) {
     if (!entry?.value) continue;
     container.addSeparatorComponents(divider());
-    const body = textDisplay(`**${S.arrow} ${String(entry.label ?? '').slice(0, 80)}**\n${String(entry.value).slice(0, 700)}`);
+    const body = textDisplay(`**${S.arrow} ${String(entry.label ?? '').slice(0, 80)}**\n${String(entry.value).slice(0, sectionMax)}`);
     const shot = entry.thumbnail ?? (index > 0 ? current.thumbnail ?? thumbnail : null);
     if (shot) {
       container.addSectionComponents(
@@ -325,6 +326,7 @@ export function selectMenu(id, placeholder, options) {
           label: String(option.label).slice(0, 100),
           value: String(option.value).slice(0, 100),
           description: option.description ? String(option.description).slice(0, 100) : undefined,
+          ...(option.default ? { default: true } : {}),
         })),
       ),
   );

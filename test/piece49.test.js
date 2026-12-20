@@ -1,208 +1,200 @@
-// Piece 49/50: /help for a stranger. Five buttons, seven lines per page.
+// /help rebuilt: one private card, five start commands, six categories and
+// a select menu that swaps the same message. Every line comes from the real
+// command registry.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageFlags } from 'discord.js';
 
-import { ACCESS, payloads } from '../src/commands/definitions.js';
+import { payloads } from '../src/commands/definitions.js';
+import { handlers } from '../src/commands/general.js';
+import { createStore } from '../src/store.js';
+import { handleUiInteraction } from '../src/features/ui-router.js';
+import { VERSION } from '../src/ui/theme.js';
 import {
-  HELP_GROUPS,
-  HELP_HOME_ID,
-  HELP_MAP,
-  HELP_PAGE_PREFIX,
-  HELP_PAGE_SIZE,
-  LINE_MAX,
+  HELP_CATEGORY_KEYS,
+  HELP_FEATURED,
+  HELP_LINE_MAX,
+  HELP_SELECT_ID,
+  categoryCommands,
+  featuredCommands,
   helpGaps,
   helpLine,
-  helpPagesOf,
   helpView,
 } from '../src/features/help-pages.js';
-import { handlers } from '../src/commands/general.js';
-import { handleButton } from '../src/features/interactions.js';
 
-const LABELS = ['Upgrade a site', 'Build a site', 'My sites', 'Plan and pricing', 'Staff'];
+const LANGS = ['en', 'de'];
 const MARKS = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2500}-\u{257F}]/gu;
-const text = (payload) => JSON.stringify(payload);
 const json = (payload) => JSON.parse(JSON.stringify(payload));
-
-function buttonsOf(payload) {
-  const container = json(payload.components[0]);
-  return (container.components ?? []).filter((child) => child.type === 1).flatMap((row) => row.components ?? []);
-}
+const text = (payload) => JSON.stringify(json(payload));
 
 function commandsOn(payload) {
-  const body = text(json(payload));
-  return [...body.matchAll(/\*\*\/([a-z-]+)\*\* — /g)].map((match) => match[1]);
+  return [...text(payload).matchAll(/\*\*\/([a-z-]+)\*\* — /g)].map((match) => match[1]);
 }
 
-test('/help opens with one short line and the five buttons with exact labels', async () => {
-  const home = helpView('en', 'home');
-  const container = json(home.components[0]);
-  assert.equal(container.type, 17);
-  assert.deepEqual(buttonsOf(home).map((button) => button.label), LABELS);
-  assert.deepEqual(
-    buttonsOf(home).map((button) => button.custom_id),
-    HELP_GROUPS.map((group) => `${HELP_PAGE_PREFIX}${group.key}`),
-  );
-  assert.match(text(json(home)), /Uplift checks, builds and upgrades websites from Discord\./);
+function menuOf(payload) {
+  const container = json(payload.components[0]);
+  const rows = (container.components ?? []).filter((child) => child.type === 1);
+  return rows.flatMap((row) => row.components ?? []).find((child) => child.type === 3) ?? null;
+}
+
+function allKeys(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) allKeys(item, out);
+  } else if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      out.push(key);
+      allKeys(child, out);
+    }
+  }
+  return out;
+}
+
+test('/help front page lists exactly five start commands, the version and the guild language', () => {
+  assert.equal(HELP_FEATURED.length, 5);
+  assert.deepEqual(featuredCommands(), HELP_FEATURED);
+  for (const lang of LANGS) {
+    const view = helpView(lang, 'home', { guildLang: 'de' });
+    const commands = commandsOn(view);
+    assert.equal(commands.length, 5, `${lang}: five start commands`);
+    assert.deepEqual(commands, HELP_FEATURED, `${lang}: start commands`);
+    for (const name of commands) assert.ok(payloads.has(name), `/${name} is not a registered command`);
+    const body = text(view);
+    assert.ok(body.includes(`v${VERSION}`), `${lang}: no version`);
+    assert.ok(body.includes('Deutsch'), `${lang}: no guild language`);
+  }
+  const english = text(helpView('en', 'home', { guildLang: 'en' }));
+  assert.ok(english.includes('English'), 'no English guild language');
 });
 
-test('/help stays ephemeral and uses Components V2', async () => {
-  let sent = null;
-  const interaction = {
-    member: {},
-    reply: async (payload) => {
-      sent = payload;
-    },
-  };
-  await handlers.help(interaction, { lang: 'en' });
-  assert.ok(sent, 'no reply');
-  assert.equal((sent.flags & MessageFlags.Ephemeral) !== 0, true, 'not ephemeral');
-  assert.equal((sent.flags & MessageFlags.IsComponentsV2) !== 0, true, 'not a container');
-  assert.deepEqual(buttonsOf(sent).map((button) => button.label), LABELS);
+test('the select menu has six categories and a back to start option', () => {
+  for (const lang of LANGS) {
+    for (const category of ['home', ...HELP_CATEGORY_KEYS]) {
+      const menu = menuOf(helpView(lang, category));
+      assert.ok(menu, `${lang}/${category}: no select menu`);
+      assert.equal(menu.custom_id, HELP_SELECT_ID);
+      assert.deepEqual(
+        menu.options.map((option) => option.value),
+        [...HELP_CATEGORY_KEYS, 'home'],
+        `${lang}/${category}: category options`,
+      );
+      const back = menu.options.at(-1);
+      assert.equal(back.value, 'home');
+      assert.equal(back.label, lang === 'en' ? 'Back to start' : 'Zurück zum Start');
+    }
+  }
 });
 
-test('no page has more than seven commands, and the first page names the job', () => {
-  for (const group of HELP_GROUPS) {
-    const pages = helpPagesOf(group.key);
-    assert.ok(pages.length >= 1, `${group.key}: no pages`);
-    for (let index = 0; index < pages.length; index += 1) {
-      assert.ok(pages[index].length >= 1 && pages[index].length <= HELP_PAGE_SIZE, `${group.key} page ${index + 1}: lines`);
-      for (const lang of ['en', 'de']) {
-        const commands = commandsOn(helpView(lang, group.key, index));
-        assert.deepEqual(commands, pages[index], `${group.key} page ${index + 1} ${lang}: lines`);
-        assert.ok(commands.length <= HELP_PAGE_SIZE, `${group.key} page ${index + 1}: more than seven lines`);
+test('all six categories list only real commands and cover every command once', () => {
+  assert.deepEqual(HELP_CATEGORY_KEYS, ['build', 'sites', 'account', 'billing', 'admin', 'more']);
+  assert.deepEqual(helpGaps(), []);
+  const seen = new Map();
+  for (const key of HELP_CATEGORY_KEYS) {
+    const listed = categoryCommands(key);
+    assert.ok(listed.length > 0, `${key}: empty category`);
+    assert.equal(new Set(listed).size, listed.length, `${key}: repeated command`);
+    for (const name of listed) {
+      assert.ok(payloads.has(name), `${key}: /${name} is not in the real command list`);
+      seen.set(name, (seen.get(name) ?? 0) + 1);
+    }
+    for (const lang of LANGS) {
+      const view = helpView(lang, key, { guildLang: lang });
+      const commands = commandsOn(view);
+      assert.deepEqual(commands, listed, `${key} ${lang}: listed commands`);
+      const body = text(view);
+      for (const name of listed) {
+        assert.ok(body.includes(`**/${name}** — ${helpLine(name, lang)}`), `${key} ${lang}: /${name} line missing`);
       }
-    }
-    const first = text(json(helpView('en', group.key, 0)));
-    assert.ok(first.includes(group.intros.en.replace(/'/g, "'")), `${group.key}: no intro line`);
-  }
-});
-
-test('More opens the next seven and Back returns to the page before it', async () => {
-  const store = { language: () => 'en', languageFor: () => 'en' };
-  const click = async (customId) => {
-    let updated = null;
-    const interaction = {
-      customId,
-      guildId: 'g1',
-      user: { id: 'u1' },
-      isButton: () => true,
-      update: async (payload) => {
-        updated = payload;
-      },
-    };
-    const handled = await handleButton(interaction, { store });
-    assert.equal(handled, true, customId);
-    return updated;
-  };
-  const first = await click(`${HELP_PAGE_PREFIX}staff`);
-  assert.equal(text(json(first)), text(json(helpView('en', 'staff', 0))));
-  const staffPages = helpPagesOf('staff');
-  assert.ok(staffPages.length >= 3, 'the staff group needs more than two pages');
-  for (let index = 0; index < staffPages.length; index += 1) {
-    const buttons = buttonsOf(helpView('en', 'staff', index));
-    const back = buttons.find((button) => button.label === 'Back');
-    assert.ok(back, `staff page ${index + 1}: no Back`);
-    assert.equal(back.custom_id, index === 0 ? HELP_HOME_ID : `${HELP_PAGE_PREFIX}staff:${index - 1}`);
-    const more = buttons.find((button) => button.label === 'More');
-    if (index < staffPages.length - 1) {
-      assert.ok(more, `staff page ${index + 1}: no More`);
-      assert.equal(more.custom_id, `${HELP_PAGE_PREFIX}staff:${index + 1}`);
-    } else {
-      assert.equal(more, undefined, `staff page ${index + 1}: More on the last page`);
-    }
-  }
-  const more = buttonsOf(first).find((button) => button.label === 'More');
-  const second = await click(more.custom_id);
-  assert.equal(text(json(second)), text(json(helpView('en', 'staff', 1))));
-  const back = buttonsOf(second).find((button) => button.label === 'Back');
-  const again = await click(back.custom_id);
-  assert.equal(text(json(again)), text(json(helpView('en', 'staff', 0))));
-  const home = await click(HELP_HOME_ID);
-  assert.deepEqual(buttonsOf(home).map((button) => button.label), LABELS);
-});
-
-test('every registered command is reachable in at most two taps from /help', () => {
-  const home = helpView('en', 'home');
-  const reached = new Map();
-  const visit = (payload, taps, via) => {
-    for (const name of commandsOn(payload)) {
-      if (!reached.has(name)) reached.set(name, { taps, via });
-    }
-  };
-  visit(home, 0, 'home');
-  for (const button of buttonsOf(home)) {
-    const groupKey = String(button.custom_id).slice(HELP_PAGE_PREFIX.length);
-    const page = helpView('en', groupKey, 0);
-    visit(page, 1, button.label);
-    assert.deepEqual(commandsOn(page), helpPagesOf(groupKey)[0], `${groupKey}: first page`);
-    for (const next of buttonsOf(page)) {
-      const id = String(next.custom_id);
-      if (!id.startsWith(HELP_PAGE_PREFIX)) continue;
-      const [key, rawPage] = id.slice(HELP_PAGE_PREFIX.length).split(':');
-      const target = helpView('en', key, Number(rawPage) || 0);
-      visit(target, 2, `${button.label} > ${next.label}`);
     }
   }
   for (const name of payloads.keys()) {
-    const hit = reached.get(name);
-    assert.ok(hit, `/${name} is not reachable within two taps`);
-    assert.ok(hit.taps <= 2, `/${name} needs ${hit.taps} taps`);
+    assert.equal(seen.get(name), 1, `/${name} must sit in exactly one category`);
   }
-  assert.equal(reached.size, payloads.size, 'not every command was found');
+  assert.equal(seen.size, payloads.size, 'not every registered command was found');
 });
 
-test('the help map covers every registered command, and each group starts with the first job', () => {
-  assert.deepEqual(helpGaps(), []);
-  const names = [...payloads.keys()];
-  const listed = HELP_GROUPS.flatMap((group) => group.commands);
-  assert.equal(listed.length, names.length, 'a command sits on two pages or none');
-  assert.equal(new Set(listed).size, listed.length, 'a command is on two pages');
-  for (const name of names) {
-    assert.ok(HELP_MAP[name], `/${name} is missing from the help map`);
-    const group = HELP_GROUPS.find((entry) => entry.key === HELP_MAP[name].group);
-    assert.ok(group, `/${name} has no page`);
-    assert.ok(group.commands.includes(name), `/${name} is not on its page`);
-    const level = ACCESS.get(name)?.level ?? 'everyone';
-    if (level === 'everyone') assert.notEqual(HELP_MAP[name].group, 'staff', `/${name} sits under Staff`);
-  }
-  assert.ok(helpGaps([...names, 'ghost']).some((gap) => gap.includes('/ghost')), 'a missing command is not found');
-  const firstOf = (key) => HELP_GROUPS.find((group) => group.key === key).commands[0];
-  assert.equal(firstOf('upgrade'), 'upgrade');
-  assert.equal(firstOf('build'), 'build');
-  assert.equal(firstOf('sites'), 'my-sites');
-  assert.ok(['price', 'plan'].includes(firstOf('plan')), 'the plan group starts with the plan or the price');
-  const moderation = ['kick', 'ban', 'timeout', 'warn', 'clean', 'slowmode', 'lock', 'unlock'];
-  assert.deepEqual(HELP_GROUPS.find((group) => group.key === 'staff').commands.slice(0, moderation.length), moderation);
+test('the select menu swaps the same message and never sends a new one', async () => {
+  const store = createStore({ memory: true });
+  const updated = [];
+  let replies = 0;
+  const interaction = {
+    guildId: 'g1',
+    user: { id: 'u1' },
+    customId: HELP_SELECT_ID,
+    isButton: () => false,
+    isStringSelectMenu: () => true,
+    values: ['admin'],
+    update: async (payload) => {
+      updated.push(payload);
+      return payload;
+    },
+    reply: async () => {
+      replies += 1;
+    },
+  };
+  assert.equal(await handleUiInteraction(interaction, { store }), true);
+  assert.equal(updated.length, 1, 'one edit in place');
+  assert.equal(replies, 0, 'no new message');
+  assert.equal(text(updated[0]), text(helpView('en', 'admin', { guildLang: 'en' })));
+
+  interaction.values = ['home'];
+  assert.equal(await handleUiInteraction(interaction, { store }), true);
+  assert.equal(updated.length, 2, 'back to start edits the same message');
+  assert.equal(replies, 0, 'still no new message');
+  assert.equal(text(updated[1]), text(helpView('en', 'home', { guildLang: 'en' })));
 });
 
-test('every help line is one short line', () => {
-  for (const group of HELP_GROUPS) {
-    for (const name of group.commands) {
-      for (const lang of ['en', 'de']) {
-        const line = helpLine(name, lang);
-        assert.ok(line.length > 0 && line.length <= LINE_MAX, `/${name} ${lang}: ${line.length} characters`);
-        assert.equal(/[\r\n]/.test(line), false, `/${name} ${lang}: more than one line`);
-      }
+test('no help page carries inline fields or an embed', () => {
+  for (const lang of LANGS) {
+    for (const category of ['home', ...HELP_CATEGORY_KEYS]) {
+      const view = json(helpView(lang, category, { guildLang: lang }));
+      const keys = allKeys(view);
+      assert.equal(keys.includes('fields'), false, `${lang}/${category}: inline fields`);
+      assert.equal(keys.includes('inline'), false, `${lang}/${category}: inline flag`);
+      assert.equal(view.embeds, undefined, `${lang}/${category}: an embed instead of one card`);
+      assert.equal(view.components.length, 1, `${lang}/${category}: one message part`);
+      const container = view.components[0];
+      assert.equal(container.type, 17, `${lang}/${category}: not a container`);
+      assert.equal(container.accent_color, 15128248, `${lang}/${category}: not gold`);
     }
   }
 });
 
-test('every help page keeps the gold accent and clean marks', () => {
-  const views = [helpView('en', 'home'), helpView('de', 'home')];
-  for (const group of HELP_GROUPS) {
-    const count = helpPagesOf(group.key).length;
-    for (let index = 0; index < count; index += 1) {
-      views.push(helpView('en', group.key, index), helpView('de', group.key, index));
-    }
+test('/help is private, gold and clean, in both languages', async () => {
+  for (const lang of LANGS) {
+    const store = createStore({ memory: true });
+    store.setLanguage('g1', lang);
+    const sent = [];
+    const interaction = {
+      guildId: 'g1',
+      user: { id: 'u1' },
+      reply: async (payload) => {
+        sent.push(payload);
+        return payload;
+      },
+    };
+    await handlers.help(interaction, { lang, store });
+    const payload = sent[0];
+    assert.equal(payload.flags, MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, `${lang}: private container`);
+    assert.equal(payload.embeds, undefined, `${lang}: a container has no embed`);
+    assert.ok(text(payload).includes(`Uplift · v${VERSION}`), `${lang}: no footer`);
+    const view = helpView(lang, 'home', { guildLang: lang });
+    assert.equal(text(payload.components), text(view.components), `${lang}: the reply differs from the help view`);
+    assert.equal(text(payload.files), text(view.files), `${lang}: the pictures differ`);
+    const keys = allKeys(json(payload));
+    assert.equal(keys.includes('fields'), false, `${lang}: inline fields`);
+    const marks = [...new Set(text(payload).match(MARKS) ?? [])].filter((mark) => mark !== '\u2571');
+    assert.deepEqual(marks, [], `${lang}: forbidden marks ${marks.join(' ')}`);
+    const emoji = /[\u{1F6D0}\u{262F}\u{271D}\u{2625}\u{2626}]/u;
+    assert.equal(emoji.test(text(payload)), false, `${lang}: emoji found`);
   }
-  for (const view of views) {
-    const container = json(view.components[0]);
-    assert.equal(container.type, 17);
-    assert.equal(container.accent_color, 15128248);
-    const body = text(view);
-    const found = [...new Set(body.match(MARKS) ?? [])].filter((mark) => mark !== '\u2571');
-    assert.deepEqual(found, [], `forbidden marks: ${found.join(' ')}`);
-    assert.equal(/[\u{1F6D0}\u{262F}\u{271D}\u{2625}\u{2626}]/u.test(body), false);
+});
+
+test('every help line is one short line in both languages', () => {
+  for (const name of payloads.keys()) {
+    for (const lang of LANGS) {
+      const line = helpLine(name, lang);
+      assert.ok(line.length > 0 && line.length <= HELP_LINE_MAX, `/${name} ${lang}: ${line.length} characters`);
+      assert.equal(/[\r\n]/.test(line), false, `/${name} ${lang}: more than one line`);
+    }
   }
 });
