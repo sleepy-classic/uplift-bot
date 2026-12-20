@@ -14,7 +14,7 @@ cp .env.example .env      # fill in the values from the table below
 npm start
 ```
 
-On the first start the bot logs in, registers its 95 slash commands and builds the server layout. A second start adds nothing twice. To log in, register commands and build the server once, then exit:
+On the first start the bot logs in, registers its 74 slash commands and builds the server layout. A second start adds nothing twice. To log in, register commands and build the server once, then exit:
 
 ```bash
 npm start -- --setup-only
@@ -104,11 +104,11 @@ All calls are HTTPS requests from the bot process. No secret is written to the d
 1. Stop the old instance cleanly. Press **Stop** in the old host panel, or send `SIGTERM` (`Ctrl+C` in a console). Wait until the process exits and Discord shows the bot offline. Never run the old and new instances with the same token.
 2. Copy the whole `DATA_DIR` folder to the new host, including `transcripts/`. Copy the environment values from the old host dashboard to the new host dashboard. Never write values into the repository.
 3. Start the new instance and check:
-   - the console shows `Logged in as ... Uplift v1.33.1`;
-   - `/help` answers privately and shows version `v1.33.1`;
-   - `/status` and `/health` show `v1.33.1`;
+   - the console shows `Logged in as ... Uplift v1.33.2`;
+   - `/help` answers privately and shows version `v1.33.2`;
+   - `/status` and `/health` show `v1.33.2`;
    - old servers do not get the first-minute welcome again: the bot welcomes only a fresh join, and the `join.welcomeAt` marker in `store.json` stops a second send;
-   - `#changelog` gets one 1.33.1 card, not a duplicate.
+   - `#changelog` gets one 1.33.2 card, not a duplicate.
 
 ## Changes
 
@@ -119,7 +119,7 @@ All calls are HTTPS requests from the bot process. No secret is written to the d
 
 ## Design
 
-Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#E6D6B8`, warm grey `#82622A`, soft red, green), plain text marks instead of emoji (◆ ▸ — ╱ ✓ ○), a bar of filled and hollow diamonds for every number, and the footer `Uplift · v1.33.1`. Content cards are gold, a pass is green, an error is red.
+Everything is drawn by `src/ui/`: one palette (ink `#0B0B0C`, cream `#F4F2EE`, gold `#E6D6B8`, warm grey `#82622A`, soft red, green), plain text marks instead of emoji (◆ ▸ — ╱ ✓ ○), a bar of filled and hollow diamonds for every number, and the footer `Uplift · v1.33.2`. Content cards are gold, a pass is green, an error is red.
 
 `/help` is one private card with five start commands and a menu of six categories. `/mydata` is a plain private list with one Secondary delete button and a typed confirm. `/support` is the main door: categories as a select menu, the answer as a follow-up panel, and a back and a close button.
 

@@ -219,15 +219,15 @@ test('the new commands build their panels', async () => {
 
 test('the panel commands are all registered and the count is printed', () => {
   const expected = [
-    'support', 'profile', 'about', 'changelog', 'roadmap', 'suggest', 'report', 'badges', 'support-stats',
+    'support', 'about', 'changelog', 'roadmap', 'suggest', 'report', 'support-stats',
     'score', 'audit', 'compare', 'theme', 'colors', 'demos', 'price', 'rules', 'serverinfo', 'userinfo',
     'stats', 'faq', 'links', 'invite', 'status', 'setup-check', 'welcome-preview', 'ideas',
     'roles', 'apply', 'event', 'events', 'giveaway', 'ticket-stats', 'ask', 'assistant-stats',
-    'feedback', 'docs', 'note', 'permissions', 'server-reset', 'server-reset-cancel',
+    'docs', 'note', 'permissions', 'admin', 'account', 'room',
   ];
   for (const name of expected) assert.ok(COMMAND_NAMES.includes(name), `/${name} is not registered`);
   console.log(`final command count: ${COMMAND_NAMES.length}`);
-  assert.equal(COMMAND_NAMES.length, 95);
+  assert.equal(COMMAND_NAMES.length, 74);
 });
 
 test('the German panel is not the English one', () => {

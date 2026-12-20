@@ -17,7 +17,7 @@ import { buildPanelPayload, page, section, selectMenu } from '../ui/panel.js';
 export const HELP_HOME = 'home';
 export const HELP_SELECT_ID = 'help:cat';
 export const HELP_CATEGORY_KEYS = ['build', 'sites', 'account', 'billing', 'admin', 'more'];
-export const HELP_FEATURED = ['setup-check', 'language', 'upgrade', 'build', 'start'];
+export const HELP_FEATURED = ['setup-check', 'language', 'upgrade', 'build', 'help'];
 export const HELP_LINE_MAX = 64;
 
 // The rules for the everyone commands. A command that needs a permission goes
@@ -47,27 +47,15 @@ const CATEGORY_RULES = {
     'links',
   ]),
   sites: new Set([
-    'my-sites',
-    'my-builds',
-    'subscribe',
+    'room',
     'demos',
     'random',
-    'wall',
-    'hall-of-fame',
     'visits',
     'status-public',
     'welcome-preview',
   ]),
   account: new Set([
-    'link',
-    'unlink',
-    'mydata',
-    'profile',
-    'rank',
-    'leaderboard',
-    'my-stats',
-    'badges',
-    'remind',
+    'account',
     'roles',
     'apply',
     'event',

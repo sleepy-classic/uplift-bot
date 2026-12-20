@@ -326,7 +326,8 @@ async function gateOrStart(interaction, { lang, store, command }) {
 }
 
 export async function startFlow(interaction, options = {}) {
-  const name = String(interaction.commandName ?? '');
+  // v1.33.2: a grouped command passes its real command name, so the flow keeps working.
+  const name = String(options.name ?? interaction.commandName ?? '');
   if (!FLOW_COMMANDS.includes(name)) return false;
   const { lang = 'en', store = null, api = uplink } = options;
   if (name === 'link') {

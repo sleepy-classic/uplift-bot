@@ -53,6 +53,9 @@ export default {
       ticket: { example: '/ticket' },
       close: { example: '/close' },
       help: { example: '/help' },
+      admin: { example: '/admin age-gate state: on' },
+      room: { example: '/room show' },
+      account: { example: '/account profile' },
     },
   },
 };

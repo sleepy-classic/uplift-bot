@@ -30,11 +30,12 @@ function cache(pulls) {
   return { at: AT, issues: [], pulls };
 }
 
-test('/announce has the roadmap option, and the count stays 87', () => {
-  assert.equal(payloads.size, 95);
-  const options = (payloads.get('announce').options ?? []).map((option) => option.name);
-  assert.ok(options.includes('roadmap'), '/announce has no roadmap option');
-  assert.ok(options.includes('text'), '/announce lost its text option');
+test('/admin announce has the roadmap option, and the count stays 74', () => {
+  assert.equal(payloads.size, 74);
+  const announce = payloads.get('admin').options.find((option) => option.name === 'announce');
+  const options = (announce?.options ?? []).map((option) => option.name);
+  assert.ok(options.includes('roadmap'), '/admin announce has no roadmap option');
+  assert.ok(options.includes('text'), '/admin announce lost its text option');
 });
 
 test('a pull request with no version in its title shows its label, or nothing', () => {

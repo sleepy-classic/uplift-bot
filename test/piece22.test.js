@@ -27,9 +27,9 @@ function fakeStore({ ideas = [], votes = {}, tickets = {} } = {}) {
   };
 }
 
-test('v1.33.1, 95 commands and one more option on /digest', () => {
-  assert.equal(VERSION, '1.33.1');
-  assert.equal(payloads.size, 95);
+test('v1.33.2, 74 commands and one more option on /digest', () => {
+  assert.equal(VERSION, '1.33.2');
+  assert.equal(payloads.size, 74);
   const options = (payloads.get('digest').options ?? []).map((option) => option.name);
   assert.ok(options.includes('weekly'), '/digest has no weekly option');
   assert.ok(options.includes('post'), '/digest lost its post option');
@@ -79,6 +79,6 @@ test('English and German carry the same keys, and both show the card', () => {
   for (const lang of ['en', 'de']) {
     const payload = weeklyPayload(lang, numbers);
     assert.ok(payload.components?.length > 0, `${lang}: no container`);
-    assert.match(JSON.stringify(payload), /v1\.33\.1/, `${lang}: no version`);
+    assert.match(JSON.stringify(payload), /v1\.33\.2/, `${lang}: no version`);
   }
 });

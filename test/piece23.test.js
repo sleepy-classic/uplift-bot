@@ -27,9 +27,9 @@ function text(payload) {
   return JSON.stringify(payload);
 }
 
-test('v1.33.1 and 95 commands', () => {
-  assert.equal(VERSION, '1.33.1');
-  assert.equal(payloads.size, 95);
+test('v1.33.2 and 74 commands', () => {
+  assert.equal(VERSION, '1.33.2');
+  assert.equal(payloads.size, 74);
 });
 
 test('the four groups keep their order, and so does the card', () => {

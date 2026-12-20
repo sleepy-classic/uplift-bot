@@ -16,7 +16,7 @@ import {
 import { LAYOUT, setupGuild } from '../src/setup.js';
 import { createStore } from '../src/store.js';
 import { COMMAND_NAMES } from '../src/commands/index.js';
-import { ACCESS, accessOf, auditPermissions } from '../src/commands/definitions.js';
+import { ACCESS, accessOf, auditPermissions, payloads } from '../src/commands/definitions.js';
 import { PANEL_FLAGS, buildPanelPayload, page, replyPanel } from '../src/ui/panel.js';
 import { permissionPages } from '../src/commands/staff.js';
 import { parseWhen } from '../src/features/reminders.js';
@@ -269,7 +269,7 @@ test('every command says who may use it, and none works in a DM', () => {
   }
 
   // Open to everyone.
-  for (const name of ['ask', 'support', 'score', 'profile', 'help', 'docs', 'feedback']) {
+  for (const name of ['ask', 'support', 'score', 'help', 'docs', 'account', 'room']) {
     assert.equal(accessOf(name).level, 'everyone', `/${name} must be open to everyone`);
   }
   // Staff only.
@@ -277,13 +277,15 @@ test('every command says who may use it, and none works in a DM', () => {
     assert.ok(COMMAND_NAMES.includes(name), `/${name} is not a command`);
     assert.ok(['staff', 'admin', 'owner'].includes(accessOf(name).level), `/${name} must be gated`);
   }
-  // Owner only.
-  for (const name of ['server-reset', 'server-reset-cancel']) {
-    assert.equal(accessOf(name).level, 'owner', `/${name} must be owner only`);
-    assert.equal(accessOf(name).permissions, PermissionFlagsBits.Administrator);
+  // The admin group is admin only, and holds the owner reset paths.
+  assert.equal(accessOf('admin').level, 'admin');
+  assert.equal(accessOf('admin').permissions, PermissionFlagsBits.ManageGuild);
+  const adminSubs = payloads.get('admin').options.map((option) => option.name);
+  for (const name of ['age-gate', 'announce', 'server-reset', 'server-reset-cancel']) {
+    assert.ok(adminSubs.includes(name), `/${name} must be inside /admin`);
   }
   // Administrators.
-  for (const name of ['announce', 'language', 'setup-check']) {
+  for (const name of ['language', 'setup-check']) {
     assert.equal(accessOf(name).level, 'admin', `/${name} must be admin only`);
   }
 

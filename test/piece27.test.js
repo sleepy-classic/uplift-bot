@@ -12,9 +12,9 @@ const STAFF = { permissions: { has: (flag) => flag === 8192n || String(flag) ===
 const names = [...payloads.keys()];
 const text = (payload) => JSON.stringify(payload);
 
-test('89 commands, and the count is part of the check', () => {
-  assert.equal(COMMAND_COUNT, 95);
-  assert.equal(payloads.size, 95);
+test('74 commands, and the count is part of the check', () => {
+  assert.equal(COMMAND_COUNT, 74);
+  assert.equal(payloads.size, 74);
   assert.equal(names.length, payloads.size);
 });
 

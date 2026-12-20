@@ -46,9 +46,9 @@ const goodScore = (url) => ({
   data: { h1Count: 0, imagesWithoutAlt: 2 },
 });
 
-test('v1.33.1 and 95 commands', () => {
-  assert.equal(VERSION, '1.33.1');
-  assert.equal(payloads.size, 95);
+test('v1.33.2 and 74 commands', () => {
+  assert.equal(VERSION, '1.33.2');
+  assert.equal(payloads.size, 74);
 });
 
 test('only an http link counts', () => {

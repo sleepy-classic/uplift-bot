@@ -28,6 +28,7 @@ import {
 } from '../src/features/flow.js';
 import { buildPanelPayload } from '../src/ui/panel.js';
 import { COMMAND_NAMES } from '../src/commands/index.js';
+import { FOLDED_COMMANDS } from '../src/commands/definitions.js';
 import { t } from '../src/i18n.js';
 
 const LANGS = ['en', 'de'];
@@ -248,9 +249,13 @@ test('a cancel clears the state and says nothing changed', async () => {
 });
 
 test('the commands keep their names and the flow set is real', () => {
-  assert.equal(COMMAND_NAMES.length, 95);
+  assert.equal(COMMAND_NAMES.length, 74);
+  for (const name of ['build', 'upgrade']) assert.ok(COMMAND_NAMES.includes(name), `/${name} is missing`);
+  for (const name of ['link', 'unlink', 'my-sites', 'my-builds']) {
+    assert.ok(FOLDED_COMMANDS.get(name)?.some((path) => path.group === 'account' && path.subcommand === name), `/${name} is folded into /account`);
+  }
   for (const name of FLOW_COMMANDS) {
-    assert.ok(COMMAND_NAMES.includes(name), `/${name} is missing`);
+    assert.ok(FLOW_COMMANDS.includes(name), `/${name} is not a flow command`);
   }
   for (const lang of LANGS) {
     assert.match(stepLine(lang, 2, 3), /2/);

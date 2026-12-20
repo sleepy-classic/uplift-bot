@@ -18,7 +18,7 @@ import { config, assertConfig } from './config.js';
 import { missingRequiredEnv, requiredEnvMessage } from './required-env.js';
 import { createStore } from './store.js';
 import { log, logWarn, logError, redact } from './logger.js';
-import { commands, commandPayloads } from './commands/index.js';
+import { commands, commandPayloads, resolveCommand } from './commands/index.js';
 import { setupGuild } from './setup.js';
 import { createManifest } from './features/manifest.js';
 import { resumeReminders } from './features/reminders.js';
@@ -214,10 +214,13 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     const lang = interactionLang(interaction, store, config.defaultLanguage);
     const failLang = failureLang(interaction, store, lang);
     const failurePayload = (kind) => buildPanelPayload(failureSpec(failLang, kind), 0, null);
+    // v1.33.2: a grouped command runs the handler of its subcommand.
+    const routed = interaction.isChatInputCommand?.() ? resolveCommand(interaction) : null;
+    const logicalName = routed?.name ?? interaction.commandName;
     // v1.33.0: keep the display name and first seen date for /mydata.
     // /mydata itself does not create a profile, so an empty member stays empty.
     const myDataPress =
-      interaction.commandName === 'mydata' || String(interaction.customId ?? '').startsWith('mydata:');
+      logicalName === 'mydata' || String(interaction.customId ?? '').startsWith('mydata:');
     if (interaction.guildId && interaction.user && !interaction.user.bot && !myDataPress) {
       store.touchMember(interaction.guildId, interaction.user.id, {
         displayName: interaction.member?.displayName || interaction.user.username || '',
@@ -226,7 +229,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
     // v1.31.0: every press gets its reply time in the speed numbers.
     const startedAt = Date.now();
     const timedName = interaction.isChatInputCommand?.()
-      ? `/${interaction.commandName}`
+      ? `/${logicalName}`
       : `button:${String(interaction.customId ?? '').split(':')[0] || 'panel'}`;
     try {
       // v1.31.0: a right click on a member answers with one card.
@@ -242,27 +245,27 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           });
         }
         const command = commands.get(interaction.commandName);
-        if (!command) {
+        if (!command || !routed) {
           return await safeReply(interaction, failurePayload('generic'));
         }
-        stats.command(interaction.commandName);
+        stats.command(routed.name);
         // v1.31.0: /ticket answers with the one card, not a bare room.
-        if (interaction.commandName === 'ticket') {
+        if (routed.name === 'ticket') {
           return await openTicketCard(interaction, { lang, store });
         }
         // v1.14.0: the shared flow. A command with input asks first, then answers.
         try {
-          if (await startFlow(interaction, { lang, store })) return undefined;
+          if (await startFlow(interaction, { lang, store, name: routed.name })) return undefined;
         } catch (error) {
-          logError(`flow ${interaction.commandName}`, error);
+          logError(`flow ${routed.name}`, error);
         }
         const context = { store, client, lang, stats, manifest, live };
         try {
-          await command.execute(interaction, context);
+          await routed.execute(interaction, context);
         } catch (error) {
           // v1.11.0: one short line for /health, then the usual log line.
-          stats.error?.(interaction.commandName, error);
-          logError(`/${interaction.commandName}`, error);
+          stats.error?.(routed.name, error);
+          logError(`/${routed.name}`, error);
           await safeReply(interaction, failurePayload('generic'));
         }
         return undefined;

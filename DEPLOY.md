@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.33.1). It logs in to Discord, registers 95 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
+Uplift is one Node.js process (v1.33.2). It logs in to Discord, registers 74 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
 

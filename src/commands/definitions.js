@@ -10,7 +10,7 @@ export const POLL_MAX_OPTIONS = 5;
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.
-export const ACCESS = new Map();
+const ALL_ACCESS = new Map();
 export const ACCESS_LEVELS = ['everyone', 'staff', 'admin', 'owner'];
 
 function base(name, description, descriptionDe, permissions = null, level = null) {
@@ -22,7 +22,7 @@ function base(name, description, descriptionDe, permissions = null, level = null
     .setDefaultMemberPermissions(permissions ?? null)
     // No command works in a DM: they all need the server and its channels.
     .setDMPermission(false);
-  ACCESS.set(name, { name, level: level ?? (permissions === null ? 'everyone' : 'staff'), permissions });
+  ALL_ACCESS.set(name, { name, level: level ?? (permissions === null ? 'everyone' : 'staff'), permissions });
   return builder;
 }
 
@@ -58,7 +58,7 @@ function urlOption(builder, describe, describeDe) {
   );
 }
 
-export const builders = [
+const logicalBuilders = [
   // ------------------------------------------------------------ start here
   // v1.30.0: /help is back as its own gold card, one group at a time.
   base('help', 'What I can do, one group at a time.', 'Was ich kann, Gruppe für Gruppe.'),
@@ -799,10 +799,139 @@ export const builders = [
   ),
 ];
 
-export const payloads = new Map(builders.map((builder) => [builder.name, builder.toJSON()]));
+const logicalPayloads = new Map(logicalBuilders.map((builder) => [builder.name, builder.toJSON()]));
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+// v1.33.2: the long command list folded into three groups. Subcommands do not
+// count toward Discord's 100 global commands, and one level is the limit.
+function subcommandPayload(from, subName = from) {
+  const logical = logicalPayloads.get(from);
+  if (!logical) throw new Error(`No command definition for /${from}.`);
+  if (logical.options?.some((option) => option.type === 1)) {
+    const nested = logical.options.find((option) => option.type === 1 && option.name === subName);
+    if (!nested) throw new Error(`/${from} has no subcommand ${subName}.`);
+    return clone(nested);
+  }
+  return {
+    type: 1,
+    name: subName,
+    description: logical.description,
+    description_localizations: clone(logical.description_localizations ?? {}),
+    options: clone(logical.options ?? []),
+  };
+}
+
+const GROUP_DEFS = [
+  {
+    name: 'admin',
+    description: 'Server settings, announcements and owner tools.',
+    descriptionDe: 'Server-Einstellungen, Ankündigungen und Inhaber-Werkzeuge.',
+    permissions: PermissionFlagsBits.ManageGuild,
+    level: 'admin',
+    members: [
+      { from: 'age-gate', name: 'age-gate' },
+      { from: 'announce', name: 'announce' },
+      { from: 'server-reset', name: 'server-reset' },
+      { from: 'server-reset-cancel', name: 'server-reset-cancel' },
+    ],
+  },
+  {
+    name: 'room',
+    description: 'The wall, hall of fame, goal and upgrade alerts.',
+    descriptionDe: 'Die Wand, Ruhmeshalle, Ziel und Upgrade-Hinweise.',
+    permissions: null,
+    level: 'everyone',
+    members: [
+      { from: 'wall', name: 'show' },
+      { from: 'wall', name: 'top' },
+      { from: 'wall', name: 'random' },
+      { from: 'wall', name: 'visits' },
+      { from: 'hall-of-fame', name: 'hall-of-fame' },
+      { from: 'subscribe', name: 'subscribe' },
+      { from: 'goal', name: 'goal' },
+    ],
+  },
+  {
+    name: 'account',
+    description: 'Your account, profile, progress and reminders.',
+    descriptionDe: 'Dein Konto, Profil, Fortschritt und Erinnerungen.',
+    permissions: null,
+    level: 'everyone',
+    members: [
+      { from: 'link', name: 'link' },
+      { from: 'unlink', name: 'unlink' },
+      { from: 'my-sites', name: 'my-sites' },
+      { from: 'my-builds', name: 'my-builds' },
+      { from: 'mydata', name: 'mydata' },
+      { from: 'profile', name: 'profile' },
+      { from: 'rank', name: 'rank' },
+      { from: 'leaderboard', name: 'leaderboard' },
+      { from: 'my-stats', name: 'my-stats' },
+      { from: 'badges', name: 'badges' },
+      { from: 'streak', name: 'streak' },
+      { from: 'guess', name: 'guess' },
+      { from: 'style-vote', name: 'style-vote' },
+      { from: 'remind', name: 'remind' },
+      { from: 'feedback', name: 'feedback' },
+      { from: 'referral', name: 'referral' },
+    ],
+  },
+];
+
+// logical command -> the [group, subcommand] paths that run it
+export const FOLDED_COMMANDS = new Map();
+// top-level group -> Map(subcommand name -> logical command name)
+export const SUBCOMMAND_ROUTES = new Map();
+
+const groupPayloads = GROUP_DEFS.map((def) => {
+  const routes = new Map();
+  const options = def.members.map((member) => {
+    if (!FOLDED_COMMANDS.has(member.from)) FOLDED_COMMANDS.set(member.from, []);
+    FOLDED_COMMANDS.get(member.from).push({ group: def.name, subcommand: member.name });
+    routes.set(member.name, member.from);
+    return subcommandPayload(member.from, member.name);
+  });
+  SUBCOMMAND_ROUTES.set(def.name, routes);
+  ALL_ACCESS.set(def.name, { name: def.name, level: def.level, permissions: def.permissions });
+  return {
+    name: def.name,
+    description: def.description,
+    description_localizations: { de: def.descriptionDe },
+    default_member_permissions: def.permissions === null ? null : String(def.permissions),
+    dm_permission: false,
+    type: 1,
+    options,
+  };
+});
+export const GROUPS = groupPayloads;
+const GROUP_BY_NAME = new Map(groupPayloads.map((payload) => [payload.name, payload]));
+const FIRST_MEMBER = new Map(GROUP_DEFS.map((def) => [def.name, def.members[0].from]));
+
+// The real registered list: ungrouped commands keep their place; a group stands
+// where its first folded command stood.
+export const payloads = new Map();
+for (const name of logicalPayloads.keys()) {
+  if (!FOLDED_COMMANDS.has(name)) {
+    payloads.set(name, logicalPayloads.get(name));
+    continue;
+  }
+  for (const def of GROUP_DEFS) {
+    if (FIRST_MEMBER.get(def.name) === name && !payloads.has(def.name)) {
+      payloads.set(def.name, GROUP_BY_NAME.get(def.name));
+    }
+  }
+}
+
+// One access entry per registered top-level command.
+export const ACCESS = new Map();
+for (const name of payloads.keys()) {
+  ACCESS.set(name, ALL_ACCESS.get(name) ?? { name, level: 'everyone', permissions: null });
+}
+
+export { logicalPayloads };
 
 export function accessOf(name) {
-  return ACCESS.get(name) ?? { name, level: 'everyone', permissions: null };
+  return ACCESS.get(name) ?? ALL_ACCESS.get(name) ?? { name, level: 'everyone', permissions: null };
 }
 
 // The startup check: every command says who may use it, and none works in a DM.
@@ -846,24 +975,18 @@ export const SECTIONS = [
       'ask',
       'answer',
       'kb',
-      'profile',
+      'account',
       'ping',
       'status',
       'status-public',
       'stats',
       'visits',
-      'link',
-      'my-sites',
-      'my-builds',
-      'unlink',
-      'mydata',
       'rules',
       'language',
       'site',
       'invite',
       'docs',
       'about',
-      'badges',
       'help',
     ],
   },
@@ -897,21 +1020,10 @@ export const SECTIONS = [
       'ideas',
       'suggest',
       'report',
-      'rank',
-      'leaderboard',
-      'remind',
       'ticket',
       'close',
-      'wall',
-      'goal',
-      'hall-of-fame',
-      'guess',
-      'streak',
-      'style-vote',
-      'referral',
+      'room',
       'random',
-      'my-stats',
-      'subscribe',
       'digest',
       'welcome-preview',
       'roles',
@@ -919,13 +1031,12 @@ export const SECTIONS = [
       'event',
       'events',
       'giveaway',
-      'feedback',
     ],
   },
   {
     key: 'staff',
     commands: [
-      'announce',
+      'admin',
       'kick',
       'ban',
       'timeout',
@@ -948,9 +1059,6 @@ export const SECTIONS = [
       'note',
       'permissions',
       'health',
-      'age-gate',
-      'server-reset',
-      'server-reset-cancel',
     ],
   },
 ];

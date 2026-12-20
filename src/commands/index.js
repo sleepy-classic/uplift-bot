@@ -1,6 +1,6 @@
 // One registry: command payload plus the function that runs it.
 
-import { builders, payloads } from './definitions.js';
+import { payloads, SUBCOMMAND_ROUTES } from './definitions.js';
 import { handlers as general } from './general.js';
 import { handlers as studio } from './studio.js';
 import { handlers as community } from './community.js';
@@ -65,16 +65,47 @@ const handlers = {
   ...weeklyRecap,
 };
 
+export const handlersByName = handlers;
+
+// A grouped command runs the handler of its chosen subcommand. The option
+// resolver hoists subcommand options, so the handler needs no changes.
 export const commands = new Map(
-  builders.map((builder) => {
-    const payload = payloads.get(builder.name);
-    const execute = handlers[payload.name];
-    if (typeof execute !== 'function') {
-      throw new Error(`No handler for /${payload.name}. Add it in src/commands/*.js.`);
+  [...payloads.entries()].map(([name, payload]) => {
+    const route = SUBCOMMAND_ROUTES.get(name);
+    if (route) {
+      for (const [subcommand, logical] of route) {
+        if (typeof handlers[logical] !== 'function') {
+          throw new Error(`No handler for /${name} ${subcommand} (/${logical}). Add it in src/commands/*.js.`);
+        }
+      }
+      const execute = async (interaction, context) => {
+        const subcommand = interaction.options?.getSubcommand?.(false) ?? null;
+        const logical = subcommand ? route.get(subcommand) : null;
+        if (!logical) throw new Error(`Unknown subcommand /${name} ${subcommand ?? ''}.`);
+        return handlers[logical](interaction, context);
+      };
+      return [name, { data: payload, execute, route }];
     }
-    return [payload.name, { data: payload, execute }];
+    const execute = handlers[name];
+    if (typeof execute !== 'function') {
+      throw new Error(`No handler for /${name}. Add it in src/commands/*.js.`);
+    }
+    return [name, { data: payload, execute }];
   }),
 );
+
+// The command that really runs an interaction, also inside a group.
+export function resolveCommand(interaction) {
+  const topName = String(interaction?.commandName ?? '');
+  const command = commands.get(topName);
+  if (!command) return null;
+  if (!command.route) return { name: topName, topName, subcommand: null, execute: command.execute };
+  const subcommand = interaction.options?.getSubcommand?.(false) ?? null;
+  const name = subcommand ? command.route.get(subcommand) ?? null : null;
+  if (!name) return null;
+  const execute = handlers[name];
+  return typeof execute === 'function' ? { name, topName, subcommand, execute } : null;
+}
 
 export function commandPayloads() {
   return [...commands.values()].map((command) => command.data);

@@ -13,14 +13,12 @@ import { analyzeSite, normalizeUrl, CHECKS } from '../src/score.js';
 import { readConfig } from '../src/config.js';
 
 const EXPECTED = [
-  'about', 'age-gate', 'announce', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'badges', 'ban', 'brief', 'build', 'changelog',
-  'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'feedback',
-  'giveaway', 'goal', 'guess', 'hall-of-fame', 'health', 'help', 'idea', 'ideas', 'invite',
-  'kb', 'kick', 'knowledge', 'language', 'leaderboard', 'link', 'links', 'lock', 'milestone', 'mydata', 'my-builds', 'my-sites', 'my-stats', 'note', 'permissions', 'ping', 'plan', 'poll', 'price',
-  'profile', 'random', 'rank', 'recap', 'referral', 'remind', 'report', 'roadmap', 'roles', 'rules', 'score', 'server-reset',
-  'server-reset-cancel', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
-  'slowmode', 'start', 'stats', 'status', 'status-public', 'streak', 'style-vote', 'subscribe', 'suggest', 'support', 'support-stats', 'theme', 'ticket',
-  'ticket-stats', 'transcript', 'timeout', 'unanswered', 'unlink', 'unlock', 'upgrade', 'userinfo', 'visits', 'wall', 'warn', 'welcome-preview',
+  'about', 'account', 'admin', 'answer', 'answers', 'apply', 'ask', 'assistant-stats', 'audit', 'ban', 'brief', 'build', 'changelog',
+  'clean', 'close', 'colors', 'compare', 'demos', 'digest', 'docs', 'event', 'events', 'faq', 'giveaway', 'health', 'help', 'idea', 'ideas', 'invite',
+  'kb', 'kick', 'knowledge', 'language', 'links', 'lock', 'milestone', 'note', 'permissions', 'ping', 'plan', 'poll', 'price',
+  'random', 'recap', 'report', 'roadmap', 'roles', 'room', 'rules', 'score', 'serverinfo', 'setup-check', 'site', 'site-of-the-week',
+  'slowmode', 'start', 'stats', 'status', 'status-public', 'suggest', 'support', 'support-stats', 'theme', 'ticket', 'ticket-stats', 'timeout', 'transcript',
+  'unanswered', 'unlock', 'upgrade', 'userinfo', 'visits', 'warn', 'welcome-preview',
 ].sort();
 
 let counter = 0;

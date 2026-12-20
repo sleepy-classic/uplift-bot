@@ -11,9 +11,9 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const shot = (name = 'shot.png', contentType = 'image/png', size = 2000) => ({ name, contentType, size, url: 'https://cdn.example/p' });
 const offline = async () => ({ ok: true, arrayBuffer: async () => new Uint8Array(0) });
 
-test('v1.33.1, 95 commands and the picture option on /ask', () => {
-  assert.equal(VERSION, '1.33.1');
-  assert.equal(payloads.size, 95);
+test('v1.33.2, 74 commands and the picture option on /ask', () => {
+  assert.equal(VERSION, '1.33.2');
+  assert.equal(payloads.size, 74);
   const options = payloads.get('ask').options ?? [];
   assert.deepEqual(options.map((option) => option.name), ['question', 'picture']);
   assert.ok(!options[0].required, 'a picture with no words must be allowed');
