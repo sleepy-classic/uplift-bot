@@ -61,6 +61,8 @@ import { isStaff } from './guards.js';
 import { resumeGiveaways } from './commands/giveaway.js';
 import { sweepPages } from './ui/pages.js';
 import { errorCard } from './ui/embeds.js';
+import { buildPanelPayload } from './ui/panel.js';
+import { failureLang, failureSpec, interactionLang } from './features/failure.js';
 import { VERSION } from './ui/theme.js';
 import { t } from './i18n.js';
 
@@ -207,9 +209,9 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
-    const lang = interaction.guildId
-      ? store.languageFor(interaction.guildId, interaction.user?.id)
-      : config.defaultLanguage;
+    const lang = interactionLang(interaction, store, config.defaultLanguage);
+    const failLang = failureLang(interaction, store, lang);
+    const failurePayload = (kind) => buildPanelPayload(failureSpec(failLang, kind), 0, null);
     // v1.31.0: every press gets its reply time in the speed numbers.
     const startedAt = Date.now();
     const timedName = interaction.isChatInputCommand?.()
@@ -230,10 +232,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
         }
         const command = commands.get(interaction.commandName);
         if (!command) {
-          return await safeReply(interaction, {
-            embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))],
-            flags: E,
-          });
+          return await safeReply(interaction, failurePayload('generic'));
         }
         stats.command(interaction.commandName);
         // v1.31.0: /ticket answers with the one card, not a bare room.
@@ -253,7 +252,7 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
           // v1.11.0: one short line for /health, then the usual log line.
           stats.error?.(interaction.commandName, error);
           logError(`/${interaction.commandName}`, error);
-          await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+          await safeReply(interaction, failurePayload('generic'));
         }
         return undefined;
       }
@@ -280,21 +279,21 @@ function attachHandlers(client, store, stats, manifest = null, live = null) {
       if (interaction.isButton()) {
         if (await handleButton(interaction, { store, client })) return undefined;
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, failurePayload('expired'));
       }
 
       if (interaction.isAnySelectMenu?.() || interaction.isStringSelectMenu?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, failurePayload('expired'));
       }
 
       if (interaction.isModalSubmit?.()) {
         if (await handleUiInteraction(interaction, { store, client, manifest, live })) return undefined;
-        return await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+        return await safeReply(interaction, failurePayload('expired'));
       }
     } catch (error) {
       logError('interaction', error);
-      await safeReply(interaction, { embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+      await safeReply(interaction, failurePayload('generic'));
     } finally {
       // v1.31.0: one number per press, for /health.
       stats.timing?.(timedName, Date.now() - startedAt);

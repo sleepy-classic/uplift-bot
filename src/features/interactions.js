@@ -7,6 +7,8 @@ import { deferFirst, replyAfter } from './network-reply.js';
 import { findRole, findInCache } from '../setup.js';
 import { logError } from '../logger.js';
 import { card, errorCard, okCard } from '../ui/embeds.js';
+import { permName } from '../guards.js';
+import { failureLang } from './failure.js';
 // v1.16.0: the four ping buttons of /roles.
 import { TOGGLE_PREFIX, toggleRoleButton } from '../commands/roles.js';
 import { MessageFlags } from 'discord.js';
@@ -17,7 +19,7 @@ const PING_EMOJI = '🔔';
 const E = MessageFlags.Ephemeral;
 
 export async function handleButton(interaction, { store }) {
-  const lang = store.language(interaction.guildId);
+  const lang = failureLang(interaction, store, store.language(interaction.guildId));
   const id = String(interaction.customId ?? '');
   try {
     if (id.startsWith(HELP_BUTTON)) {
@@ -156,7 +158,7 @@ async function togglePingRole(interaction, { store, lang }) {
   } catch (error) {
     logError('ping role toggle', error);
     await replyAfter(interaction, {
-      embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Manage Roles' }))],
+      embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: permName('ManageRoles', lang) }))],
       flags: E,
     });
     return;

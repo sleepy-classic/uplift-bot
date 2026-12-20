@@ -3,11 +3,10 @@
 // complete, and if the flow did not start, the member gets one clear line.
 
 import { replyPanel } from '../ui/panel.js';
-import { t } from '../i18n.js';
-import { errorSpec } from '../features/flow.js';
+import { failureSpec } from '../features/failure.js';
 
 function again(lang) {
-  return errorSpec(lang, t(lang, 'flow.expired'));
+  return failureSpec(lang, 'expired');
 }
 
 export const handlers = {

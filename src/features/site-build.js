@@ -177,10 +177,12 @@ export function createSiteApi({
         return { ok: false, reason: 'body' };
       }
       if (response?.ok !== true || raw?.ok === false) {
-        // The function says why. That line goes to the member.
+        // The function says why. The failure helper classifies it; raw text is never echoed.
         const said = reasonOf(raw);
-        lastReason = said || (status >= 500 ? 'busy' : 'http');
-        return { ok: false, reason: lastReason, said };
+        const retryHeader = Number(response?.headers?.get?.('retry-after'));
+        const retryAfterMs = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader * 1000 : undefined;
+        lastReason = status === 429 ? 'rate' : said || (status >= 500 ? 'busy' : 'http');
+        return { ok: false, reason: lastReason, said, status, ...(retryAfterMs ? { retryAfterMs } : {}) };
       }
       lastOk = Date.now();
       lastReason = null;

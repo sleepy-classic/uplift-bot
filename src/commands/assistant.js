@@ -12,6 +12,7 @@ import { card } from '../ui/embeds.js';
 import { quietButton, row } from '../ui/components.js';
 import { S } from '../ui/theme.js';
 import { answerSpec, askAssistant, intentOf, statsSpec } from '../features/assistant.js';
+import { failureLang } from '../features/failure.js';
 import { openTicket } from '../features/tickets.js';
 import { PICTURE_OPTION, checkPicture, failedText, readPicture, rejectText } from '../features/ask-picture.js';
 import { rememberAnswer, recordAnswer, withVotes, voteStats } from '../features/answer-votes.js';
@@ -78,6 +79,7 @@ async function ask(interaction, { lang, store }) {
     question,
     picture,
     lang,
+    failureLang: failureLang(interaction, store, lang),
     store,
     guildId: interaction.guildId,
     userId: interaction.user.id,

@@ -17,8 +17,23 @@ const PERM_NAMES = {
   SendMessages: 'Send Messages',
 };
 
-export function permName(flagName) {
-  return PERM_NAMES[flagName] ?? flagName;
+const PERM_NAMES_DE = {
+  KickMembers: 'Mitglieder kicken',
+  BanMembers: 'Mitglieder bannen',
+  ManageMessages: 'Nachrichten verwalten',
+  ManageChannels: 'Kanäle verwalten',
+  ManageGuild: 'Server verwalten',
+  ModerateMembers: 'Mitglieder moderieren',
+  ManageRoles: 'Rollen verwalten',
+  ManageThreads: 'Threads verwalten',
+  CreatePrivateThreads: 'Private Threads erstellen',
+  ViewChannel: 'Kanäle sehen',
+  SendMessages: 'Nachrichten senden',
+};
+
+export function permName(flagName, lang = 'en') {
+  if (String(lang).toLowerCase().startsWith('de')) return PERM_NAMES_DE[flagName] ?? 'benötigte Berechtigung';
+  return PERM_NAMES[flagName] ?? 'needed permission';
 }
 
 export function isAdmin(member) {
@@ -59,7 +74,7 @@ export function cooldownWait(store, guildId, userId, key = 'check', ms = CHECK_C
 // Returns a ready-to-send error string, or null when the member may continue.
 export function permissionError(member, flagName, lang) {
   if (hasPerm(member, flagName)) return null;
-  return t(lang, 'common.needPerm', { perm: permName(flagName) });
+  return t(lang, 'common.needPerm', { perm: permName(flagName, lang) });
 }
 
 // Returns null when the bot has the permission, or when permissions are unknown.
@@ -67,7 +82,7 @@ export function botPermissionError(guild, flagName, lang) {
   const me = guild?.members?.me;
   if (!me?.permissions?.has) return null;
   if (me.permissions.has(PermissionFlagsBits[flagName])) return null;
-  return t(lang, 'common.needBotPerm', { perm: permName(flagName) });
+  return t(lang, 'common.needBotPerm', { perm: permName(flagName, lang) });
 }
 
 // Checks one member against another: self, bots, owner, role hierarchy.

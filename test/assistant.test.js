@@ -197,7 +197,8 @@ test('ten questions per member per hour and three hundred per day', async () => 
   const blocked = await ask();
   assert.equal(blocked.ok, false);
   assert.equal(blocked.limit, 'member');
-  assert.match(blocked.text, /\/support/);
+  assert.match(blocked.text, /try again/i);
+  assert.doesNotMatch(blocked.text, /\/support/, 'a retry works, so no support ticket');
   assert.ok(blocked.retryAfterMs > 0);
 
   // The window is an hour, not a day.
@@ -210,7 +211,8 @@ test('ten questions per member per hour and three hundred per day', async () => 
   const server = await askAssistant({ question: 'Hello', env: {}, store: busy, guildId: GUILD, userId: '99' });
   assert.equal(server.ok, false);
   assert.equal(server.limit, 'server');
-  assert.match(server.text, /\/support/);
+  assert.match(server.text, /tomorrow/i);
+  assert.doesNotMatch(server.text, /\/support/, 'a retry works, so no support ticket');
 
   // A different member still has their own ten.
   const other = await askAssistant({ question: 'What is the price?', env: {}, store, guildId: GUILD, userId: '43' });

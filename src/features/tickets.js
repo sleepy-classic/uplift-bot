@@ -5,7 +5,7 @@ import path from 'node:path';
 import { ChannelType, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { t } from '../i18n.js';
 import { findInCache, findRole } from '../setup.js';
-import { isStaff } from '../guards.js';
+import { isStaff, permName } from '../guards.js';
 import { logAction } from './log.js';
 import { logError } from '../logger.js';
 import { config } from '../config.js';
@@ -162,7 +162,7 @@ export async function closeTicket(interaction, { lang, confirmed = false, store 
   );
   if (!isOwner && !isStaff(interaction.member)) {
     return interaction.reply({
-      embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Channels' }))],
+      embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: permName('ManageChannels', lang) }))],
       flags: E,
     });
   }

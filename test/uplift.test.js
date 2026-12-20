@@ -45,8 +45,9 @@ const E = MessageFlags.Ephemeral;
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 const text = (payload) => JSON.stringify(payload);
 const bodyOf = (payload) => {
-  const embed = payload.embeds?.[0];
-  const json = embed?.toJSON ? embed.toJSON() : embed ?? {};
+  const embed = payload?.embeds?.[0];
+  if (!embed) return JSON.stringify(payload ?? {});
+  const json = embed.toJSON ? embed.toJSON() : embed;
   return JSON.stringify({ title: json.title, description: json.description, fields: json.fields ?? [] });
 };
 

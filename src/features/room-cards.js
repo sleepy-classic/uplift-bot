@@ -9,6 +9,7 @@ import { fixText, verdict } from '../ui/embeds.js';
 import { S, bar, formatDuration, meter, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { buttonRow, page, section } from '../ui/panel.js';
+import { failureSpec, scoreFailureKind } from './failure.js';
 
 export const AUDIT_ID = 'room:audit';
 export const REMOVE_ID = 'room:remove';
@@ -65,24 +66,13 @@ export function roomScoreSpec(lang, result, { ownerId = '', auditId = '', upgrad
   };
 }
 
-// One honest line. No score, no meter, no made-up number.
+// One honest card. No score, no meter, no raw page words.
 export function roomFailSpec(lang, result = {}) {
-  const reason =
-    result.error === 'timeout'
-      ? t(lang, 'score.timeout')
-      : result.error === 'badUrl'
-        ? t(lang, 'score.badUrl')
-        : result.error === 'notHtml'
-          ? t(lang, 'score.notHtml')
-          : result.detail
-            ? t(lang, 'room.failReason', { reason: String(result.detail).slice(0, 120) })
-            : t(lang, 'room.noReason');
-  return {
-    lang,
+  return failureSpec(lang, scoreFailureKind(result), {
+    title: t(lang, 'room.title'),
     image: 'sites',
     ephemeral: false,
-    pages: [page({ title: t(lang, 'room.title'), intro: t(lang, 'room.fail', { reason }), sections: [] })],
-  };
+  });
 }
 
 // The refusal inside the day: the last score and when a check can come again.

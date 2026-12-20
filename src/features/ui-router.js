@@ -9,7 +9,8 @@ import { card, errorCard, fixCard, okCard } from '../ui/embeds.js';
 import { askConfirm } from '../ui/components.js';
 import { getPage, handlePageButton } from '../ui/pages.js';
 import { PANEL_FLAGS, buildPanelPayload, page, replyPanel, section, togglePicture } from '../ui/panel.js';
-import { hasPerm, isAdmin, isStaff } from '../guards.js';
+import { hasPerm, isAdmin, isStaff, permName } from '../guards.js';
+import { failureLang, failureSpec } from './failure.js';
 import { setupGuild } from '../setup.js';
 import { checkSetup } from './setupcheck.js';
 import {
@@ -100,6 +101,7 @@ async function handleStartButton(interaction, { lang, id }) {
 export async function handleUiInteraction(interaction, { store, client = null, manifest = null, live = null }) {
   // Piece 42: a member's own language first, then the server setting.
   const lang = store.languageFor?.(interaction.guildId, interaction.user?.id) ?? store.language(interaction.guildId);
+  const failLang = failureLang(interaction, store, lang);
   const id = String(interaction.customId ?? '');
 
   if (interaction.isButton()) {
@@ -328,7 +330,7 @@ export async function handleUiInteraction(interaction, { store, client = null, m
       return true;
     }
     if (id.startsWith('confirm:') || id.startsWith('cancel:')) {
-      await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+      await replyPanel(interaction, failureSpec(failLang, 'expired'));
       return true;
     }
     return false;
@@ -518,7 +520,7 @@ async function feedbackStats(interaction, { lang, store }) {
 async function switchPicture(interaction, lang, id) {
   const payload = togglePicture(String(id).split(':')[1]);
   if (!payload) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E }).catch(() => {});
+    await replyPanel(interaction, failureSpec(failureLang(interaction, null, lang), 'expired')).catch(() => {});
     return;
   }
   await interaction.update(payload).catch((error) => logError('picture toggle', error));
@@ -667,13 +669,15 @@ async function assistantHuman(interaction, { lang, store, id }) {
 // ----------------------------------------------------------- v1.26.0 unanswered
 
 async function unansweredTicket(interaction, { lang, store, id }) {
+  const failLang = failureLang(interaction, store, lang);
   if (!isStaff(interaction.member)) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }))], flags: E });
   }
   const answerId = String(id).split(':')[2] ?? '';
   const entry = store.answerEntry?.(interaction.guildId, answerId) ?? null;
   if (!entry) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+    await replyPanel(interaction, failureSpec(failLang, 'expired'));
+    return;
   }
   await deferFirst(interaction, { ephemeral: true });
   const owner = await interaction.guild?.members?.fetch?.(entry.userId).catch(() => null);
@@ -731,9 +735,10 @@ async function applySubmit(interaction, { lang, store }) {
 }
 
 async function applicationAnswer(interaction, { lang, store, id }) {
+  const failLang = failureLang(interaction, store, lang);
   const [prefix, choice, rawId] = String(id).split(':');
   if (!isStaff(interaction.member)) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }))], flags: E });
   }
   await deferFirst(interaction, { ephemeral: true });
   let result;
@@ -750,10 +755,7 @@ async function applicationAnswer(interaction, { lang, store, id }) {
     result = { ok: false, reason: 'failed' };
   }
   if (!result.ok) {
-    return replyAfter(interaction, {
-      embeds: [errorCard(lang, failureLine(lang, t(lang, 'common.expired'), 'retry'))],
-      flags: E,
-    });
+    return replyPanel(interaction, failureSpec(failLang, 'expired'));
   }
   return replyAfter(interaction, {
     embeds: [
@@ -799,7 +801,7 @@ async function giveawayEntry(interaction, { lang, store, id }) {
 
 async function giveawayButton(interaction, { lang, store, id, action }) {
   if (!isStaff(interaction.member)) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: 'Manage Messages' }))], flags: E });
+    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }))], flags: E });
   }
   await deferFirst(interaction, { ephemeral: true });
   const rawId = String(id).split(':')[2];
@@ -952,6 +954,7 @@ async function voteRoadmap(interaction, { lang, store, id }) {
 }
 
 async function suggestButton(interaction, { lang, store, id }) {
+  const failLang = failureLang(interaction, store, lang);
   const [, rawId, action] = id.split(':');
   if (action === 'thread') {
     await interaction.reply({ embeds: [okCard(lang, t(lang, 'suggest.title'), t(lang, 'suggest.thread'))], flags: E });
@@ -959,7 +962,7 @@ async function suggestButton(interaction, { lang, store, id }) {
   }
   const idea = store.ideas(interaction.guildId).find((entry) => String(entry.id) === String(rawId));
   if (!idea) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+    await replyPanel(interaction, failureSpec(failLang, 'expired'));
     return;
   }
   store.addVote(interaction.guildId, `suggest:${rawId}`, interaction.user.id, action === 'down' ? 'down' : 'up');
@@ -1039,9 +1042,10 @@ async function staffWorkload(interaction, { lang, store }) {
 }
 
 async function mainRating(interaction, { lang, store, id }) {
+  const failLang = failureLang(interaction, store, lang);
   const press = takeRating({ id });
   if (!press.ok) {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))], flags: E });
+    await replyPanel(interaction, failureSpec(failLang, 'expired'));
     return;
   }
   const result = store.addTicketRating(interaction.guildId, {
@@ -1060,15 +1064,13 @@ async function mainRating(interaction, { lang, store, id }) {
 
 // Piece 42: posts the status card in the channel everyone reads.
 async function postStatusCard(interaction, { lang, store, live }) {
+  const failLang = failureLang(interaction, store, lang);
   const view = statusView({ client: interaction.client, store, guildId: interaction.guildId, live, items: createTicketLog().all() });
   const payload = buildPanelPayload(statusBoardSpec(lang, view), 0, null);
   await deferFirst(interaction, { ephemeral: true });
   const sent = await interaction.channel?.send?.(payload).catch(() => null);
   if (!sent) {
-    await replyAfter(interaction, {
-      embeds: [errorCard(lang, t(lang, 'common.somethingWrong'))],
-      flags: E,
-    }).catch(() => {});
+    await replyPanel(interaction, failureSpec(failLang, 'permissionPost', { title: t(failLang, 'publicStatus.title') })).catch(() => {});
     return;
   }
   await replyAfter(interaction, {
@@ -1151,10 +1153,11 @@ async function mainLanguage(interaction, { store }) {
 }
 
 async function showFix(interaction, lang, customId) {
+  const failLang = failureLang(interaction, null, lang);
   const [, pageId] = customId.split(':');
   const entry = getPage(pageId);
   if (!entry || entry.kind !== 'fix') {
-    await interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.expired'))], flags: E });
+    await replyPanel(interaction, failureSpec(failLang, 'expired'));
     return;
   }
   if (entry.userId && entry.userId !== interaction.user.id) {

@@ -10,6 +10,7 @@ import { linkButton, row, selectRow, siteRows } from '../ui/components.js';
 // v1.28.0: the FAQ shows the facts the team saved.
 import { faqItems } from '../features/learn.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+import { failureLang, failureSpec, scoreFailureKind } from '../features/failure.js';
 import { DESIGNS, S, bullets, formatNumber, meter, mono } from '../ui/theme.js';
 import { normalizeSites } from '../features/wall.js';
 import {
@@ -32,22 +33,18 @@ const DEMO_PATHS = [
 
 const FAQ_KEYS = ['1', '2', '3', '4', '5', '6'];
 
-function scoreError(lang, result) {
-  if (result.error === 'badUrl') return t(lang, 'score.badUrl');
-  if (result.error === 'timeout') return t(lang, 'score.timeout');
-  if (result.error === 'notHtml') return t(lang, 'score.notHtml');
-  return t(lang, 'score.failFetch', { error: result.detail ?? 'unknown' });
-}
-
 async function audit(interaction, { lang, store = null }) {
+  const failLang = failureLang(interaction, store, lang);
   const wait = cooldownWait(store, interaction.guildId, interaction.user?.id, 'audit');
   if (wait !== null) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.hurry', { seconds: wait }))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'checkLimit', { vars: { seconds: wait }, image: 'commands' }));
   }
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return interaction.editReply({ embeds: [errorCard(lang, scoreError(lang, result))] });
+  if (result.error) {
+    return replyPanel(interaction, failureSpec(failLang, scoreFailureKind(result), { image: 'commands' }));
+  }
 
   return interaction.editReply({
     embeds: [auditCard(lang, result)],
@@ -56,14 +53,17 @@ async function audit(interaction, { lang, store = null }) {
 }
 
 async function compare(interaction, { lang, store = null }) {
+  const failLang = failureLang(interaction, store, lang);
   const wait = cooldownWait(store, interaction.guildId, interaction.user?.id, 'compare');
   if (wait !== null) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.hurry', { seconds: wait }))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'checkLimit', { vars: { seconds: wait }, image: 'commands' }));
   }
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return interaction.editReply({ embeds: [errorCard(lang, scoreError(lang, result))] });
+  if (result.error) {
+    return replyPanel(interaction, failureSpec(failLang, scoreFailureKind(result), { image: 'commands' }));
+  }
 
   const failing = result.failing ?? [];
   const wouldFix =
@@ -215,15 +215,10 @@ function faqPayload(lang, key = '1', saved = faqItems()) {
 
 // The badge and the share card both start with the score of the site right now.
 async function shareTool(interaction, { lang, store, tool }) {
+  const failLang = failureLang(interaction, store, lang);
   const host = cleanHost(interaction.options.getString('url'));
   if (!host) {
-    return replyPanel(interaction, {
-      lang,
-      image: 'commands',
-      picture: 'small',
-      ephemeral: true,
-      pages: [page({ title: t(lang, 'common.errorTitle'), intro: t(lang, 'score.badUrl'), sections: [] })],
-    });
+    return replyPanel(interaction, failureSpec(failLang, 'address', { image: 'commands' }));
   }
 
   await interaction.deferReply();
@@ -242,7 +237,7 @@ async function shareTool(interaction, { lang, store, tool }) {
           sections: [
             section(
               t(lang, 'share.scoreNow'),
-              result.error ? t(lang, 'score.failFetch', { error: result.detail ?? result.error }) : `${mono(`${score}/100`)} ${meter(score)}`,
+              result.error ? t(lang, 'score.failFetch') : `${mono(`${score}/100`)} ${meter(score)}`,
             ),
             section(t(lang, 'share.badgeHtml'), badgeCodeBlock({ host, score })),
             // One line only: the badge is optional.

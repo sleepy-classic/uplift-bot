@@ -11,6 +11,7 @@ import { logWarn } from '../logger.js';
 import { S, clamp, formatDuration, formatNumber, mono } from '../ui/theme.js';
 import { linkButton, quietButton } from '../ui/components.js';
 import { buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
+import { failureCopy, failureSpec, failureText, scoreFailureKind } from './failure.js';
 import { FACTS, SITE_URL, knowledgeText } from '../knowledge.js';
 import { pictureOnlyText, picturePart, picturePrompt } from './ask-picture.js';
 // v1.26.0: every answer comes from this small file, never from a guess.
@@ -271,7 +272,16 @@ export async function callGemini({
         generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.6, topP: 0.9 },
       }),
     });
-    if (!response.ok) throw new Error(`model answered ${response.status}`);
+    if (!response.ok) {
+      const status = Number(response.status);
+      const error = new Error(`model answered ${status}`);
+      if (status === 429) {
+        const header = Number(response.headers?.get?.('retry-after'));
+        error.kind = 'quota';
+        error.retryAfterMs = Number.isFinite(header) && header > 0 ? header * 1000 : 60_000;
+      }
+      throw error;
+    }
     const data = await response.json();
     const text = (data?.candidates?.[0]?.content?.parts ?? [])
       .map((part) => part?.text ?? '')
@@ -280,7 +290,12 @@ export async function callGemini({
     if (!text) throw new Error('model sent an empty answer');
     return { text: cleanAnswer(text), model };
   } catch (error) {
-    throw new Error(`assistant call failed: ${safeReason(error)}`);
+    const wrapped = new Error(`assistant call failed: ${safeReason(error)}`);
+    if (error?.kind === 'quota') {
+      wrapped.kind = 'quota';
+      wrapped.retryAfterMs = Number(error.retryAfterMs) || 60_000;
+    }
+    throw wrapped;
   } finally {
     clearTimeout(timer);
   }
@@ -315,6 +330,25 @@ export async function askAssistant(options = {}) {
   const text = String(question ?? '').trim().slice(0, 1000);
   const picture = options.picture ?? null;
   const lang = detectLang(text, options.lang ?? config.defaultLanguage);
+  // Every failure follows the guild language, not the language of the question.
+  const errorLang = options.failureLang ?? options.lang ?? lang;
+  const limitFailure = (limit) => {
+    const kind = limit.reason === 'server' ? 'assistantServer' : 'assistantMember';
+    const minutes = Math.max(1, Math.ceil(Number(limit.retryAfterMs ?? 0) / 60_000));
+    const vars = { minutes, retryAfterMs: limit.retryAfterMs };
+    return {
+      ok: false,
+      reason: 'limit',
+      limit: limit.reason,
+      failureKind: kind,
+      vars,
+      lang: errorLang,
+      text: failureText(errorLang, kind, vars),
+      source: 'written',
+      handover: false,
+      retryAfterMs: limit.retryAfterMs,
+    };
+  };
   if (!text && !picture) return { ok: false, reason: 'empty', lang, text: t(lang, 'assistant.empty'), source: 'written', handover: false };
 
   // v1.23.0: a picture with no words still gets a short answer and one question.
@@ -326,7 +360,7 @@ export async function askAssistant(options = {}) {
   const url = picture ? null : firstUrl(text);
   if (url) {
     const limit = takeLimit({ store, guildId, userId, now });
-    if (!limit.ok) return { ok: false, reason: 'limit', limit: limit.reason, lang, text: limitText(lang, limit), source: 'written', handover: true, retryAfterMs: limit.retryAfterMs };
+    if (!limit.ok) return limitFailure(limit);
     const started = Date.now();
     const result = await scoreSite(url, { fetchImpl });
     const elapsedMs = Date.now() - started;
@@ -338,6 +372,7 @@ export async function askAssistant(options = {}) {
       url,
       score: result.error ? null : result.score,
       result,
+      ...(result.error ? { failureKind: scoreFailureKind(result) } : {}),
       text: scoreText(lang, result),
       elapsedMs,
       handover: shouldOfferHuman({ text, answers }),
@@ -345,7 +380,7 @@ export async function askAssistant(options = {}) {
   }
 
   const limit = takeLimit({ store, guildId, userId, now });
-  if (!limit.ok) return { ok: false, reason: 'limit', limit: limit.reason, lang, text: limitText(lang, limit), source: 'written', handover: true, retryAfterMs: limit.retryAfterMs };
+  if (!limit.ok) return limitFailure(limit);
 
   // v1.26.0: the search runs first. Nothing matches, nothing is invented.
   const ground = groundedAnswer(lang, text);
@@ -383,6 +418,25 @@ export async function askAssistant(options = {}) {
       answer = result.text;
       source = 'model';
     } catch (error) {
+      if (error?.kind === 'quota') {
+        const retryAfterMs = Math.max(1000, Number(error.retryAfterMs) || 60_000);
+        const vars = { minutes: Math.max(1, Math.ceil(retryAfterMs / 60_000)), retryAfterMs };
+        const elapsedMs = Date.now() - started;
+        store?.assistantAnswered?.(guildId, elapsedMs);
+        return {
+          ok: false,
+          reason: 'limit',
+          limit: 'model',
+          failureKind: 'modelLimit',
+          vars,
+          lang: errorLang,
+          text: failureText(errorLang, 'modelLimit', vars),
+          source: 'written',
+          handover: false,
+          retryAfterMs,
+          elapsedMs,
+        };
+      }
       // Only the short reason is logged: never the key, never the vendor body.
       logWarn(`assistant: model call failed (${safeReason(error)}), using the written answer`);
     }
@@ -415,23 +469,17 @@ function takeLimit({ store, guildId, userId, now }) {
 }
 
 export function limitText(lang, limit) {
-  const minutes = Math.max(1, Math.ceil(Number(limit.retryAfterMs ?? 0) / 60_000));
-  return t(lang, `assistant.limit.${limit.reason ?? 'member'}`, { minutes });
+  const kind = limit?.reason === 'server' ? 'assistantServer' : 'assistantMember';
+  const minutes = Math.max(1, Math.ceil(Number(limit?.retryAfterMs ?? 0) / 60_000));
+  return failureText(lang, kind, { minutes, retryAfterMs: limit?.retryAfterMs });
 }
 
 // ------------------------------------------------------------- score answer
 export function scoreText(lang, result = {}) {
   const host = hostOf(result.finalUrl ?? result.url ?? '');
   if (result.error) {
-    const reason =
-      result.error === 'timeout'
-        ? t(lang, 'score.timeout')
-        : result.error === 'badUrl'
-          ? t(lang, 'score.badUrl')
-          : result.error === 'notHtml'
-            ? t(lang, 'score.notHtml')
-            : t(lang, 'assistant.score.fail');
-    return clamp(`${reason} ${t(lang, 'assistant.score.retry')}`, MAX_ANSWER);
+    const copy = failureCopy(lang, scoreFailureKind(result));
+    return clamp(`${copy.what} ${copy.next}`, MAX_ANSWER);
   }
   const failing = result.failing ?? [];
   const top = failing.slice(0, 3).map((key) => `${S.cross} ${t(lang, `check.${key}`)}`).join('\n');
@@ -451,6 +499,13 @@ export function scoreText(lang, result = {}) {
 
 // --------------------------------------------------------------- the panels
 export function answerSpec(lang, result, { humanTarget = null, ephemeral = false } = {}) {
+  if (result?.ok === false && result.failureKind) {
+    return failureSpec(result.lang ?? lang, result.failureKind, {
+      vars: result.vars ?? { minutes: Math.max(1, Math.ceil(Number(result.retryAfterMs ?? 0) / 60_000)) },
+      image: 'support',
+      ephemeral,
+    });
+  }
   const isScore = result.source === 'score';
   const spec = {
     lang,
@@ -615,9 +670,11 @@ export async function handleAssistantMessage(message, { store = null } = {}) {
 
   await channel.sendTyping?.().catch?.(() => {});
 
+  const threadLang = thread?.lang ?? 'en';
   const result = await askAssistant({
     question: message.content ?? '',
-    lang: thread?.lang ?? 'en',
+    lang: threadLang,
+    failureLang: thread?.lang ?? (guildId && store?.languageSet?.(guildId) && store?.language ? store.language(guildId) : 'en'),
     store,
     guildId,
     userId,

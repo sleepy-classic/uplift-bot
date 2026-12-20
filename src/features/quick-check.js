@@ -13,6 +13,7 @@ import { scoreCache, scoreSite } from '../score.js';
 import { fixText } from '../ui/embeds.js';
 import { S, formatNumber, meter, mono } from '../ui/theme.js';
 import { actionButton, buttonRow, page, replyPanel, section, updatePanel } from '../ui/panel.js';
+import { failureLang, failureSpec, scoreFailureKind } from './failure.js';
 import { linkButton } from '../ui/components.js';
 import { config } from '../config.js';
 
@@ -198,21 +199,14 @@ async function runCheck(interaction, { lang, url, force = false, store = null, k
   // scoreSite keeps a good read for five minutes; force reads the page again.
   const result = await scoreSite(url, { force });
   if (result.error) {
-    const line =
-      result.error === 'badUrl'
-        ? t(lang, 'score.badUrl')
-        : result.error === 'timeout'
-          ? t(lang, 'score.timeout')
-          : result.error === 'notHtml'
-            ? t(lang, 'score.notHtml')
-            : t(lang, 'score.failFetch', { error: result.detail ?? result.error });
-    return replyPanel(interaction, {
-      lang,
-      image: 'commands',
-      picture: 'small',
-      ephemeral: true,
-      pages: [page({ title: t(lang, 'quick.title'), intro: line, sections: [] })],
-    });
+    const failLang = failureLang(interaction, store, lang);
+    return replyPanel(
+      interaction,
+      failureSpec(failLang, scoreFailureKind(result), {
+        title: t(failLang, 'quick.title'),
+        image: 'commands',
+      }),
+    );
   }
 
   // A real check is kept, so the profile streak and the board see it.
@@ -253,9 +247,8 @@ export async function handleQuickCheck(interaction, { store = null, lang = 'en' 
   const token = parts[2] ?? '';
   const url = urlOf(token);
   if (!url) {
-    await interaction
-      .reply({ content: t(lang, 'common.expired'), flags: MessageFlags.Ephemeral })
-      .catch(() => {});
+    const failLang = failureLang(interaction, store, lang);
+    await replyPanel(interaction, failureSpec(failLang, 'checkExpired', { image: 'commands' })).catch(() => {});
     return true;
   }
 

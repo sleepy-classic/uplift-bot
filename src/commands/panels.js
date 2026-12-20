@@ -17,6 +17,7 @@ import { linkButton, quietButton } from '../ui/components.js';
 import { actionButton } from '../ui/panel.js';
 import { deferFirst } from '../features/network-reply.js';
 import { page, replyPanel, section, selectMenu, buttonRow } from '../ui/panel.js';
+import { FAILURE_KINDS, failureLang, failureSpec, scoreFailureKind } from '../features/failure.js';
 
 const E = MessageFlags.Ephemeral;
 const SITE = config.siteUrl;
@@ -24,13 +25,6 @@ const PIC = { commands: 'commands', sites: 'sites', banner: 'banner', support: '
 
 function siteButton(lang, path = '/#check', label = null) {
   return linkButton(label ?? t(lang, 'score.openSite'), `${SITE}${path}`);
-}
-
-function scoreError(lang, result) {
-  if (result.error === 'badUrl') return t(lang, 'score.badUrl');
-  if (result.error === 'timeout') return t(lang, 'score.timeout');
-  if (result.error === 'notHtml') return t(lang, 'score.notHtml');
-  return t(lang, 'score.failFetch', { error: result.detail ?? 'unknown' });
 }
 
 function hostOf(url) {
@@ -41,11 +35,12 @@ function hostOf(url) {
   }
 }
 
-function failPanel(interaction, lang, text) {
+function failPanel(interaction, lang, kind) {
+  if (FAILURE_KINDS.includes(String(kind))) return replyPanel(interaction, failureSpec(lang, kind, { image: PIC.commands }));
   return replyPanel(interaction, {
     lang,
     image: PIC.commands,
-    pages: [page({ title: t(lang, 'common.errorTitle'), intro: text, sections: [] })],
+    pages: [page({ title: t(lang, 'common.errorTitle'), intro: kind, sections: [] })],
     ephemeral: true,
   });
 }
@@ -53,10 +48,11 @@ function failPanel(interaction, lang, text) {
 // ------------------------------------------------------------------ score family
 
 async function score(interaction, { lang, store }) {
+  const failLang = failureLang(interaction, store, lang);
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return failPanel(interaction, lang, scoreError(lang, result));
+  if (result.error) return failPanel(interaction, failLang, scoreFailureKind(result));
 
   // v1.9.0: every real check counts for the streak and the check badges.
   try {
@@ -101,11 +97,12 @@ async function score(interaction, { lang, store }) {
   });
 }
 
-async function audit(interaction, { lang }) {
+async function audit(interaction, { lang, store = null }) {
+  const failLang = failureLang(interaction, store, lang);
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return failPanel(interaction, lang, scoreError(lang, result));
+  if (result.error) return failPanel(interaction, failLang, scoreFailureKind(result));
 
   const rows = (result.results ?? []).map(
     (entry) => `${entry.pass ? S.tick : S.cross} ${mono(String(entry.weight).padStart(2, ' '))} ${t(lang, `check.${entry.key}`)}`,
@@ -138,11 +135,12 @@ async function audit(interaction, { lang }) {
   });
 }
 
-async function compare(interaction, { lang }) {
+async function compare(interaction, { lang, store = null }) {
+  const failLang = failureLang(interaction, store, lang);
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
-  if (result.error) return failPanel(interaction, lang, scoreError(lang, result));
+  if (result.error) return failPanel(interaction, failLang, scoreFailureKind(result));
 
   const failing = result.failing ?? [];
   const host = hostOf(result.finalUrl ?? result.url);

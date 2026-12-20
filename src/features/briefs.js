@@ -9,6 +9,8 @@ import { ChannelType, MessageFlags } from 'discord.js';
 import { deferFirst, replyAfter } from './network-reply.js';
 import { t } from '../i18n.js';
 import { card, errorCard } from '../ui/embeds.js';
+import { failureLang, failureSpec } from './failure.js';
+import { replyPanel } from '../ui/panel.js';
 import { linkButton, row, selectRow } from '../ui/components.js';
 import { config } from '../config.js';
 import { isStaff } from '../guards.js';
@@ -221,10 +223,15 @@ async function submitBrief(interaction, { store, lang }) {
   const plan = planOf(list.length > 0 ? list[list.length - 1].plan : 'free');
   const open = monthlyBriefs(list).length;
   if (plan.sites !== null && open >= plan.sites) {
-    return interaction.reply({
-      embeds: [errorCard(lang, t(lang, 'brief.limit', { count: plan.sites }), t(lang, 'brief.problemTitle'))],
-      flags: E,
-    });
+    const failLang = failureLang(interaction, store, lang);
+    return replyPanel(
+      interaction,
+      failureSpec(failLang, plan.key === 'free' ? 'freeSites' : 'planLimit', {
+        title: t(failLang, 'brief.problemTitle'),
+        vars: { count: plan.sites },
+        image: 'sites',
+      }),
+    );
   }
 
   await deferFirst(interaction, { ephemeral: true });
@@ -271,7 +278,8 @@ function pickPlan(interaction, { store, lang }) {
   const id = String(interaction.customId ?? '').slice(`${PLAN_ID}:`.length);
   const brief = briefById(store, interaction.guildId, id);
   if (!brief) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'brief.gone'))], flags: E });
+    const failLang = failureLang(interaction, store, lang);
+    return replyPanel(interaction, failureSpec(failLang, 'briefExpired', { image: 'sites' }));
   }
   const mine = String(brief.userId) === String(interaction.user?.id);
   if (!mine && !isStaff(interaction.member)) {

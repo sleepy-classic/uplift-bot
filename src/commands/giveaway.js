@@ -3,7 +3,8 @@
 import { MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { deferFirst, failureLine, nextStep } from '../features/network-reply.js';
-import { isStaff } from '../guards.js';
+import { isStaff, permName } from '../guards.js';
+import { failureLang, failureSpec } from '../features/failure.js';
 import { endGiveaway, giveawaySpec } from '../features/giveaways.js';
 import { logError } from '../logger.js';
 import { buildPanelPayload, page, replyPanel } from '../ui/panel.js';
@@ -46,7 +47,7 @@ async function start(interaction, { lang, store, client }) {
       lang,
       image: 'banner',
       ephemeral: true,
-      pages: [page({ title: t(lang, 'giveaway.title', { prize: '' }), intro: t(lang, 'common.needPerm', { perm: 'Manage Messages' }), sections: [] })],
+      pages: [page({ title: t(lang, 'giveaway.title', { prize: '' }), intro: t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }), sections: [] })],
     });
   }
 
@@ -70,12 +71,11 @@ async function start(interaction, { lang, store, client }) {
   const payload = buildPanelPayload(giveawaySpec(lang, record), 0, null);
   const message = await interaction.channel.send(payload).catch(() => null);
   if (!message) {
-    return replyPanel(interaction, {
-      lang,
-      image: 'banner',
-      ephemeral: true,
-      pages: [page({ title: t(lang, 'giveaway.title', { prize }), intro: failureLine(lang, t(lang, 'giveaway.postFailed'), 'channel'), sections: [] })],
-    });
+    const failLang = failureLang(interaction, store, lang);
+    return replyPanel(
+      interaction,
+      failureSpec(failLang, 'permissionPost', { title: t(failLang, 'giveaway.title', { prize }), image: 'banner' }),
+    );
   }
   record.messageId = message.id;
   store.save();
@@ -101,7 +101,7 @@ async function end(interaction, { lang, store, client }) {
       lang,
       image: 'banner',
       ephemeral: true,
-      pages: [page({ title: t(lang, 'giveaway.endedTitle'), intro: t(lang, 'common.needPerm', { perm: 'Manage Messages' }), sections: [] })],
+      pages: [page({ title: t(lang, 'giveaway.endedTitle'), intro: t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }), sections: [] })],
     });
   }
   const raw = interaction.options.getString('id');
@@ -129,7 +129,7 @@ async function reroll(interaction, { lang, store, client }) {
       lang,
       image: 'banner',
       ephemeral: true,
-      pages: [page({ title: t(lang, 'giveaway.rerollTitle'), intro: t(lang, 'common.needPerm', { perm: 'Manage Messages' }), sections: [] })],
+      pages: [page({ title: t(lang, 'giveaway.rerollTitle'), intro: t(lang, 'common.needPerm', { perm: permName('ManageMessages', lang) }), sections: [] })],
     });
   }
   const raw = interaction.options.getString('id');

@@ -35,6 +35,7 @@ import part32 from './de.part32.js';
 import part33 from './de.part33.js';
 import part34 from './de.part34.js';
 import part35 from './de.part35.js';
+import part36 from './de.part36.js';
 
 function merge(base, extra) {
   const out = { ...base };
@@ -46,7 +47,7 @@ function merge(base, extra) {
   return out;
 }
 
-export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28, part29, part30, part31, part32, part33, part34, part35].reduce(
+export default [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16, part17, part18, part19, part20, part21, part22, part23, part24, part25, part26, part27, part28, part29, part30, part31, part32, part33, part34, part35, part36].reduce(
   (all, part) => merge(all, part),
   {},
 );

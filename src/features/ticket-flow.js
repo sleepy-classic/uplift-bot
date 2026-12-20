@@ -20,6 +20,7 @@ import {
   TextInputStyle,
 } from 'discord.js';
 import { t } from '../i18n.js';
+import { failureCopy } from './failure.js';
 import { config } from '../config.js';
 import { isStaff } from '../guards.js';
 import { findInCache, findRole } from '../setup.js';
@@ -212,10 +213,18 @@ export function cancelledSpec(lang) {
 }
 
 export function expiredSpec(lang) {
+  const copy = failureCopy(lang, 'ticketExpired');
   return {
     lang,
     ephemeral: true,
-    pages: [page({ title: t(lang, 'ticketForm.pickTitle'), intro: t(lang, 'ticketForm.expired'), sections: [] })],
+    image: 'support',
+    pages: [
+      page({
+        title: t(lang, 'ticketForm.pickTitle'),
+        intro: copy.what,
+        sections: [section(t(lang, 'failures.nextLabel'), copy.next)],
+      }),
+    ],
   };
 }
 

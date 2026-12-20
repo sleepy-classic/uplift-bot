@@ -39,7 +39,8 @@ import {
 import { config } from '../config.js';
 import { accountUrl, linkWithCode, showMyBuilds, showMySites, unlinkFlow } from './link.js';
 import { uplink } from './upl-api.js';
-import { deferFirst, nextStep } from './network-reply.js';
+import { deferFirst } from './network-reply.js';
+import { failureCopy, failureLang, failureSpec, siteFailureKind } from './failure.js';
 // v1.15.0: the two public site functions, and the strength the site offers.
 import { STRENGTHS, publicUrl, siteApi, urlInText } from './site-build.js';
 
@@ -89,7 +90,7 @@ export function backButton(lang) {
 }
 
 // The one clear line of a problem.
-export function errorSpec(lang, line, { title = null, back = false, cancel = true } = {}) {
+export function errorSpec(lang, line, { title = null, back = false, cancel = true, next = null } = {}) {
   const row = [];
   if (back) row.push(backButton(lang));
   if (cancel) row.push(cancelButton(lang));
@@ -98,9 +99,20 @@ export function errorSpec(lang, line, { title = null, back = false, cancel = tru
     image: 'support',
     picture: 'small',
     ephemeral: true,
-    pages: [page({ title: title ?? t(lang, 'flow.problem'), intro: line, sections: [] })],
+    pages: [
+      page({
+        title: title ?? t(lang, 'flow.problem'),
+        intro: line,
+        sections: next ? [section(t(lang, 'failures.nextLabel'), next)] : [],
+      }),
+    ],
     buttons: row.length > 0 ? [buttonRow(...row)] : [],
   };
+}
+
+function expiredSpec(lang, options = {}) {
+  const copy = failureCopy(lang, 'expired');
+  return errorSpec(lang, copy.what, { ...options, next: copy.next });
 }
 
 // Step 1: a choice. A select for many, buttons for two or three.
@@ -257,8 +269,8 @@ export async function startList(interaction, { lang, store, api = uplink, name }
   const word = name === 'my-sites' ? 'mySites' : 'myBuilds';
   if (!view.ok) {
     if (view.reason === 'none') return replyPanel(interaction, errorSpec(lang, t(lang, `${word}.noneLine`)));
-    if (view.reason === 'noKey') return replyPanel(interaction, errorSpec(lang, t(lang, 'link.notReady')));
-    return replyPanel(interaction, errorSpec(lang, t(lang, `${word}.failed`)));
+    if (view.reason === 'noKey') return replyPanel(interaction, failureSpec(lang, 'noKey'));
+    return replyPanel(interaction, failureSpec(lang, 'siteHttp', { title: t(lang, 'flow.problem') }));
   }
 
   const items =
@@ -338,29 +350,18 @@ export function modalTitle(lang, step, steps, text) {
   return `${stepLine(lang, step, steps)} ${S.dot} ${text}`.slice(0, 45);
 }
 
-// One clear line for a failed call. The words of the function come first.
+// One plain line for a failed call. Raw server words are classified, never echoed.
 export function reasonLine(lang, result) {
-  const reason = String(result?.reason ?? '');
-  if (reason === 'noKey') return t(lang, 'site.noKey');
-  if (reason === 'timeout') return t(lang, 'site.timeout');
-  // The words of the function come first: that is what the member must read.
-  if (result?.said) return t(lang, 'site.said', { reason: String(result.said).slice(0, 160) });
-  if (reason === 'busy') return t(lang, 'site.busy');
-  if (reason === 'fetch') return t(lang, 'site.fetch');
-  if (reason === 'body') return t(lang, 'site.body');
-  return t(lang, 'site.http');
+  return failureCopy(lang, siteFailureKind(result)).what;
 }
 
-// A problem with one way out: the retry, and a cancel.
-function failedSpec(lang, title, line, retryId, retryLabel) {
-  return {
-    lang,
+// A problem with one clear way out: the retry, and a cancel.
+function failedSpec(lang, kindOrResult, options = {}) {
+  return failureSpec(lang, kindOrResult, {
     image: 'support',
-    picture: 'small',
-    ephemeral: true,
-    pages: [page({ title, intro: `${line} ${nextStep(lang)}`, sections: [] })],
-    buttons: [buttonRow(actionButton(retryId, retryLabel, ButtonStyle.Primary), cancelButton(lang))],
-  };
+    secondary: [{ id: CANCEL_ID, label: t(lang, 'flow.cancel') }],
+    ...options,
+  });
 }
 
 function workingSpec(lang, title, line) {
@@ -458,7 +459,7 @@ export async function runBuild(interaction, { lang, site = siteApi } = {}) {
   const state = getState(interaction);
   const answers = state?.answers ?? {};
   if (!answers.style || !answers.about) {
-    return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
+    return replyPanel(interaction, expiredSpec(lang));
   }
   setState(interaction, { ...state, flow: 'build', step: 4, answers });
   await deferFirst(interaction, { ephemeral: true });
@@ -481,7 +482,11 @@ export async function runBuild(interaction, { lang, site = siteApi } = {}) {
 
   const spec = result.ok
     ? buildCard(lang, answers, result)
-    : failedSpec(lang, t(lang, 'build.failed'), reasonLine(lang, result), BUILD_RETRY_ID, t(lang, 'build.retry'));
+    : failedSpec(lang, siteFailureKind(result, 'build'), {
+        title: t(lang, 'build.failed'),
+        vars: { retryAfterMs: result?.retryAfterMs },
+        action: { id: BUILD_RETRY_ID, label: t(lang, 'build.retry') },
+      });
   if (result.ok) dropState(interaction);
   await interaction.editReply(buildPanelPayload(spec, 0, null));
   return true;
@@ -617,7 +622,7 @@ export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
   const state = getState(interaction);
   const answers = state?.answers ?? {};
   if (!answers.url || !answers.strength) {
-    return replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired')));
+    return replyPanel(interaction, expiredSpec(lang));
   }
   setState(interaction, { ...state, flow: 'upgrade', step: 5, answers });
   await deferFirst(interaction, { ephemeral: true });
@@ -635,7 +640,11 @@ export async function runUpgrade(interaction, { lang, site = siteApi } = {}) {
 
   const spec = result.ok
     ? upgradeCard(lang, result)
-    : failedSpec(lang, t(lang, 'upgrade.failed'), reasonLine(lang, result), UPGRADE_RETRY_ID, t(lang, 'upgrade.retry'));
+    : failedSpec(lang, siteFailureKind(result, 'upgrade'), {
+        title: t(lang, 'upgrade.failed'),
+        vars: { retryAfterMs: result?.retryAfterMs },
+        action: { id: UPGRADE_RETRY_ID, label: t(lang, 'upgrade.retry') },
+      });
   if (result.ok) dropState(interaction);
   await interaction.editReply(buildPanelPayload(spec, 0, null));
   return true;
@@ -681,7 +690,7 @@ export function pickedSpec(lang, { name, value, view }) {
 export async function handleFlow(interaction, { store = null, client = null, site = siteApi } = {}) {
   const id = String(interaction.customId ?? '');
   if (!id.startsWith('flow:')) return false;
-  const lang = (interaction.guildId && store?.language?.(interaction.guildId)) || config.defaultLanguage || 'en';
+  const lang = failureLang(interaction, store, config.defaultLanguage || 'en');
   const state = getState(interaction);
 
   if (typeof interaction.isButton === 'function' && interaction.isButton()) {
@@ -698,7 +707,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
     }
     if (id === BACK_ID) {
       dropState(interaction);
-      await replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired'), { cancel: false }));
+      await replyPanel(interaction, expiredSpec(lang, { cancel: false }));
       return true;
     }
     if (id === 'flow:link:code') {
@@ -777,7 +786,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
 
   if (typeof interaction.isStringSelectMenu === 'function' && interaction.isStringSelectMenu() && id === PICK_ID) {
     if (!state) {
-      await replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired'), { cancel: false }));
+      await replyPanel(interaction, expiredSpec(lang, { cancel: false }));
       return true;
     }
     const value = String(interaction.values?.[0] ?? '');
@@ -824,7 +833,7 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       return true;
     }
 
-    await replyPanel(interaction, errorSpec(lang, t(lang, 'flow.expired'), { cancel: false }));
+    await replyPanel(interaction, expiredSpec(lang, { cancel: false }));
     return true;
   }
 
@@ -832,7 +841,8 @@ export async function handleFlow(interaction, { store = null, client = null, sit
     const value = String(interaction.fields?.getTextInputValue?.('value') ?? '').trim();
     if (id === `${MODAL_ID}:code`) {
       if (!/^\d{6}$/.test(value)) {
-        await replyPanel(interaction, errorSpec(lang, t(lang, 'flow.link.badCode')));
+        const badCode = t(lang, 'flow.link.badCode');
+        await replyPanel(interaction, errorSpec(lang, badCode, { next: t(lang, 'network.next.link') }));
         return true;
       }
       dropState(interaction);
@@ -844,7 +854,10 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       if (!namesMatch(value, account)) {
         await replyPanel(
           interaction,
-          errorSpec(lang, t(lang, 'flow.wrongName', { thing: account }), { title: t(lang, 'flow.unlink.title') }),
+          errorSpec(lang, t(lang, 'flow.wrongName', { thing: account }), {
+            title: t(lang, 'flow.unlink.title'),
+            next: t(lang, 'failures.retryInOne'),
+          }),
         );
         return true;
       }
@@ -870,7 +883,11 @@ export async function handleFlow(interaction, { store = null, client = null, sit
       if (!/^https?:\/\//i.test(value)) {
         await replyPanel(
           interaction,
-          failedSpec(lang, t(lang, 'upgrade.failed'), t(lang, 'upgrade.badUrl'), UPGRADE_LINK_ID, t(lang, 'upgrade.byLink')),
+          failedSpec(lang, 'address', {
+            title: t(lang, 'upgrade.failed'),
+            what: t(lang, 'upgrade.badUrl'),
+            action: { id: UPGRADE_LINK_ID, label: t(lang, 'failures.retry') },
+          }),
         );
         return true;
       }

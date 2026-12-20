@@ -8,13 +8,14 @@ import { scoreSite } from '../score.js';
 import { findChannel } from '../setup.js';
 import { config } from '../config.js';
 import { cooldownWait, isStaff, permissionError } from '../guards.js';
+import { failureLang, failureSpec, scoreFailureKind } from '../features/failure.js';
 import { inviteUrl } from '../permissions.js';
 import { logAction } from '../features/log.js';
 import { card, errorCard, headerFile, helpCards, okCard, priceCard, scoreCard } from '../ui/embeds.js';
 import { askConfirm, linkButton, primaryButton, quietButton, row, selectRow, siteRows } from '../ui/components.js';
 import { dropPage, getPage, registerPage } from '../ui/pages.js';
 import { S, VERSION, bar, formatDuration, formatNumber, mono } from '../ui/theme.js';
-import { actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+import { actionButton, buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { levelInfo } from '../features/levels.js';
 // v1.22.0: the live roadmap, and its card for #roadmap.
 import { currentRoadmap } from '../features/roadmap-live.js';
@@ -238,8 +239,9 @@ export function pollSpec(lang, poll) {
 
 // v1.6.0: the preview comes first. Post or Cancel, nothing goes out by accident.
 export async function announce(interaction, { lang, store }) {
+  const failLang = failureLang(interaction, store, lang);
   const denied = permissionError(interaction.member, 'ManageGuild', lang);
-  if (denied) return interaction.reply({ embeds: [errorCard(lang, denied)], flags: E });
+  if (denied) return replyPanel(interaction, failureSpec(failLang, 'permissionCommand', { title: t(failLang, 'announce.title') }));
 
   // v1.22.0: the "Being built now" list, one quiet card in #roadmap. It posts
   // nothing when the list has not changed since the last card.
@@ -307,10 +309,11 @@ export function announcePreviewPayload(lang, data, pageId = null) {
 
 // The Post button: sends once, then shows the sent card.
 export async function postAnnouncement(interaction, { lang, store }) {
+  const failLang = failureLang(interaction, store, lang);
   const [, , pageId] = String(interaction.customId).split(':');
   const entry = getPage(pageId);
   if (!entry || entry.kind !== 'announce') {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announcePreview.expired'))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'announceExpired', { title: t(failLang, 'announce.title') }));
   }
   if (entry.userId && entry.userId !== interaction.user.id) {
     return interaction.reply({ embeds: [errorCard(lang, t(lang, 'announcePreview.notYours'))], flags: E });
@@ -319,7 +322,7 @@ export async function postAnnouncement(interaction, { lang, store }) {
   const data = entry.data ?? {};
   const channel = interaction.guild.channels.cache.get(data.channelId) ?? (await findChannel(interaction.guild, 'announcements'));
   if (!channel?.send) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'permissionPost', { title: t(failLang, 'announce.title') }));
   }
 
   const embed = card({
@@ -337,7 +340,7 @@ export async function postAnnouncement(interaction, { lang, store }) {
   try {
     await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   } catch {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.needBotPerm', { perm: 'Send Messages' }))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'permissionPost', { title: t(failLang, 'announce.title') }));
   }
 
   dropPage(pageId);
@@ -397,10 +400,15 @@ async function language(interaction, { lang, store }) {
     return interaction.reply({ embeds: [embed], flags: E });
   }
 
+  const failLang = failureLang(interaction, store, lang);
+  const rawWanted = String(wanted ?? '').trim().toLowerCase();
+  if (!['en', 'de'].includes(rawWanted)) {
+    return replyPanel(interaction, failureSpec(failLang, 'wrongLanguage'));
+  }
   const denied = permissionError(interaction.member, 'ManageGuild', lang);
   if (denied) return interaction.reply({ embeds: [errorCard(lang, t(lang, 'language.cannotChange'))], flags: E });
 
-  const next = normalizeLang(wanted);
+  const next = normalizeLang(rawWanted);
   store.setLanguage(interaction.guildId, next);
   const embed = card({
     lang: next,
@@ -413,24 +421,17 @@ async function language(interaction, { lang, store }) {
 }
 
 async function score(interaction, { lang, store = null }) {
+  const failLang = failureLang(interaction, store, lang);
   const wait = cooldownWait(store, interaction.guildId, interaction.user?.id, 'score');
   if (wait !== null) {
-    return interaction.reply({ embeds: [errorCard(lang, t(lang, 'common.hurry', { seconds: wait }))], flags: E });
+    return replyPanel(interaction, failureSpec(failLang, 'checkLimit', { vars: { seconds: wait }, image: 'commands' }));
   }
   const input = interaction.options.getString('url', true);
   await interaction.deferReply();
   const result = await scoreSite(input);
 
   if (result.error) {
-    const message =
-      result.error === 'badUrl'
-        ? t(lang, 'score.badUrl')
-        : result.error === 'timeout'
-          ? t(lang, 'score.timeout')
-          : result.error === 'notHtml'
-            ? t(lang, 'score.notHtml')
-            : t(lang, 'score.failFetch', { error: result.detail ?? 'unknown' });
-    return interaction.editReply({ embeds: [errorCard(lang, message)] });
+    return replyPanel(interaction, failureSpec(failLang, scoreFailureKind(result), { image: 'commands' }));
   }
 
   const fixId = registerPage({

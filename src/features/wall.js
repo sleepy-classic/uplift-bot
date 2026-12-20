@@ -6,9 +6,9 @@ import { randomBytes } from 'node:crypto';
 import { ButtonStyle, MessageFlags } from 'discord.js';
 import { t } from '../i18n.js';
 import { S, bar, formatNumber, meter, mono } from '../ui/theme.js';
-import { PANEL_FLAGS, actionButton, buildPanelPayload, buttonRow, page, section } from '../ui/panel.js';
+import { PANEL_FLAGS, actionButton, buildPanelPayload, buttonRow, page, replyPanel, section } from '../ui/panel.js';
 import { linkButton } from '../ui/components.js';
-import { errorCard } from '../ui/embeds.js';
+import { failureLang, failureSpec, scoreFailureKind } from './failure.js';
 import { scoreSite } from '../score.js';
 import { recordCheck } from './checks.js';
 import { logError } from '../logger.js';
@@ -253,21 +253,12 @@ export async function ensureWallPanel(channel, { store, lang, sites } = {}) {
 // ------------------------------------------------------------ wall buttons
 
 function expiredNote(lang) {
-  return { embeds: [errorCard(lang, t(lang, 'wall.expired'))], flags: E };
+  return failureSpec(lang, 'wallExpired', { image: 'sites' });
 }
 
 function checkSpec(lang, host, result) {
   if (result?.error) {
-    return {
-      lang,
-      pages: [
-        page({
-          title: t(lang, 'wall.checkDone', { host }),
-          intro: t(lang, 'score.failFetch', { error: result.detail ?? result.error }),
-          sections: [],
-        }),
-      ],
-    };
+    return failureSpec(lang, scoreFailureKind(result), { title: t(lang, 'wall.checkDone', { host }), image: 'sites' });
   }
   const failing = result.failing ?? [];
   return {
@@ -300,6 +291,7 @@ function checkSpec(lang, host, result) {
 export async function handleWallButton(interaction, { store, lang } = {}) {
   const id = String(interaction.customId ?? '');
   if (!id.startsWith('wall:')) return false;
+  lang = failureLang(interaction, store, lang);
   const [, action, wallId, rawSlot] = id.split(':');
 
   if (action === 'page') {
@@ -316,12 +308,12 @@ export async function handleWallButton(interaction, { store, lang } = {}) {
   if (action === 'check') {
     const entry = getWall(wallId);
     if (!entry) {
-      await interaction.reply(expiredNote(lang));
+      await replyPanel(interaction, expiredNote(lang));
       return true;
     }
     const site = entry.sites[Number(rawSlot) || 0];
     if (!site) {
-      await interaction.reply({ embeds: [errorCard(lang, t(lang, 'wall.notFound'))], flags: E });
+      await replyPanel(interaction, failureSpec(lang, 'siteNotFound', { image: 'sites' }));
       return true;
     }
     await interaction.deferReply({ flags: E });
@@ -340,7 +332,7 @@ export async function handleWallButton(interaction, { store, lang } = {}) {
 // A dead card is replaced by a fresh message with live buttons.
 async function replyFresh(interaction, store, lang) {
   const sites = normalizeSites(store?.meta?.(interaction.guildId)?.['wall.sites']);
-  await interaction.reply(expiredNote(lang)).catch(() => {});
+  await replyPanel(interaction, expiredNote(lang)).catch(() => {});
   if (sites.length === 0) return;
   const { payload } = freshWallPayload(lang, sites, 0);
   const channel = interaction.channel;
