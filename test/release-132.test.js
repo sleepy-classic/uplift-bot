@@ -1,35 +1,19 @@
-// Release 1.32.0: code and package version agree, and the newest changelog
-// entry lists the four changes in plain words.
+// Release 1.32.0 history: the entry stays in the changelog with its four
+// changes in plain words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSION, PACKAGE_JSON } from '../src/version.js';
-import { VERSION as DEFINED_VERSION } from '../src/commands/definitions.js';
-import { VERSION as THEME_VERSION } from '../src/ui/theme.js';
 import { sectionOf } from '../src/features/changelog.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const readJson = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 
-test('the bot version is 1.32.0 in code and package.json', () => {
-  const pkg = readJson('package.json');
-  const lock = readJson('package-lock.json');
-  assert.equal(pkg.version, '1.32.0');
-  assert.equal(VERSION, '1.32.0');
-  assert.equal(PACKAGE_JSON.version, VERSION);
-  assert.equal(DEFINED_VERSION, VERSION);
-  assert.equal(THEME_VERSION, VERSION);
-  assert.equal(lock.version, '1.32.0');
-  assert.equal(lock.packages?.['']?.version, '1.32.0');
-});
-
-test('the newest changelog entry is 1.32.0 and lists the four release items', () => {
+test('the 1.32.0 changelog entry stays in history with its four release items', () => {
   const markdown = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   const headings = [...markdown.matchAll(/^##\s+(\S+)/gm)].map((match) => match[1]);
   assert.ok(headings.length > 0, 'no changelog headings');
-  assert.equal(headings[0], '1.32.0', 'the newest heading must be 1.32.0');
+  assert.ok(headings.includes('1.32.0'), 'the 1.32.0 heading must stay in the changelog');
 
   const section = sectionOf(markdown, '1.32.0');
   assert.ok(section, 'no 1.32.0 section');

@@ -3,8 +3,10 @@
 
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 
+import { VERSION } from '../version.js';
+
+export { VERSION };
 export const POLL_MAX_OPTIONS = 5;
-export const VERSION = '1.32.0';
 
 // v1.8.0: who may use which command. Every command is listed here, and the
 // startup check logs a command that is not.

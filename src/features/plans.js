@@ -3,7 +3,7 @@
 
 import { t } from '../i18n.js';
 
-export const CONTACT_EMAIL = 'signtouplift@gmail.com';
+export const CONTACT_EMAIL = '#support';
 // The public partner code of the founder campaign.
 export const PARTNER_CODE = 'UP-1ED82';
 export const PLAN_KEYS = ['free', 'premium', 'max', 'code'];

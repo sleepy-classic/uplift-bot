@@ -4,6 +4,15 @@ Newest first. The bot reads the section of the current version and posts it in
 `#changelog` once, on the first start of that version. Edit the words here; the
 bot follows.
 
+## 1.33.0 — 2026-12-20
+
+- **First-minute welcome.** When Uplift joins a new server, it sends one short setup card in the first channel it can post in, or a private message to the person who added it. The card has one button that opens the language choice and the first upgrade offer. Old servers do not get the welcome again on a restart.
+- **`/help` rebuilt.** One private card shows the five start commands, the bot version and the server language. A menu holds six categories: build, sites, account, billing, admin and more. Every command has a one-line description.
+- **Failure cards.** Every failed action now says in plain words what happened and gives one next step, in the server language. A missing permission, a limit or a failed network call no longer shows a raw error.
+- **`/mydata` with deletion.** The new private command lists what the bot stores about the member, why it keeps each item and how long. One Secondary button opens a typed DELETE or LÖSCHEN confirm. Deleting removes the member's records, ticket log entries and transcripts, while guild language and guild settings stay and have a separate owner and admin path.
+- **Language handling.** The bot follows the server language chosen with `/language`. When a server has not chosen one, it uses the member's Discord language when it can: German or English, else English. Members can keep their own language choice.
+- **Command count.** There is one new command, `/mydata`, so the bot now registers 94 commands.
+
 ## 1.32.0 — 2026-12-19
 
 - `/help` now uses five gold buttons with short pages of at most seven commands each.

@@ -24,7 +24,7 @@ export const FACTS = {
     line: 'Free to look. Premium is 24.99 € a month for 5 sites, Max 49.99 € for unlimited sites, and the code alone is 19 €.',
     look: 'The audit, the fix list and the demos are free. No account and no card.',
     keep: 'Premium includes 5 sites a month and the code. Max has no site limit. The code alone is 19 € for one site.',
-    beta: 'There is no checkout in Discord. Write to signtouplift@gmail.com and a person answers.',
+    beta: 'There is no checkout in Discord. Open a ticket in #support and a person answers.',
     never: 'No yearly fee. Premium and Max run month by month; the code alone is one payment.',
   },
 

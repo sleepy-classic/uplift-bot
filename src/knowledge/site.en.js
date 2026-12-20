@@ -70,7 +70,7 @@ export default [
       'The audit, the fix list and the demos are free: no account, no card.',
       'Premium is 24.99 € a month for 5 sites, code included. Max is 49.99 € a month for unlimited sites.',
       'The code alone is 19 € for one site, paid once.',
-      'There is no checkout in Discord. Write to signtouplift@gmail.com.',
+      'There is no checkout in Discord. Open a ticket in #support.',
     ],
   },
   {

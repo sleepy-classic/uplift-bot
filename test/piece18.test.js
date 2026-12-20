@@ -33,7 +33,7 @@ function fakeStore() {
 const GUILD = 'g1';
 
 test('v1.19.0 and 89 commands', () => {
-  assert.equal(VERSION, '1.32.0');
+  assert.equal(VERSION, '1.33.0');
   assert.equal(payloads.size, 94);
 });
 

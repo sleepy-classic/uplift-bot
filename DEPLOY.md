@@ -1,6 +1,6 @@
 # Deploy Uplift
 
-Uplift is one Node.js process (v1.32.0). It logs in to Discord, registers 93 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
+Uplift is one Node.js process (v1.33.0). It logs in to Discord, registers 94 slash commands, and builds your server on first start. Every big command answers with a panel: a picture, short sections, buttons and two or three pages. Every reply uses one design: gold on ink glass, one accent colour, a soft gold rule, the version in the footer, unicode marks and a score bar. A panel that cannot send a container goes out as a clean embed with the same colours. Everything here is free.
 
 You need: the code in this folder, 15 minutes, and a Discord account that owns the server.
 
@@ -177,4 +177,4 @@ The day guards live in `DATA_DIR`, so a restart the same day posts nothing twice
 
 1. Edit the files in `src/` and their tests in `test/` on one branch.
 2. Run `npm test` and `npm run dry`, then push once. There are no patch files and no patch workflow.
-3. The version is in `package.json`, `package-lock.json`, `src/ui/theme.js` and `src/commands/definitions.js`. `CHANGELOG.md` gets one section, and the changelog card reads it.
+3. The version lives in `package.json` and `package-lock.json`. The bot reads it through `src/version.js`. `CHANGELOG.md` gets one section, and the changelog card reads it.

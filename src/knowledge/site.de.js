@@ -50,7 +50,7 @@ export default [
       'Die Prüfung, die Fehlerliste und die Demos sind frei: kein Konto, keine Karte.',
       'Premium kostet 24,99 € im Monat für 5 Seiten, Code enthalten. Max kostet 49,99 € im Monat für unbegrenzte Seiten.',
       'Nur der Code kostet 19 € für eine Seite, einmalig.',
-      'Es gibt keine Kasse in Discord. Schreib an signtouplift@gmail.com.',
+      'Es gibt keine Kasse in Discord. Öffne ein Ticket in #support.',
     ],
   },
   {

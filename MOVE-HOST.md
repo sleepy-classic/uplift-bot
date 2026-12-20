@@ -74,5 +74,9 @@ This logs in, registers the slash commands in `GUILD_ID`, builds the server, pri
 ## Check the bot is online
 
 - The host panel shows the server or bot as running.
-- The console shows `Logged in as` and `Setup done:`.
+- The console shows `Logged in as ... Uplift v1.33.0` and `Setup done:`.
+- In Discord, run `/help`; it answers privately and shows version `v1.33.0`. `/status` and `/health` show the same version.
+- Old servers do not get the first-minute welcome again: the bot welcomes only a fresh join, and `store.json` keeps the `join.welcomeAt` marker.
+- `#changelog` gets one 1.33.0 card, not a duplicate.
+- Stop the old instance cleanly before starting the new one: press Stop in the old host panel, or send SIGTERM (`Ctrl+C`), wait until the process exits and Discord shows the bot offline. Never run both with the same token.
 - In Discord, run `/ping`; the bot answers. The bot also shows as online in the member list.
